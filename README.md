@@ -204,11 +204,12 @@ Without a terminal, any command that would ask for confirmation fails with `need
 
 The GUI is a Godot 4.8 project in [`ui/`](ui/). It uses the `godot-manager` in its own folder, then the one on the `PATH`, or the path you set in its Settings. It comes in the release archives; to build it yourself, see [Build from source](#build-from-source).
 
-It has three tabs:
+A sidebar switches between its sections. It shows how many projects you have, how many installed versions have a newer release, the default version, and the progress of installs and other long operations, with Cancel. Each section has its actions in a header and a panel on the right for what's selected.
 
-- **Projects**: your project list, the version each one resolves to, and buttons to open, run, change the version or install a missing one. **New…** creates an empty project with a Godot version and a plugin preset, as Godot's Project Manager does: the same folder name (kebab-case, or the naming convention set in Godot's editor settings) and the Godot icon. Its details show the project's plugins, so you can disable one that keeps the editor from opening; there you can also add plugins from the Asset Store or GitHub (ours, godot-agent and scope-compass, are one click away), check for and apply updates that work with the project's Godot, pin or unpin a version, and apply or save presets. It can import the list from Godot's Project Manager.
-- **Versions**: installed versions, with buttons to set the default, add export templates and debug symbols, or add your own build. It marks the versions with a newer release in their series and upgrades them, and **Free up space** deletes the ones no project uses.
-- **Download**: official releases with filters, sizes and an install dialog.
+- **Projects**: your project list, the version each one resolves to, and **Open** and **Run** on each row. The panel shows the project's folder and the version it opens with, lets you change it or install a missing one, and lists the project's plugins, so you can disable one that keeps the editor from opening. There you can also add plugins from the Asset Store or GitHub (ours, godot-agent and scope-compass, are suggested first), check for and apply updates that work with the project's Godot, pin or unpin a version, and apply or save presets. **New project** creates an empty project with a Godot version and a plugin preset, as Godot's Project Manager does: the same folder name (kebab-case, or the naming convention set in Godot's editor settings) and the Godot icon. It can import the list from Godot's Project Manager.
+- **Versions**: installed versions grouped by series, with your own builds at the end. From the panel you set the default, add export templates and debug symbols, or upgrade a version that has a newer release in its series. **Add custom build** adds your own, and **Free up space** deletes the ones no project uses.
+- **Download**: official releases with filters and sizes. The install options (standard or Mono, debug symbols, export templates per platform) are in the panel, and it uninstalls the ones you already have.
+- **Settings**: the `godot-manager` to use, putting it on the `PATH`, and checking for updates.
 
 ## Development
 
