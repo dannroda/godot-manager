@@ -27,13 +27,9 @@ It has two parts:
 
 ## Screenshots
 
-| Installed versions | Available releases |
+| Installed versions | Download |
 |---|---|
-| ![Installed versions](docs/screenshots/installed.png) | ![Available releases](docs/screenshots/download.png) |
-
-| Install dialog | Project plugins |
-|---|---|
-| ![Install dialog](docs/screenshots/install-dialog.png) | ![Project plugins](docs/screenshots/plugins.png) |
+| ![Installed versions, grouped by series](docs/screenshots/installed.png) | ![Download, with a release's install options](docs/screenshots/install-dialog.png) |
 
 The GUI is in English and Spanish. It uses Spanish when the system language is Spanish, and English otherwise.
 

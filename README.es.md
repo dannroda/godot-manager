@@ -27,13 +27,9 @@ Tiene dos partes:
 
 ## Capturas
 
-| Versiones instaladas | Releases disponibles |
+| Versiones instaladas | Descargar |
 |---|---|
-| ![Versiones instaladas](docs/screenshots/installed.es.png) | ![Releases disponibles](docs/screenshots/download.es.png) |
-
-| Diálogo de instalación | Plugins del proyecto |
-|---|---|
-| ![Diálogo de instalación](docs/screenshots/install-dialog.es.png) | ![Plugins del proyecto](docs/screenshots/plugins.es.png) |
+| ![Versiones instaladas, agrupadas por serie](docs/screenshots/installed.es.png) | ![Descargar, con las opciones de instalación de una release](docs/screenshots/install-dialog.es.png) |
 
 La interfaz está en español y en inglés: usa español si el sistema está en español, e inglés en cualquier otro caso.
 
