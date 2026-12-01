@@ -9,32 +9,29 @@ import (
 // instaladas salen de 'godot-manager __versions' cada vez, asi que siempre
 // estan al dia.
 
-var completionCommands = []string{
-	"list", "list-remote", "install", "symbols", "templates", "add", "remove",
-	"set", "set-local", "which", "run", "launch", "plugins", "outdated",
-	"upgrade", "prune", "path", "dirs", "presets", "new", "self-update", "completion", "version", "help",
+func completionCommands() []string {
+	out := make([]string, 0, len(commandSpecs))
+	for _, s := range commandSpecs {
+		out = append(out, s.name)
+	}
+	return out
 }
 
-// Comandos cuyo primer argumento es una version instalada.
-var versionArgCommands = []string{"symbols", "remove", "set", "set-local", "launch", "upgrade"}
+func versionArgCommands() []string {
+	var out []string
+	for _, s := range commandSpecs {
+		if s.versionArg {
+			out = append(out, s.name)
+		}
+	}
+	return out
+}
 
-// Las opciones de cada comando (y los argumentos fijos).
-var completionOptions = map[string][]string{
-	"list-remote": {"stable", "dev", "latest"},
-	"install":     {"--mono", "--debugsymbols", "--templates", "--platforms=", "--yes"},
-	"templates":   {"--mono", "--platforms=", "--debugsymbols", "--debugsymbolsonly", "--yes"},
-	"add":         {"--symlink", "--force"},
-	"remove":      {"--yes", "--templates"},
-	"set-local":   {"--unset"},
-	"run":         {"--detach"},
-	"launch":      {"--detach"},
-	"plugins":     {"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "pin", "unpin", "apply", "--yes", "--force", "--pin", "--godot"},
-	"presets":     {"list", "show", "save", "add", "drop", "remove", "--pin", "--force"},
-	"new":         {"--name", "--version", "--renderer", "--preset", "--no-enable"},
-	"prune":       {"--dry-run", "--yes"},
-	"path":        {"add", "remove"},
-	"self-update": {"--check", "--yes"},
-	"completion":  {"bash", "zsh", "fish", "powershell"},
+func completionOptionsFor(name string) []string {
+	if s, ok := findCommand(name); ok {
+		return s.options
+	}
+	return nil
 }
 
 func cmdVersionsForCompletion() {
@@ -65,8 +62,8 @@ func cmdCompletion(shell string) error {
 
 func bashCompletion() string {
 	var cases strings.Builder
-	for _, c := range completionCommands {
-		opts := completionOptions[c]
+	for _, c := range completionCommands() {
+		opts := completionOptionsFor(c)
 		if len(opts) == 0 {
 			continue
 		}
@@ -108,14 +105,14 @@ _godot_manager() {
     COMPREPLY=($(compgen -W "$opts" -- "$cur"))
 }
 complete -F _godot_manager godot-manager
-`, strings.Join(completionCommands, " "), cases.String(), strings.Join(versionArgCommands, "|"))
+`, strings.Join(completionCommands(), " "), cases.String(), strings.Join(versionArgCommands(), "|"))
 }
 
 // Sirve en el fpath (como _godot-manager, lo carga compinit) y con source.
 func zshCompletion() string {
 	var cases strings.Builder
-	for _, c := range completionCommands {
-		if opts := completionOptions[c]; len(opts) > 0 {
+	for _, c := range completionCommands() {
+		if opts := completionOptionsFor(c); len(opts) > 0 {
 			fmt.Fprintf(&cases, "        %s) opts=(%s) ;;\n", c, strings.Join(opts, " "))
 		}
 	}
@@ -160,19 +157,19 @@ if [[ $zsh_eval_context[-1] == loadautofunc ]]; then
 else
     compdef _godot_manager godot-manager
 fi
-`, strings.Join(completionCommands, " "), cases.String(), strings.Join(versionArgCommands, "|"))
+`, strings.Join(completionCommands(), " "), cases.String(), strings.Join(versionArgCommands(), "|"))
 }
 
 func fishCompletion() string {
 	var b strings.Builder
 	b.WriteString("# godot-manager: autocompletado para fish\n")
 	b.WriteString("complete -c godot-manager -f\n")
-	fmt.Fprintf(&b, "complete -c godot-manager -n __fish_use_subcommand -a %q\n", strings.Join(completionCommands, " "))
+	fmt.Fprintf(&b, "complete -c godot-manager -n __fish_use_subcommand -a %q\n", strings.Join(completionCommands(), " "))
 	b.WriteString("complete -c godot-manager -n __fish_use_subcommand -l json -d 'Salida en JSON'\n")
 	b.WriteString("complete -c godot-manager -n __fish_use_subcommand -l dir -s C -r -a '(__fish_complete_directories)'\n")
-	fmt.Fprintf(&b, "complete -c godot-manager -n '__fish_seen_subcommand_from %s' -a '(godot-manager __versions 2>/dev/null)'\n", strings.Join(versionArgCommands, " "))
-	for _, c := range completionCommands {
-		for _, o := range completionOptions[c] {
+	fmt.Fprintf(&b, "complete -c godot-manager -n '__fish_seen_subcommand_from %s' -a '(godot-manager __versions 2>/dev/null)'\n", strings.Join(versionArgCommands(), " "))
+	for _, c := range completionCommands() {
+		for _, o := range completionOptionsFor(c) {
 			if name, ok := strings.CutPrefix(o, "--"); ok {
 				name = strings.TrimSuffix(name, "=")
 				fmt.Fprintf(&b, "complete -c godot-manager -n '__fish_seen_subcommand_from %s' -l %s\n", c, name)
@@ -188,8 +185,8 @@ func fishCompletion() string {
 
 func powershellCompletion() string {
 	var opts strings.Builder
-	for _, c := range completionCommands {
-		if o := completionOptions[c]; len(o) > 0 {
+	for _, c := range completionCommands() {
+		if o := completionOptionsFor(c); len(o) > 0 {
 			fmt.Fprintf(&opts, "        '%s' = @('%s')\n", c, strings.Join(o, "', '"))
 		}
 	}
@@ -222,5 +219,5 @@ Register-ArgumentCompleter -Native -CommandName godot-manager, godot-manager.exe
         [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
     }
 }
-`, strings.Join(completionCommands, "', '"), strings.Join(versionArgCommands, "', '"), opts.String())
+`, strings.Join(completionCommands(), "', '"), strings.Join(versionArgCommands(), "', '"), opts.String())
 }

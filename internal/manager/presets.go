@@ -241,21 +241,12 @@ func printPreset(p preset) {
 // presets save <nombre> [--pin] [--force]: los plugins.json del proyecto actual como preset. Con
 // --pin, cada plugin queda fijado en la versión que tiene instalada el proyecto.
 func cmdPresetSave(args []string) (map[string]any, error) {
-	var rest []string
-	pin, force := false, false
-	for _, a := range args {
-		switch a {
-		case "--pin":
-			pin = true
-		case "--force":
-			force = true
-		default:
-			if strings.HasPrefix(a, "-") {
-				return nil, errf(codeInvalidArgs, "opción desconocida '%s'", a)
-			}
-			rest = append(rest, a)
-		}
+	rest, set, err := parseFlags(args, []string{"--pin", "--force"}, nil, nil)
+	if err != nil {
+		return nil, err
 	}
+	_, pin := set["--pin"]
+	_, force := set["--force"]
 	if len(rest) != 1 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager presets save <nombre> [--pin] [--force] (en un proyecto)")
 	}

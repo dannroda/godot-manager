@@ -55,15 +55,14 @@ type updateInfo struct {
 }
 
 func cmdSelfUpdate(args []string) (map[string]any, error) {
-	check := false
-	for _, a := range args {
-		switch a {
-		case "--check":
-			check = true
-		default:
-			return nil, errf(codeInvalidArgs, "opcion desconocida '%s' (uso: godot-manager self-update [--check] [--yes])", a)
-		}
+	rest, set, err := parseFlags(args, []string{"--check"}, nil, nil)
+	if err != nil {
+		return nil, err
 	}
+	if len(rest) > 0 {
+		return nil, errf(codeInvalidArgs, "opcion desconocida '%s' (uso: godot-manager self-update [--check] [--yes])", rest[0])
+	}
+	_, check := set["--check"]
 	info, err := checkUpdate()
 	if err != nil {
 		return nil, err

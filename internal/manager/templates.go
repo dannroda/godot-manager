@@ -276,30 +276,33 @@ func cmdTemplates(args []string) (map[string]any, error) {
 	if len(args) == 0 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--yes]")
 	}
-	ver := args[0]
+	pos, set, err := parseFlags(args, []string{"--mono", "--debugsymbolsonly"}, []string{"--platforms"}, []string{"--debugsymbols"})
+	if err != nil {
+		return nil, err
+	}
+	if len(pos) != 1 {
+		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--yes]")
+	}
+	ver := pos[0]
 	if !validName(ver) {
 		return nil, errf(codeInvalidArgs, "version invalida '%s'", ver)
 	}
-	var mono, only, symbolsDefault bool
+	_, mono := set["--mono"]
+	_, only := set["--debugsymbolsonly"]
 	var platforms, symbols []string
-	for _, opt := range args[1:] {
-		switch {
-		case opt == "--mono":
-			mono = true
-		case strings.HasPrefix(opt, "--platforms="):
-			p, err := parsePlatforms(strings.TrimPrefix(opt, "--platforms="))
-			if err != nil {
-				return nil, err
-			}
-			platforms = p
-		case opt == "--debugsymbols":
+	if pStr, ok := set["--platforms"]; ok {
+		p, err := parsePlatforms(pStr)
+		if err != nil {
+			return nil, err
+		}
+		platforms = p
+	}
+	symbolsDefault := false
+	if sVal, ok := set["--debugsymbols"]; ok {
+		if sVal == "" {
 			symbolsDefault = true
-		case strings.HasPrefix(opt, "--debugsymbols="):
-			symbols = splitList(strings.TrimPrefix(opt, "--debugsymbols="))
-		case opt == "--debugsymbolsonly":
-			only = true
-		default:
-			return nil, errf(codeInvalidArgs, "opcion desconocida '%s'", opt)
+		} else {
+			symbols = splitList(sVal)
 		}
 	}
 	// sin lista explicita, los simbolos siguen a --platforms; si no se eligieron:

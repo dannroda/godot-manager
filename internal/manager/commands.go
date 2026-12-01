@@ -14,9 +14,60 @@ import (
 
 var Version = "dev"
 
-// Comandos que con --json emiten eventos (uno por linea) en vez de un solo
-// objeto.
-var eventCommands = []string{"install", "templates", "symbols", "upgrade", "new"}
+type commandSpec struct {
+	name       string
+	events     bool
+	eventsFn   func(args []string) bool
+	jsonAfter  bool
+	dirAfter   bool
+	yes        bool
+	versionArg bool
+	options    []string
+}
+
+var commandSpecs = []commandSpec{
+	{name: "list", jsonAfter: true},
+	{name: "list-remote", jsonAfter: true, options: []string{"stable", "dev", "latest"}},
+	{name: "install", events: true, yes: true, options: []string{"--mono", "--debugsymbols", "--templates", "--platforms=", "--no-verify", "--yes"}},
+	{name: "symbols", events: true, yes: true, versionArg: true},
+	{name: "templates", events: true, yes: true, options: []string{"--mono", "--platforms=", "--debugsymbols", "--debugsymbolsonly", "--yes"}},
+	{name: "add", options: []string{"--symlink", "--force"}},
+	{name: "remove", yes: true, versionArg: true, options: []string{"--yes", "--templates"}},
+	{name: "set", versionArg: true},
+	{name: "set-local", dirAfter: true, versionArg: true, options: []string{"--unset"}},
+	{name: "which", jsonAfter: true, dirAfter: true},
+	{name: "run", options: []string{"--detach"}},
+	{name: "launch", versionArg: true, options: []string{"--detach"}},
+	{
+		name: "plugins", jsonAfter: true, dirAfter: true, yes: true,
+		eventsFn: func(args []string) bool { return len(args) > 0 && slices.Contains(kitSubcommands, args[0]) },
+		options:  []string{"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "pin", "unpin", "apply", "--yes", "--force", "--pin", "--godot", "--name", "--prerelease", "--no-enable", "--page"},
+	},
+	{name: "outdated", jsonAfter: true},
+	{name: "upgrade", events: true, yes: true, versionArg: true},
+	{name: "prune", jsonAfter: true, yes: true, options: []string{"--dry-run", "--yes"}},
+	{name: "path", jsonAfter: true, options: []string{"add", "remove"}},
+	{name: "dirs", jsonAfter: true},
+	{name: "presets", jsonAfter: true, dirAfter: true, options: []string{"list", "show", "save", "add", "drop", "remove", "--pin", "--force", "--prerelease"}},
+	{name: "new", events: true, options: []string{"--name", "--version", "--renderer", "--preset", "--no-enable"}},
+	{
+		name: "self-update", jsonAfter: true, yes: true,
+		eventsFn: func(args []string) bool { return !slices.Contains(args, "--check") },
+		options:  []string{"--check", "--yes"},
+	},
+	{name: "completion", options: []string{"bash", "zsh", "fish", "powershell"}},
+	{name: "version"},
+	{name: "help"},
+}
+
+func findCommand(name string) (commandSpec, bool) {
+	for _, s := range commandSpecs {
+		if s.name == name {
+			return s, true
+		}
+	}
+	return commandSpec{}, false
+}
 
 func Main(args []string) int {
 	out.mode = modeText
@@ -43,14 +94,13 @@ func Main(args []string) int {
 	if len(args) > 0 {
 		cmd, args = args[0], args[1:]
 	}
-	// --json tambien vale despues del comando en los que solo leen
-	if cmd == "list" || cmd == "list-remote" || cmd == "which" || cmd == "plugins" || cmd == "outdated" || cmd == "path" || cmd == "dirs" || cmd == "prune" || cmd == "presets" {
+	spec, _ := findCommand(cmd)
+	if spec.jsonAfter {
 		args, asJSON = jsonFlag(args, asJSON)
 	}
 	if asJSON {
 		out.mode = modeJSON
-		if slices.Contains(eventCommands, cmd) || (cmd == "self-update" && !slices.Contains(args, "--check")) ||
-			(cmd == "plugins" && len(args) > 0 && slices.Contains(kitSubcommands, args[0])) {
+		if spec.events || (spec.eventsFn != nil && spec.eventsFn(args)) {
 			out.mode = modeEvents
 		}
 	}
@@ -74,9 +124,8 @@ func Main(args []string) int {
 }
 
 func dispatch(cmd string, args []string, dir string) (map[string]any, error) {
-	// which y set-local tambien aceptan --dir despues del comando; run y
-	// launch no, porque sus argumentos son de Godot
-	if cmd == "which" || cmd == "set-local" || cmd == "plugins" {
+	spec, _ := findCommand(cmd)
+	if spec.dirAfter {
 		var err error
 		if args, dir, err = stripDirFlag(args, dir); err != nil {
 			return nil, errf(codeInvalidArgs, "%v", err)
@@ -93,7 +142,7 @@ func dispatch(cmd string, args []string, dir string) (map[string]any, error) {
 			return nil, err
 		}
 	}
-	if cmd == "remove" || cmd == "install" || cmd == "templates" || cmd == "plugins" || cmd == "self-update" || cmd == "prune" || cmd == "upgrade" {
+	if spec.yes {
 		args = yesFlag(args)
 	}
 	if err := initPaths(); err != nil {

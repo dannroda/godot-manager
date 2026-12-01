@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"strings"
 )
@@ -25,48 +24,32 @@ type kitFlags struct {
 }
 
 func parseKitFlags(args []string, allowed ...string) ([]string, kitFlags, error) {
-	var f kitFlags
-	var rest []string
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		key, val, hasVal := strings.Cut(a, "=")
-		if !strings.HasPrefix(a, "--") {
-			rest = append(rest, a)
-			continue
-		}
-		if !slices.Contains(allowed, key) {
-			return nil, f, errf(codeInvalidArgs, "opción desconocida '%s'", a)
-		}
-		switch key {
+	var bools, values []string
+	for _, k := range allowed {
+		switch k {
 		case "--godot", "--name", "--page":
-			if !hasVal {
-				if i+1 >= len(args) {
-					return nil, f, errf(codeInvalidArgs, "falta el valor de %s", key)
-				}
-				i++
-				val = args[i]
-			}
-			switch key {
-			case "--godot":
-				f.godot = val
-			case "--name":
-				f.name = val
-			case "--page":
-				n, err := strconv.Atoi(val)
-				if err != nil || n < 1 {
-					return nil, f, errf(codeInvalidArgs, "--page tiene que ser un número desde 1")
-				}
-				f.page = n
-			}
-		case "--force":
-			f.force = true
-		case "--pin":
-			f.pin = true
-		case "--prerelease":
-			f.pre = true
-		case "--no-enable":
-			f.noEnable = true
+			values = append(values, k)
+		default:
+			bools = append(bools, k)
 		}
+	}
+	rest, set, err := parseFlags(args, bools, values, nil)
+	if err != nil {
+		return nil, kitFlags{}, err
+	}
+	var f kitFlags
+	f.godot = set["--godot"]
+	f.name = set["--name"]
+	_, f.force = set["--force"]
+	_, f.pin = set["--pin"]
+	_, f.pre = set["--prerelease"]
+	_, f.noEnable = set["--no-enable"]
+	if p, ok := set["--page"]; ok {
+		n, err := strconv.Atoi(p)
+		if err != nil || n < 1 {
+			return nil, f, errf(codeInvalidArgs, "--page tiene que ser un número desde 1")
+		}
+		f.page = n
 	}
 	return rest, f, nil
 }

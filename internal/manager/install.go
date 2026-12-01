@@ -9,21 +9,12 @@ import (
 )
 
 func cmdAdd(args []string) (map[string]any, error) {
-	var symlink, force bool
-	var pos []string
-	for _, a := range args {
-		switch a {
-		case "--symlink":
-			symlink = true
-		case "--force":
-			force = true
-		default:
-			if strings.HasPrefix(a, "-") {
-				return nil, errf(codeInvalidArgs, "opcion desconocida '%s'", a)
-			}
-			pos = append(pos, a)
-		}
+	pos, set, err := parseFlags(args, []string{"--symlink", "--force"}, nil, nil)
+	if err != nil {
+		return nil, err
 	}
+	_, symlink := set["--symlink"]
+	_, force := set["--force"]
 	if len(pos) != 2 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager add <nombre> <ruta-al-binario> [--symlink] [--force]")
 	}
@@ -192,24 +183,21 @@ func cmdInstall(args []string) (map[string]any, error) {
 	if len(args) == 0 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager install <version> [--mono] [--debugsymbols] [--templates] [--platforms=<p>,...] [--yes]")
 	}
-	ver := args[0]
-	var mono, symbols, templates, noVerify bool
+	pos, set, err := parseFlags(args, []string{"--mono", "--debugsymbols", "--templates", "--no-verify"}, []string{"--platforms"}, nil)
+	if err != nil {
+		return nil, err
+	}
+	if len(pos) != 1 {
+		return nil, errf(codeInvalidArgs, "uso: godot-manager install <version> [--mono] [--debugsymbols] [--templates] [--platforms=<p>,...] [--yes]")
+	}
+	ver := pos[0]
+	_, mono := set["--mono"]
+	_, symbols := set["--debugsymbols"]
+	_, templates := set["--templates"]
+	_, noVerify := set["--no-verify"]
 	platforms := ""
-	for _, opt := range args[1:] {
-		switch {
-		case opt == "--mono":
-			mono = true
-		case opt == "--debugsymbols":
-			symbols = true
-		case opt == "--templates":
-			templates = true
-		case opt == "--no-verify":
-			noVerify = true
-		case strings.HasPrefix(opt, "--platforms="):
-			templates, platforms = true, opt
-		default:
-			return nil, errf(codeInvalidArgs, "opcion desconocida '%s'", opt)
-		}
+	if p, ok := set["--platforms"]; ok {
+		templates, platforms = true, "--platforms="+p
 	}
 
 	destName := ver
@@ -348,22 +336,18 @@ func setupBinary(dest string, mono bool) error {
 // remove <ver> [--yes] [--templates]: sin --yes pregunta por la terminal (y
 // sin terminal falla); con --yes los templates solo se borran con --templates.
 func cmdRemove(args []string) (map[string]any, error) {
-	name, withTemplates := "", false
-	for _, a := range args {
-		switch {
-		case a == "--templates":
-			withTemplates = true
-		case strings.HasPrefix(a, "-"):
-			return nil, errf(codeInvalidArgs, "opcion desconocida '%s'", a)
-		case name == "":
-			name = a
-		default:
-			return nil, errf(codeInvalidArgs, "sobra '%s'", a)
-		}
+	pos, set, err := parseFlags(args, []string{"--templates"}, nil, nil)
+	if err != nil {
+		return nil, err
 	}
-	if name == "" {
+	if len(pos) == 0 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager remove <version> [--yes] [--templates]")
 	}
+	if len(pos) > 1 {
+		return nil, errf(codeInvalidArgs, "sobra '%s'", pos[1])
+	}
+	name := pos[0]
+	_, withTemplates := set["--templates"]
 	bin, err := requireInstalled(name)
 	if err != nil {
 		return nil, err

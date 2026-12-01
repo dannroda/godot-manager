@@ -26,32 +26,12 @@ var renderers = map[string]struct{ feature, method string }{
 }
 
 func cmdNew(args []string) (map[string]any, error) {
-	var rest []string
-	opts := map[string]string{"--name": "", "--version": "", "--renderer": "forward_plus", "--preset": ""}
-	noEnable := false
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		key, val, hasVal := strings.Cut(a, "=")
-		if _, ok := opts[key]; ok {
-			if !hasVal {
-				if i+1 >= len(args) {
-					return nil, errf(codeInvalidArgs, "falta el valor de %s", key)
-				}
-				i++
-				val = args[i]
-			}
-			opts[key] = val
-			continue
-		}
-		if a == "--no-enable" {
-			noEnable = true
-			continue
-		}
-		if strings.HasPrefix(a, "-") {
-			return nil, errf(codeInvalidArgs, "opción desconocida '%s'", a)
-		}
-		rest = append(rest, a)
+	rest, set, err := parseFlags(args, []string{"--no-enable"}, []string{"--name", "--version", "--renderer", "--preset"}, nil)
+	if err != nil {
+		return nil, err
 	}
+	opts := map[string]string{"--name": set["--name"], "--version": set["--version"], "--renderer": cmp.Or(set["--renderer"], "forward_plus"), "--preset": set["--preset"]}
+	_, noEnable := set["--no-enable"]
 	if len(rest) != 1 {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager new <carpeta> [--name n] [--version v] [--renderer forward_plus|mobile|gl_compatibility] [--preset p]")
 	}

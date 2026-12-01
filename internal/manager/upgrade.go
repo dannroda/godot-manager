@@ -228,18 +228,11 @@ type pruneCandidate struct {
 // fija algun proyecto: los que se pasan, los de la lista del Project Manager
 // de Godot y la carpeta actual. Las agregadas con 'add' no se tocan.
 func cmdPrune(args []string) (map[string]any, error) {
-	dry := false
-	projects := []string{}
-	for _, a := range args {
-		switch {
-		case a == "--dry-run":
-			dry = true
-		case strings.HasPrefix(a, "-"):
-			return nil, errf(codeInvalidArgs, "opcion desconocida '%s'", a)
-		default:
-			projects = append(projects, a)
-		}
+	projects, set, err := parseFlags(args, []string{"--dry-run"}, nil, nil)
+	if err != nil {
+		return nil, err
 	}
+	_, dry := set["--dry-run"]
 	projects = append(projects, godotProjects(godotProjectsCfg())...)
 	if wd, err := os.Getwd(); err == nil {
 		projects = append(projects, wd)

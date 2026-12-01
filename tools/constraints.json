@@ -5,16 +5,16 @@
     "gd_old_cli_compat_markers": 23,
     "gd_screen_bool_flags": 1,
     "gd_versions_changed_emits": 1,
-    "go_cmd_name_comparisons": 21,
-    "go_handrolled_flag_loops": 11,
+    "go_cmd_name_comparisons": 0,
+    "go_handrolled_flag_loops": 3,
     "go_max_file_lines": 655,
-    "go_pkg_mutable_vars": 18,
+    "go_pkg_mutable_vars": 15,
     "go_walkup_loops": 1,
     "hot_regex_compiles": 0,
     "skipped_tests": 20
   },
   "min": {
-    "go_coverage_percent": 48.1,
+    "go_coverage_percent": 48.3,
     "go_tests": 52,
     "gui_tests": 231,
     "pluginkit_checks_calls": 139

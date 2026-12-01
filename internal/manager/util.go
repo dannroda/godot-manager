@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -227,4 +228,38 @@ func findUp(dir, name string) (string, bool) {
 		}
 		dir = parent
 	}
+}
+
+// Parsea opciones de args: bools (--flag), values (--k v o --k=v) y optValues
+// (--k o --k=v). Devuelve los argumentos posicionales y un mapa flag -> valor
+// ("" si era booleano o optValue sin valor).
+func parseFlags(args, bools, values, optValues []string) ([]string, map[string]string, error) {
+	var rest []string
+	set := map[string]string{}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if !strings.HasPrefix(a, "-") || a == "-" {
+			rest = append(rest, a)
+			continue
+		}
+		key, val, hasVal := strings.Cut(a, "=")
+		switch {
+		case !hasVal && slices.Contains(bools, key):
+			set[key] = ""
+		case slices.Contains(values, key):
+			if !hasVal {
+				if i+1 >= len(args) {
+					return nil, nil, errf(codeInvalidArgs, "falta el valor de %s", key)
+				}
+				i++
+				val = args[i]
+			}
+			set[key] = val
+		case slices.Contains(optValues, key):
+			set[key] = val
+		default:
+			return nil, nil, errf(codeInvalidArgs, "opcion desconocida '%s'", a)
+		}
+	}
+	return rest, set, nil
 }
