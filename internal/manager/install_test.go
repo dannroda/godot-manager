@@ -113,3 +113,67 @@ func TestLocalBinEmptyHomeErrors(t *testing.T) {
 		t.Fatal("removeFromPath con HOME vacío debería fallar")
 	}
 }
+
+func TestCommandSpecsAndCompletion(t *testing.T) {
+	bash := bashCompletion()
+	zsh := zshCompletion()
+	fish := fishCompletion()
+	ps := powershellCompletion()
+	for _, s := range commandSpecs {
+		for name, script := range map[string]string{"bash": bash, "zsh": zsh, "fish": fish, "powershell": ps} {
+			if !strings.Contains(script, s.name) {
+				t.Errorf("%s completion no incluye comando %q", name, s.name)
+			}
+		}
+	}
+}
+
+func TestParseFlags(t *testing.T) {
+	pos, set, err := parseFlags(
+		[]string{"4.5", "--mono", "--platforms", "linux,windows", "--debugsymbols=android"},
+		[]string{"--mono"}, []string{"--platforms"}, []string{"--debugsymbols"},
+	)
+	if err != nil {
+		t.Fatalf("parseFlags válido falló: %v", err)
+	}
+	if len(pos) != 1 || pos[0] != "4.5" || set["--platforms"] != "linux,windows" || set["--debugsymbols"] != "android" {
+		t.Fatalf("resultado inesperado: pos=%v set=%v", pos, set)
+	}
+	if _, ok := set["--mono"]; !ok {
+		t.Fatal("faltó --mono")
+	}
+	if _, _, err := parseFlags([]string{"--platforms"}, nil, []string{"--platforms"}, nil); err == nil {
+		t.Fatal("esperaba error por valor faltante")
+	}
+	if _, _, err := parseFlags([]string{"--nope"}, nil, nil, nil); err == nil {
+		t.Fatal("esperaba error por flag desconocido")
+	}
+}
+
+func TestTemplatesHelpers(t *testing.T) {
+	if got := templatesName("4.5-stable", false); got != "4.5.stable" {
+		t.Fatalf("templatesName: got %q", got)
+	}
+	if got := templatesName("4.5-stable", true); got != "4.5.stable.mono" {
+		t.Fatalf("templatesName mono: got %q", got)
+	}
+	ps, err := parsePlatforms("linux,windows")
+	if err != nil || len(ps) != 2 {
+		t.Fatalf("parsePlatforms: got %v, %v", ps, err)
+	}
+	if _, err := parsePlatforms("planeta-marte"); err == nil {
+		t.Fatal("parsePlatforms debería rechazar plataforma desconocida")
+	}
+	if runtime.GOOS != "windows" {
+		pt := templatesBase
+		t.Cleanup(func() { templatesBase = pt })
+		templatesBase = t.TempDir()
+		dir := filepath.Join(templatesBase, "4.5.stable")
+		os.MkdirAll(dir, 0o755)
+		fake := filepath.Join(t.TempDir(), "godot")
+		os.WriteFile(fake, []byte("#!/bin/sh\necho '4.5.stable.official.abc123'\n"), 0o755)
+		if got := templatesDirFor(fake); got != dir {
+			t.Fatalf("templatesDirFor: got %q, want %q", got, dir)
+		}
+	}
+}

@@ -11,15 +11,16 @@ MAJOR=${CURRENT%%.*}
 REST=${CURRENT#*.}
 MINOR=${REST%%.*}
 PATCH=${REST#*.}
-case "$1" in
+ARG="${1:-}"
+case "$ARG" in
 	patch) echo "$MAJOR.$MINOR.$((PATCH + 1))" ;;
 	minor) echo "$MAJOR.$((MINOR + 1)).0" ;;
 	major) echo "$((MAJOR + 1)).0.0" ;;
 	*)
-		if ! echo "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-			echo "expected patch, minor, major or X.Y.Z[-suffix], got '$1'" >&2
+		if ! echo "$ARG" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'; then
+			echo "expected patch, minor, major or X.Y.Z[-suffix], got '$ARG'" >&2
 			exit 1
 		fi
-		echo "$1"
+		echo "$ARG"
 		;;
 esac

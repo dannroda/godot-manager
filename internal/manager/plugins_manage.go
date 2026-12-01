@@ -2,6 +2,7 @@ package manager
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -362,7 +363,9 @@ func readManifest(proj string) map[string]map[string]any {
 	p := filepath.Join(proj, "plugins.json")
 	_, plugins, err := readPluginsFile(p)
 	if err != nil {
-		out.warn("no se pudo leer %s: %v", p, err)
+		if !errors.Is(err, os.ErrNotExist) {
+			out.warn("no se pudo leer %s: %v", p, err)
+		}
 		return nil
 	}
 	return plugins

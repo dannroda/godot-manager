@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"sync"
 	"time"
 )
 
@@ -31,7 +30,6 @@ type output struct {
 	mode   outMode
 	stdout io.Writer
 	stderr io.Writer
-	mu     sync.Mutex
 }
 
 var out = &output{stdout: os.Stdout, stderr: os.Stderr}
@@ -73,11 +71,10 @@ func (o *output) line(v any) {
 	enc := json.NewEncoder(&buf)
 	enc.SetEscapeHTML(false)
 	if err := enc.Encode(v); err != nil {
+		fmt.Fprintf(o.stderr, "error serializando JSON: %v\n", err)
 		return
 	}
-	o.mu.Lock()
-	defer o.mu.Unlock()
-	o.stdout.Write(buf.Bytes())
+	_, _ = o.stdout.Write(buf.Bytes())
 }
 
 // Resultado de un comando que termino bien (nada en modo texto).

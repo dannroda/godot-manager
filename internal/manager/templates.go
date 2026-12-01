@@ -1,11 +1,13 @@
 package manager
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
 var templatePlatforms = []string{"android", "ios", "linux", "macos", "visionos", "web", "windows"}
@@ -340,7 +342,9 @@ func cmdTemplates(args []string) (map[string]any, error) {
 // "<version>.<status>[.mono]", que es su --version sin ".<build>.<hash>"
 // (o sin ".<build>" si se compilo fuera de git). Devuelve la que exista.
 func templatesDirFor(bin string) string {
-	b, err := exec.Command(consoleBinary(bin), "--headless", "--version").Output()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	b, err := exec.CommandContext(ctx, consoleBinary(bin), "--headless", "--version").Output()
 	if err != nil {
 		return ""
 	}

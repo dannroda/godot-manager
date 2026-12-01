@@ -7,6 +7,15 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 ### Added
 
 - **The GUI shows godot-manager's version** next to its name in the sidebar and in Settings → Updates. Before, you only saw it after clicking **Check now**.
+- **Stricter checksum verification:** official downloads now fail if no checksum is published, unless `--no-verify` is explicitly passed on the CLI.
+
+### Fixed
+
+- **Security & data integrity:** blocked path traversal in `plugins remove`, symlink zip-slip in archive extraction, and invalid version names in `templates`; prevented `cleanStaleTemps` from removing active temp folders of the same process; switched `plugins.json`, `plugins.lock`, presets, `default`, and `.godot-version` to atomic writes; prevented `pluginkit` from wiping corrupt manifests or lockfiles.
+- **Cancelling plugin jobs** now terminates the child headless Godot process cleanly and stages writes atomically.
+- **Plugin & version ordering:** fixed SemVer pre-release ordering (`beta.10 > beta.9`), sorted Asset Store releases by version, supported 4-part Godot tags in the GUI, and handled custom builds in `projectGodot`/`new --preset`.
+- **GUI stability & i18n:** eliminated cross-project async races in `ProjectPlugins`, implicit state machines in `ProjectsScreen`/`RemoteScreen`, unserialized async probes in dialogs/settings, orphan processes/leaked signals on exit, double `selected` emissions, and untranslated Spanish strings in English mode.
+- **CLI consistency:** unified command metadata (`self-update --check --json`, `symbols --yes`, `presets save --dir`) and flag parsing across commands.
 
 ## [2.5.2] - 2026-12-01
 

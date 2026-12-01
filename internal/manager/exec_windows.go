@@ -19,6 +19,7 @@ func execBinary(bin string, args []string) error {
 	// Ctrl+C le llega a todos los procesos de la consola: que lo maneje Godot
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
 	err := cmd.Run()
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {

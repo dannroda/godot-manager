@@ -31,6 +31,14 @@ class FakeHttp:
 		return {"error": "", "status": 200}
 
 
+class ScriptErrorCatcher extends Logger:
+	var errors: PackedStringArray = []
+
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			errors.append("%s (%s:%d, %s)" % [rationale if not rationale.is_empty() else code, file, line, function])
+
+
 var failures := 0
 var checks := 0
 var current := ""
@@ -42,6 +50,8 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var catcher := ScriptErrorCatcher.new()
+	OS.add_logger(catcher)
 	base = OS.get_cache_dir().path_join("godot-plugin-kit-tests-%d" % OS.get_process_id()).replace("\\", "/")
 	_remove_tree(base)
 	DirAccess.make_dir_recursive_absolute(base)
@@ -49,7 +59,12 @@ func _run() -> void:
 		var name: String = method.name
 		if name.begins_with("test_"):
 			current = name
+			catcher.errors.clear()
 			await call(name)
+			for err_msg: String in catcher.errors:
+				failures += 1
+				printerr("FAIL %s: SCRIPT ERROR %s" % [current, err_msg])
+	OS.remove_logger(catcher)
 	_remove_tree(base)
 	print("%d checks, %d failures" % [checks, failures])
 	quit(1 if failures > 0 else 0)

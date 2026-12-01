@@ -25,7 +25,7 @@ GODOT ?= godot
 
 # Mientras se edita (segundos): formato, vet y lint.
 check-fast:
-	@out=$$(gofmt -l cmd internal pluginkit/*.go tools/constraints.go); [ -z "$$out" ] || { echo "sin gofmt: $$out"; exit 1; }
+	@out=$$(gofmt -l cmd internal pluginkit/*.go tools/constraints.go tools/winres.go); [ -z "$$out" ] || { echo "sin gofmt: $$out"; exit 1; }
 	go vet ./...
 	$(STATICCHECK) ./...
 

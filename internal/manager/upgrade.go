@@ -29,10 +29,6 @@ func newerInSeries(rs []release, tag string, mono bool) *release {
 		return nil
 	}
 	stable := k[4] == stageRank["stable"]
-	names, err := editorAssets("X", mono)
-	if err != nil {
-		return nil
-	}
 	var best *release
 	for i := range rs {
 		r := &rs[i]
@@ -46,9 +42,9 @@ func newerInSeries(rs []release, tag string, mono bool) *release {
 		if best != nil && compareTags(r.TagName, best.TagName) <= 0 {
 			continue
 		}
-		cands := make([]string, len(names))
-		for j, n := range names {
-			cands[j] = strings.Replace(n, "_vX_", "_v"+r.TagName+"_", 1)
+		cands, err := editorAssets(r.TagName, mono)
+		if err != nil {
+			continue
 		}
 		if firstAsset(r, cands) != nil {
 			best = r

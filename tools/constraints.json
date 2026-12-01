@@ -14,8 +14,8 @@
     "skipped_tests": 20
   },
   "min": {
-    "go_coverage_percent": 48.3,
-    "go_tests": 52,
+    "go_coverage_percent": 49.1,
+    "go_tests": 55,
     "gui_tests": 231,
     "pluginkit_checks_calls": 139
   },

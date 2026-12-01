@@ -3,15 +3,20 @@
 # Compila el CLI desde este checkout (makepkg -si). El paquete con los
 # binarios de la release y la interfaz es godot-manager-bin (packaging/arch).
 pkgname=godot-manager
-pkgver=2.3.1
+pkgver=2.5.2
 pkgrel=1
 pkgdesc="Instala y selecciona versiones de Godot (stable, dev, mono, export templates, simbolos de debug) por proyecto"
 arch=('x86_64' 'aarch64')
 license=('MIT')
-makedepends=('go')
+makedepends=('go' 'git')
 optdepends=('gdb: usar los simbolos de debug (godot-manager symbols)')
 provides=('godot')
 conflicts=('godot' 'godot-mono')
+
+pkgver() {
+    cd "$startdir"
+    git describe --tags --long 2>/dev/null | sed 's/^v//;s/-/.r/;s/-/./g' || echo "$pkgver"
+}
 
 build() {
     cd "$startdir"
