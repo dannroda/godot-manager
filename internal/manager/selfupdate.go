@@ -5,8 +5,6 @@ import (
 	"archive/zip"
 	"bufio"
 	"compress/gzip"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -232,7 +230,14 @@ func applyUpdate(info *updateInfo) ([]string, error) {
 		}
 	}
 	archive := filepath.Join(tmp, info.Asset)
-	if err := downloadAsset(a, archive, expected); err != nil {
+	out.step("Descargando %s...", a.Name)
+	resp, err := assetGet(a)
+	if err != nil {
+		return nil, err
+	}
+	err = downloadFromResponse(resp, a.Name, a.Size, archive, "sha256", expected, false)
+	resp.Body.Close()
+	if err != nil {
 		return nil, err
 	}
 
@@ -308,39 +313,6 @@ func assetGet(a *asset) (*http.Response, error) {
 		return nil, errf(codeNetwork, "no se pudo descargar %s (HTTP %d)", a.Name, resp.StatusCode)
 	}
 	return resp, nil
-}
-
-func downloadAsset(a *asset, dest, sha string) error {
-	out.step("Descargando %s...", a.Name)
-	resp, err := assetGet(a)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	f, err := os.Create(dest)
-	if err != nil {
-		return err
-	}
-	h := sha256.New()
-	total := resp.ContentLength
-	if total <= 0 {
-		total = a.Size
-	}
-	p := newProgress(total)
-	p.label = a.Name
-	_, err = io.Copy(io.MultiWriter(f, h, p), resp.Body)
-	p.finish()
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return errf(codeNetwork, "descarga interrumpida: %v", err)
-	}
-	if got := hex.EncodeToString(h.Sum(nil)); !strings.EqualFold(got, sha) {
-		return errf(codeChecksum, "el checksum de %s no coincide\n  esperado: %s\n  obtenido: %s", a.Name, sha, got)
-	}
-	out.step("Checksum verificado OK")
-	return nil
 }
 
 // Extrae de un .tar.gz o .zip los archivos cuyo nombre (sin carpeta) esta en

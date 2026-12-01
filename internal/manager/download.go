@@ -7,6 +7,7 @@ import (
 	"errors"
 	"hash"
 	"io"
+	"net/http"
 	"os"
 	"path"
 	"strings"
@@ -20,8 +21,9 @@ func newHash(algo string) hash.Hash {
 }
 
 // Descarga url a dest y compara su hash contra expected.
-// algo: sha256 | sha512. expected vacio = se omite la verificacion con aviso.
-func downloadVerified(url, dest, algo, expected string) error {
+// algo: sha256 | sha512. Si expected esta vacio, falla con codeChecksum salvo
+// que noVerify sea true.
+func downloadVerified(url, dest, algo, expected string, noVerify bool) error {
 	out.step("Descargando %s...", url)
 	resp, err := httpGet(url)
 	if errors.Is(err, errNotFound) {
@@ -31,31 +33,42 @@ func downloadVerified(url, dest, algo, expected string) error {
 		return err
 	}
 	defer resp.Body.Close()
+	return downloadFromResponse(resp, path.Base(url), 0, dest, algo, expected, noVerify)
+}
 
+func downloadFromResponse(resp *http.Response, label string, fallbackSize int64, dest, algo, expected string, noVerify bool) error {
+	if expected == "" && !noVerify {
+		return errf(codeChecksum, "no hay checksum publicado para %s (usa --no-verify para omitir la verificacion)", label)
+	}
 	f, err := os.Create(dest)
 	if err != nil {
 		return err
 	}
 	h := newHash(algo)
-	p := newProgress(resp.ContentLength)
-	p.label = path.Base(url)
+	total := resp.ContentLength
+	if total <= 0 {
+		total = fallbackSize
+	}
+	p := newProgress(total)
+	p.label = label
 	_, err = io.Copy(io.MultiWriter(f, h, p), resp.Body)
 	p.finish()
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
+		os.Remove(dest)
 		return errf(codeNetwork, "descarga interrumpida: %v", err)
 	}
-
 	if expected == "" {
-		out.warn("no hay checksum publicado para %s, se omite verificacion", path.Base(url))
+		out.warn("no hay checksum publicado para %s, se omite verificacion", label)
 		return nil
 	}
 	actual := hex.EncodeToString(h.Sum(nil))
 	if !strings.EqualFold(actual, expected) {
+		os.Remove(dest)
 		return errf(codeChecksum, "el checksum de %s no coincide\n  esperado: %s\n  obtenido: %s",
-			path.Base(url), expected, actual)
+			label, expected, actual)
 	}
 	out.step("Checksum verificado OK")
 	return nil

@@ -513,7 +513,6 @@ func cmdAdd(args []string) (map[string]any, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	os.Remove(filepath.Join(dir, binMarker))
 	if err := os.WriteFile(filepath.Join(dir, customMarker), []byte("add\n"), 0o644); err != nil {
 		return nil, err
 	}
@@ -531,7 +530,6 @@ func cmdAdd(args []string) (map[string]any, error) {
 			err = os.WriteFile(filepath.Join(dir, binMarker), []byte(abs+"\n"), 0o644)
 		} else {
 			link := filepath.Join(dir, "godot")
-			os.Remove(link)
 			err = os.Symlink(abs, link)
 		}
 		if err != nil {
@@ -602,7 +600,7 @@ func cmdSymbols(name string) (map[string]any, error) {
 	defer os.RemoveAll(tmp)
 	out.step("Simbolos de debug: %s de descarga, ~3x en disco", humanSize(a.Size))
 	zipPath := filepath.Join(tmp, "symbols.zip")
-	if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, "sha256", a.sha256()); err != nil {
+	if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, "sha256", a.sha256(), false); err != nil {
 		return nil, err
 	}
 	if err := extractZip(zipPath, dir, syms.contains); err != nil {
@@ -620,7 +618,7 @@ func cmdInstall(args []string) (map[string]any, error) {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager install <version> [--mono] [--debugsymbols] [--templates] [--platforms=<p>,...] [--yes]")
 	}
 	ver := args[0]
-	var mono, symbols, templates bool
+	var mono, symbols, templates, noVerify bool
 	platforms := ""
 	for _, opt := range args[1:] {
 		switch {
@@ -630,6 +628,8 @@ func cmdInstall(args []string) (map[string]any, error) {
 			symbols = true
 		case opt == "--templates":
 			templates = true
+		case opt == "--no-verify":
+			noVerify = true
 		case strings.HasPrefix(opt, "--platforms="):
 			templates, platforms = true, opt
 		default:
@@ -646,7 +646,7 @@ func cmdInstall(args []string) (map[string]any, error) {
 	}
 	if _, ok := versionBinary(destName); ok {
 		out.step("'%s' ya esta instalada.", destName)
-	} else if err := installEditor(ver, mono, filepath.Join(versionsDir, destName)); err != nil {
+	} else if err := installEditor(ver, mono, filepath.Join(versionsDir, destName), noVerify); err != nil {
 		return nil, err
 	}
 	bin, _ := versionBinary(destName)
@@ -677,7 +677,7 @@ func cmdInstall(args []string) (map[string]any, error) {
 	return res, nil
 }
 
-func installEditor(ver string, mono bool, dest string) error {
+func installEditor(ver string, mono bool, dest string, noVerify bool) error {
 	rel, err := getRelease(ver)
 	if err != nil {
 		return err
@@ -701,7 +701,7 @@ func installEditor(ver string, mono bool, dest string) error {
 	}
 	defer os.RemoveAll(tmp)
 	zipPath := filepath.Join(tmp, "godot.zip")
-	if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, algo, sum); err != nil {
+	if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, algo, sum, noVerify); err != nil {
 		return err
 	}
 	out.step("Extrayendo...")

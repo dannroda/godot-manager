@@ -251,7 +251,7 @@ func installTemplateSymbols(ver string, mono bool, spec []string) error {
 	for _, id := range todo {
 		a := rel.asset(prefix + id + ".zip")
 		zipPath := filepath.Join(tmp, id+".zip")
-		if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, "sha256", a.sha256()); err != nil {
+		if err := downloadVerified(githubDL+"/"+ver+"/"+a.Name, zipPath, "sha256", a.sha256(), false); err != nil {
 			return err
 		}
 		// el de android trae una carpeta por ABI; va aparte para no mezclarla
