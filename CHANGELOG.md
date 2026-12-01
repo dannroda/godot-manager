@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.5.2] - 2026-12-01
+
 ### Added
 
 - **A projects folder.** Set it in Settings, and the GUI adds the new projects in it (and its subfolders) every time it opens. **Rescan** in Projects, or F5, looks again by hand. Projects that are no longer there stay in the list, as with **Scan…**.
