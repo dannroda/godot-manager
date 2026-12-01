@@ -94,9 +94,16 @@ func probe(binary_to_test: String) -> GmResult:
 	return GmParse.parse_cli_version(job)
 
 
+var _check_serial := 0
+
+
 ## Corre `version` con el binario actual y actualiza `available`.
 func check() -> GmResult:
+	_check_serial += 1
+	var serial := _check_serial
 	var r: GmResult = await probe(binary)
+	if serial != _check_serial:
+		return r
 	available = r.ok
 	cli_version = r.value if r.ok else ""
 	availability_message = "" if r.ok else r.error.message

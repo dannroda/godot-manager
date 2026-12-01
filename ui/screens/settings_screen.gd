@@ -128,17 +128,26 @@ func current_settings() -> AppSettings:
 	return s
 
 
+var _dirs_serial := 0
+var _test_serial := 0
+var _path_serial := 0
+
+
 ## Pregunta `dirs` por la carpeta por defecto; con el campo vacío la muestra.
 func refresh_dirs() -> void:
 	if not GmCli.available:
 		return
+	_dirs_serial += 1
+	var serial := _dirs_serial
 	var job := GmCli.read(GmCommands.dirs())
 	job.notify_on_error = false
 	await job.finished
+	if not is_instance_valid(self) or serial != _dirs_serial:
+		return
 	var r := GmParse.parse_dirs(job.stdout) if job.succeeded() else null
 	if r == null or not r.ok:
 		return
-	set_default_dir((r.value as Dictionary).default_godot_dir)
+	set_default_dir(str((r.value as Dictionary).get("default_godot_dir", "")))
 
 
 func set_default_dir(dir: String) -> void:
@@ -184,6 +193,8 @@ func check_updates_now() -> void:
 	button.disabled = true
 	label.text = tr("Buscando…")
 	var r: GmResult = await update_banner.check()
+	if not is_instance_valid(self):
+		return
 	button.disabled = false
 	show_update_result(r)
 
@@ -207,16 +218,21 @@ func _update_enabled() -> void:
 
 
 func _clear_test() -> void:
+	_test_serial += 1
 	_test_result.text = ""
 	_test_result.remove_theme_color_override("font_color")
 
 
 func _run_test() -> void:
+	_test_serial += 1
+	var serial := _test_serial
 	var binary := current_settings().binary()
 	_test_binary.disabled = true
 	_test_result.text = tr("Probando…")
 	_test_result.remove_theme_color_override("font_color")
 	var r: GmResult = await GmCli.probe(binary)
+	if not is_instance_valid(self) or serial != _test_serial:
+		return
 	_test_binary.disabled = false
 	if r.ok:
 		_test_result.text = "godot-manager %s" % r.value
@@ -228,6 +244,8 @@ func _run_test() -> void:
 
 ## Pregunta `path` y muestra si godot-manager está en el PATH.
 func refresh_path() -> void:
+	_path_serial += 1
+	var serial := _path_serial
 	path_status = null
 	show_path_status(null)
 	if not GmCli.available:
@@ -236,6 +254,8 @@ func refresh_path() -> void:
 	var job := GmCli.read(GmCommands.path_status())
 	job.notify_on_error = false
 	await job.finished
+	if not is_instance_valid(self) or serial != _path_serial:
+		return
 	var r := GmParse.parse_path(job.stdout) if job.succeeded() else null
 	if r != null and r.ok:
 		path_status = r.value
@@ -267,7 +287,8 @@ func _toggle_path() -> void:
 	_path_button.disabled = true
 	var job := GmCli.write(GmCommands.path_change(not path_status.on_path))
 	await job.finished
-	refresh_path()
+	if is_instance_valid(self):
+		refresh_path()
 
 
 func _save() -> void:

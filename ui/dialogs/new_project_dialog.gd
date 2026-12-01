@@ -47,7 +47,12 @@ func _ready() -> void:
 			create_requested.emit(command(), target_path()))
 
 
+var _load_serial := 0
+
+
 func open_with(parent_dir: String) -> void:
+	_load_serial += 1
+	var serial := _load_serial
 	naming = DirNaming.read_convention()
 	_name.text = ""
 	_parent.text = parent_dir
@@ -63,10 +68,14 @@ func open_with(parent_dir: String) -> void:
 	var presets_job := GmCli.read(GmCommands.presets())
 	presets_job.notify_on_error = false
 	await list_job.finished
+	if not is_instance_valid(self) or serial != _load_serial or not visible:
+		return
 	var r := GmParse.parse_list(list_job.stdout) if list_job.start_error == null else null
 	show_versions(r.value if r != null and r.ok else [])
 	if not presets_job.is_done():
 		await presets_job.finished
+	if not is_instance_valid(self) or serial != _load_serial or not visible:
+		return
 	var rp := GmParse.parse_presets(presets_job.stdout) if presets_job.start_error == null else null
 	show_presets(rp.value if rp != null and rp.ok else [])
 

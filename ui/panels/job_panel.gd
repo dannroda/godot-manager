@@ -12,8 +12,8 @@ const RESULT_SECONDS := 5.0
 
 ## Jobs seguidos, en orden: [{job: CliJob, title: String, warnings: Array}].
 var _entries: Array[Dictionary] = []
-var _confirm_args := PackedStringArray()
-var _confirm_title := ""
+var _pending_confirms: Array[Dictionary] = []
+var _active_confirm := {}
 ## El job por el que se está preguntando "¿Cancelar?".
 var _cancel_target: CliJob
 ## El último que terminó bien, mientras no haya otro en curso: {title, status}.
@@ -45,9 +45,16 @@ func _ready() -> void:
 		_cancel_target = null)
 	_cancel_dialog.canceled.connect(func() -> void: _cancel_target = null)
 	_confirm_dialog.confirmed.connect(func() -> void:
-		var args := _confirm_args.duplicate()
-		args.append("--yes")
-		run(args, _confirm_title))
+		if not _active_confirm.is_empty():
+			var args: PackedStringArray = (_active_confirm["args"] as PackedStringArray).duplicate()
+			args.append("--yes")
+			var title: String = _active_confirm["title"]
+			_active_confirm = {}
+			run(args, title)
+		_show_next_confirm())
+	_confirm_dialog.canceled.connect(func() -> void:
+		_active_confirm = {}
+		_show_next_confirm())
 
 
 ## Lanza la escritura y la sigue.
@@ -114,11 +121,18 @@ func _on_finished(entry: Dictionary) -> void:
 	if job.succeeded():
 		_show_result(entry)
 	if err != null and err.code == NEEDS_CONFIRMATION and not job.cancelled:
-		_confirm_args = job.args
-		_confirm_title = entry["title"]
-		_confirm_dialog.dialog_text = err.message + tr("\n\n¿Seguir con la descarga?")
-		_confirm_dialog.popup_centered()
+		_pending_confirms.append({"args": job.args, "title": entry["title"], "message": err.message})
+		if _active_confirm.is_empty():
+			_show_next_confirm()
 	_refresh()
+
+
+func _show_next_confirm() -> void:
+	if _pending_confirms.is_empty():
+		return
+	_active_confirm = _pending_confirms.pop_front()
+	_confirm_dialog.dialog_text = str(_active_confirm["message"]) + tr("\n\n¿Seguir con la descarga?")
+	_confirm_dialog.popup_centered()
 
 
 ## Deja el resultado a la vista unos segundos (si no arranca otro antes).

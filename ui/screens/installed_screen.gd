@@ -111,6 +111,8 @@ func refresh() -> void:
 	if versions.is_empty():
 		_show_placeholder(tr("Cargando versiones…"), ListState.Kind.LOADING)
 	await _loading.finished
+	if not is_instance_valid(self):
+		return
 	var job := _loading
 	var r := GmParse.parse_list(job.stdout) if job.succeeded() else null
 	if r != null and r.ok:
@@ -126,16 +128,17 @@ func refresh() -> void:
 ## Pide `outdated` en segundo plano si cambió lo instalado desde la última
 ## vez. Sin red o con el límite de GitHub no pasa nada: no se marca ninguna.
 func check_updates() -> void:
-	var names := PackedStringArray()
-	for v in versions:
-		names.append(v.name)
-	var key := ",".join(names)
-	if key == _updates_for or (_checking_updates != null and not _checking_updates.is_done()):
+	var key := _versions_key()
+	if key == _updates_for:
 		return
+	if _checking_updates != null and not _checking_updates.is_done():
+		GmCli.cancel(_checking_updates)
 	_updates_for = key
 	_checking_updates = GmCli.read_background(GmCommands.outdated())
 	var job := _checking_updates
 	await job.finished
+	if not is_instance_valid(self) or job != _checking_updates:
+		return
 	var r := GmParse.parse_outdated(job.stdout) if job.succeeded() else null
 	if r == null or not r.ok:
 		_updates_for = ""  # que lo vuelva a intentar en el próximo refresh
@@ -144,6 +147,13 @@ func check_updates() -> void:
 	for u: VersionUpdate in r.value:
 		_updates[u.version] = u
 	_rebuild()
+
+
+func _versions_key() -> String:
+	var names := PackedStringArray()
+	for v in versions:
+		names.append(v.name)
+	return ",".join(names)
 
 
 func _emit_summary() -> void:

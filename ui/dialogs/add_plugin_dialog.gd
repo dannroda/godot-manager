@@ -110,6 +110,7 @@ func search(text: String, p := 1) -> void:
 		show_results(featured(text))
 	_status.text = tr("Buscando «%s»…") % text if not text.is_empty() else tr("Buscando los más populares del Asset Store…")
 	if not GmCli.available:
+		_search.disabled = false
 		_status.text = tr("No se encontró godot-manager: solo se muestran los nuestros.")
 		return
 	_search.disabled = true
@@ -117,7 +118,7 @@ func search(text: String, p := 1) -> void:
 	job.notify_on_error = false
 	_search_job = job
 	await job.finished
-	if job != _search_job or job.cancelled:
+	if not is_instance_valid(self) or job != _search_job or job.cancelled:
 		return
 	_search.disabled = false
 	var r := GmParse.parse_plugin_search(job.stdout) if job.start_error == null else null
@@ -126,8 +127,9 @@ func search(text: String, p := 1) -> void:
 		_status.text = err.message if err != null else tr("La búsqueda falló.")
 		return
 	page = p
-	pages = r.value.pages
-	show_results(r.value.assets, true)
+	var val: Dictionary = r.value
+	pages = int(val.get("pages", 1))
+	show_results(val.get("assets", []), true)
 
 
 ## Muestra `assets` (de StoreAsset); `append` los suma a los que hay.

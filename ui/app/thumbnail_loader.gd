@@ -111,7 +111,10 @@ func _download(url: String) -> void:
 				if f != null:
 					f.store_buffer(body)
 	http.queue_free()
-	_textures[url] = texture
+	if not is_instance_valid(self):
+		return
+	if texture != null:
+		_textures[url] = texture
 	# Una tarjeta que se borró mientras bajaba (otra búsqueda) ya no está.
 	for target: Variant in _waiting.get(url, []):
 		if texture != null and is_instance_valid(target):
@@ -119,3 +122,8 @@ func _download(url: String) -> void:
 	_waiting.erase(url)
 	_running -= 1
 	_next()
+
+
+func _exit_tree() -> void:
+	_queue.clear()
+	_waiting.clear()

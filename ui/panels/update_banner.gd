@@ -16,6 +16,7 @@ var updated := false
 ## OS.get_executable_path() ya no sirve en Linux: /proc/self/exe apunta al
 ## binario viejo, que self-update borró ("….old (deleted)").
 var executable_path := OS.get_executable_path()
+var _check_job: CliJob
 
 @onready var _text: Label = %UpdateText
 @onready var _update: Button = %UpdateNow
@@ -26,7 +27,8 @@ var executable_path := OS.get_executable_path()
 func _ready() -> void:
 	visible = false
 	_update.pressed.connect(func() -> void:
-		update_requested.emit(GmCommands.self_update(), tr("Actualizar godot-manager a %s") % info.latest))
+		if info != null:
+			update_requested.emit(GmCommands.self_update(), tr("Actualizar godot-manager a %s") % info.latest))
 	_notes.pressed.connect(func() -> void:
 		if info != null and not info.url.is_empty():
 			OS.shell_open(info.url))
@@ -40,6 +42,8 @@ func _ready() -> void:
 func check_if_due(settings: AppSettings, now := int(Time.get_unix_time_from_system())) -> bool:
 	if not settings.check_updates or not GmCli.available:
 		return false
+	if _check_job != null and not _check_job.is_done():
+		return false
 	if settings.last_update_check > 0 and now - settings.last_update_check < CHECK_EVERY:
 		return false
 	_check_and_stamp(settings, now)
@@ -48,7 +52,7 @@ func check_if_due(settings: AppSettings, now := int(Time.get_unix_time_from_syst
 
 func _check_and_stamp(settings: AppSettings, now: int) -> void:
 	var r := await check()
-	if r.ok:
+	if is_instance_valid(self) and r.ok:
 		settings.last_update_check = now
 		settings.save()
 
@@ -57,15 +61,23 @@ func _check_and_stamp(settings: AppSettings, now: int) -> void:
 ## (un UpdateInfo, o el error): la franja no muestra errores, porque al abrir
 ## nadie lo pidió; quien pregunta a mano (Ajustes) los muestra él.
 func check() -> GmResult:
+	if _check_job != null and not _check_job.is_done():
+		await _check_job.finished
+		return _last_check_result(_check_job)
 	var job := GmCli.read_background(GmCommands.self_update_check())
 	job.notify_on_error = false
+	_check_job = job
 	await job.finished
-	if not job.succeeded():
-		return GmResult.failure(GmParse.job_error(job))
-	var r := GmParse.parse_update_check(job.stdout)
-	if r.ok:
+	var r := _last_check_result(job)
+	if is_instance_valid(self) and r.ok:
 		show_info(r.value)
 	return r
+
+
+static func _last_check_result(job: CliJob) -> GmResult:
+	if not job.succeeded():
+		return GmResult.failure(GmParse.job_error(job))
+	return GmParse.parse_update_check(job.stdout)
 
 
 func show_info(u: UpdateInfo) -> void:
@@ -94,7 +106,8 @@ func on_update_finished(job: CliJob) -> void:
 	_notes.visible = false
 	var editor := OS.has_feature("editor")
 	_restart.visible = not editor
-	_text.text = tr("godot-manager se actualizó a %s. Reiniciá la interfaz para usar la versión nueva.") % info.latest
+	var ver := info.latest if info != null else ""
+	_text.text = tr("godot-manager se actualizó a %s. Reiniciá la interfaz para usar la versión nueva.") % ver
 	visible = true
 
 

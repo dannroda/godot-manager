@@ -34,7 +34,7 @@ func open_with(p_projects: PackedStringArray) -> void:
 	_loading.notify_on_error = false
 	var job := _loading
 	await job.finished
-	if job != _loading or not visible:
+	if not is_instance_valid(self) or job != _loading or not visible:
 		return
 	var r := GmParse.parse_prune(job.stdout) if job.succeeded() else null
 	if r != null and r.ok:
