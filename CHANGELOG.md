@@ -7,6 +7,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 ### Added
 
 - **A projects folder.** Set it in Settings, and the GUI adds the new projects in it (and its subfolders) every time it opens. **Rescan** in Projects, or F5, looks again by hand. Projects that are no longer there stay in the list, as with **Scan…**.
+- **Choose the GUI's language** in Settings: Spanish, English, or the system's (the default, as before). It changes the next time you open the GUI.
 
 ## [2.5.1] - 2026-11-27
 

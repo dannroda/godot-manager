@@ -22,9 +22,11 @@ func test_save_and_load_roundtrip() -> void:
 	s.github_token = "ghp_secreto"
 	s.godot_dir = "/tmp/godot dir"
 	s.projects_dir = "/home/yo/Juegos"
+	s.language = "en"
 	assert_eq(s.save(TMP), OK)
 	var l := AppSettings.load_from(TMP)
 	assert_eq(l.projects_dir, "/home/yo/Juegos")
+	assert_eq(l.language, "en")
 	assert_eq(l.binary_mode, AppSettings.BinaryMode.FIXED)
 	assert_eq(l.binary(), "/opt/mi gm/godot-manager")
 	assert_eq(l.cli_env(), {"GITHUB_TOKEN": "ghp_secreto", "GODOT_DIR": "/tmp/godot dir"})

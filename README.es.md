@@ -31,7 +31,7 @@ Tiene dos partes:
 |---|---|
 | ![Versiones instaladas, agrupadas por serie](docs/screenshots/installed.es.png) | ![Descargar, con las opciones de instalación de una release](docs/screenshots/install-dialog.es.png) |
 
-La interfaz está en español y en inglés: usa español si el sistema está en español, e inglés en cualquier otro caso.
+La interfaz está en español y en inglés: usa español si el sistema está en español, e inglés en cualquier otro caso; en Ajustes podés elegir uno.
 
 ## Instalación
 
@@ -205,7 +205,7 @@ Una barra lateral pasa de una sección a otra. Muestra cuántos proyectos tenés
 - **Proyectos**: tu lista de proyectos, la versión que usa cada uno y **Abrir** y **Correr** en cada fila. El panel muestra la carpeta del proyecto y la versión con la que abre, te deja cambiarla o instalar la que falta, y lista los plugins del proyecto, para desactivar uno que no deja abrir el editor. Ahí también se agregan plugins del Asset Store o de GitHub (los nuestros, godot-agent y scope-compass, aparecen primero como sugeridos), se buscan y aplican actualizaciones que andan con el Godot del proyecto, se fija o suelta una versión y se aplican o guardan presets. **Nuevo proyecto** crea un proyecto vacío con una versión de Godot y un preset de plugins, igual que el Project Manager de Godot: la carpeta con el mismo nombre (en kebab-case, o con la convención que tengas en los ajustes del editor de Godot) y el ícono de Godot. Puede importar la lista del Project Manager de Godot y, si elegís una carpeta de proyectos en Ajustes, agrega los proyectos nuevos que haya en ella cada vez que se abre y cuando tocás **Reescanear**.
 - **Versiones**: las versiones instaladas agrupadas por serie, con tus builds propios al final. Desde el panel elegís la default, agregás export templates y símbolos de debug, o actualizás una versión que tiene una release más nueva de su serie. **Agregar build propio** suma uno, y **Liberar espacio** borra las que no usa ningún proyecto.
 - **Descargar**: las releases oficiales, con filtros y tamaños. Las opciones de instalación (estándar o Mono, símbolos de debug, export templates por plataforma) están en el panel, y desinstala las que ya tenés.
-- **Ajustes**: qué `godot-manager` usar, la carpeta de proyectos, ponerlo en el `PATH` y buscar actualizaciones.
+- **Ajustes**: qué `godot-manager` usar, la carpeta de proyectos, el idioma, ponerlo en el `PATH` y buscar actualizaciones.
 
 ## Desarrollo
 

@@ -180,6 +180,25 @@ custom_minimum_size = Vector2(480, 0)
 text = "Al abrir Godot Manager y con Reescanear en Proyectos, se agregan los proyectos nuevos de esta carpeta y sus subcarpetas."
 autowrap_mode = 3
 
+[node name="LanguageSection" type="PanelContainer" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_type_variation = &"SettingsSection"
+
+[node name="VBox" type="VBoxContainer" parent="Layout/Scroll/Content/LanguageSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="LanguageTitle" type="Label" parent="Layout/Scroll/Content/LanguageSection/VBox"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Idioma"
+
+[node name="Language" type="OptionButton" parent="Layout/Scroll/Content/LanguageSection/VBox"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+size_flags_horizontal = 0
+
 [node name="TokenSection" type="PanelContainer" parent="Layout/Scroll/Content"]
 layout_mode = 2
 theme_type_variation = &"SettingsSection"

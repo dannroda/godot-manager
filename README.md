@@ -31,7 +31,7 @@ It has two parts:
 |---|---|
 | ![Installed versions, grouped by series](docs/screenshots/installed.png) | ![Download, with a release's install options](docs/screenshots/install-dialog.png) |
 
-The GUI is in English and Spanish. It uses Spanish when the system language is Spanish, and English otherwise.
+The GUI is in English and Spanish. It uses Spanish when the system language is Spanish, and English otherwise; you can choose one in Settings.
 
 ## Installation
 
@@ -205,7 +205,7 @@ A sidebar switches between its sections. It shows how many projects you have, ho
 - **Projects**: your project list, the version each one resolves to, and **Open** and **Run** on each row. The panel shows the project's folder and the version it opens with, lets you change it or install a missing one, and lists the project's plugins, so you can disable one that keeps the editor from opening. There you can also add plugins from the Asset Store or GitHub (ours, godot-agent and scope-compass, are suggested first), check for and apply updates that work with the project's Godot, pin or unpin a version, and apply or save presets. **New project** creates an empty project with a Godot version and a plugin preset, as Godot's Project Manager does: the same folder name (kebab-case, or the naming convention set in Godot's editor settings) and the Godot icon. It can import the list from Godot's Project Manager, and if you set a projects folder in Settings, it adds the new projects in it each time it opens and when you click **Rescan**.
 - **Versions**: installed versions grouped by series, with your own builds at the end. From the panel you set the default, add export templates and debug symbols, or upgrade a version that has a newer release in its series. **Add custom build** adds your own, and **Free up space** deletes the ones no project uses.
 - **Download**: official releases with filters and sizes. The install options (standard or Mono, debug symbols, export templates per platform) are in the panel, and it uninstalls the ones you already have.
-- **Settings**: the `godot-manager` to use, the projects folder, putting it on the `PATH`, and checking for updates.
+- **Settings**: the `godot-manager` to use, the projects folder, the language, putting it on the `PATH`, and checking for updates.
 
 ## Development
 

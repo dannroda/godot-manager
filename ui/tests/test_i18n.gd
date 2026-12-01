@@ -15,6 +15,9 @@ func test_locale_from_os_language() -> void:
 	assert_eq(MAIN.ui_locale("en"), "en")
 	assert_eq(MAIN.ui_locale("de"), "en", "otro idioma: inglés")
 	assert_eq(MAIN.ui_locale(""), "en")
+	assert_eq(MAIN.ui_locale("es", "en"), "en", "el elegido en Ajustes gana")
+	assert_eq(MAIN.ui_locale("de", "es"), "es")
+	assert_eq(MAIN.ui_locale("es", "fr"), "es", "uno desconocido: el del sistema")
 
 
 func test_english_translation() -> void:

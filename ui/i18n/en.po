@@ -1557,3 +1557,15 @@ msgstr "Choose the projects folder"
 #: screens/settings_screen.gd
 msgid "Al abrir Godot Manager y con Reescanear en Proyectos, se agregan los proyectos nuevos de esta carpeta y sus subcarpetas."
 msgstr "When Godot Manager opens, and with Rescan in Projects, new projects in this folder and its subfolders are added."
+
+#: screens/settings_screen.gd
+msgid "Idioma"
+msgstr "Language"
+
+#: screens/settings_screen.gd
+msgid "El del sistema"
+msgstr "System language"
+
+#: screens/settings_screen.gd
+msgid "Guardado. El idioma cambia al volver a abrir Godot Manager."
+msgstr "Saved. The language changes the next time you open Godot Manager."

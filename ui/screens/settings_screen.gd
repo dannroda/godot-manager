@@ -21,6 +21,7 @@ signal saved(settings: AppSettings)
 @onready var _reset_dir: Button = %ResetDir
 @onready var _dir_help: Label = %DirHelp
 @onready var _projects_dir: LineEdit = %ProjectsDir
+@onready var _language: OptionButton = %Language
 @onready var _check_updates: CheckBox = %CheckUpdates
 @onready var _path_status: Label = %PathStatus
 @onready var _path_button: Button = %PathButton
@@ -74,6 +75,10 @@ func _ready() -> void:
 			%ProjectsDirDialog.current_dir = _projects_dir.text
 		%ProjectsDirDialog.popup_centered())
 	%ProjectsDirDialog.dir_selected.connect(func(dir: String) -> void: _projects_dir.text = dir)
+	# Los nombres de los idiomas van en su idioma, sin traducir.
+	for lang: Array in [[tr("El del sistema"), ""], ["Español", "es"], ["English", "en"]]:
+		_language.add_item(lang[0])
+		_language.set_item_metadata(_language.item_count - 1, lang[1])
 	_path_button.pressed.connect(_toggle_path)
 	%CheckNow.pressed.connect(check_updates_now)
 	%Save.pressed.connect(_save)
@@ -90,6 +95,10 @@ func open_with(settings: AppSettings) -> void:
 		_godot_dir.text = default_dir
 	_update_dir()
 	_projects_dir.text = settings.projects_dir
+	_language.select(0)
+	for i in _language.item_count:
+		if _language.get_item_metadata(i) == settings.language:
+			_language.select(i)
 	_check_updates.button_pressed = settings.check_updates
 	_opened_with = settings
 	_clear_test()
@@ -111,6 +120,7 @@ func current_settings() -> AppSettings:
 	if is_default_dir(s.godot_dir):
 		s.godot_dir = ""
 	s.projects_dir = _projects_dir.text.strip_edges()
+	s.language = str(_language.get_selected_metadata())
 	s.check_updates = _check_updates.button_pressed
 	if _opened_with != null:
 		s.last_update_check = _opened_with.last_update_check
@@ -265,6 +275,9 @@ func _save() -> void:
 	if err != OK:
 		push_error("No se pudieron guardar los ajustes en %s: %s" % [settings_path, error_string(err)])
 	s.apply_to(GmCli)
+	var language_changed := _opened_with != null and s.language != _opened_with.language
 	_opened_with = s
 	%SaveResult.text = tr("Guardado.") if err == OK else tr("No se pudo guardar.")
+	if err == OK and language_changed:
+		%SaveResult.text = tr("Guardado. El idioma cambia al volver a abrir Godot Manager.")
 	saved.emit(s)

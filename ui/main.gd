@@ -24,14 +24,16 @@ var check_cli_on_ready := true
 @onready var _error_text: Label = %ErrorText
 
 
-## Inglés salvo que el sistema esté en español. Va en _init, antes de que los
-## hijos armen sus textos.
+## El idioma de Ajustes o, si no se eligió, inglés salvo que el sistema esté
+## en español. Va en _init, antes de que los hijos armen sus textos.
 func _init() -> void:
-	TranslationServer.set_locale(ui_locale(OS.get_locale_language()))
+	TranslationServer.set_locale(ui_locale(OS.get_locale_language(), AppSettings.load_from().language))
 
 
 ## Los textos fuente están en español; cualquier otro idioma ve el inglés.
-static func ui_locale(os_language: String) -> String:
+static func ui_locale(os_language: String, chosen := "") -> String:
+	if chosen in ["es", "en"]:
+		return chosen
 	return "es" if os_language == "es" else "en"
 
 

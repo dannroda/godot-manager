@@ -17,6 +17,8 @@ var github_token := ""
 var godot_dir := ""
 ## Donde se buscan proyectos nuevos al abrir y con Reescanear; vacío = en ninguna.
 var projects_dir := ""
+## Idioma de la UI: "es", "en" o vacío (el del sistema). Se aplica al abrir.
+var language := ""
 ## Al abrir, buscar una versión nueva de godot-manager (como mucho una vez
 ## por día).
 var check_updates := true
@@ -49,6 +51,7 @@ func save(path := PATH) -> Error:
 	cfg.set_value("cli", "github_token", github_token)
 	cfg.set_value("cli", "godot_dir", godot_dir)
 	cfg.set_value("projects", "dir", projects_dir)
+	cfg.set_value("ui", "language", language)
 	cfg.set_value("updates", "check", check_updates)
 	cfg.set_value("updates", "last_check", last_update_check)
 	return cfg.save(path)
@@ -65,6 +68,7 @@ static func load_from(path := PATH) -> AppSettings:
 	s.github_token = str(cfg.get_value("cli", "github_token", ""))
 	s.godot_dir = str(cfg.get_value("cli", "godot_dir", ""))
 	s.projects_dir = str(cfg.get_value("projects", "dir", ""))
+	s.language = str(cfg.get_value("ui", "language", ""))
 	s.check_updates = bool(cfg.get_value("updates", "check", true))
 	s.last_update_check = int(cfg.get_value("updates", "last_check", 0))
 	return s
@@ -77,6 +81,7 @@ func duplicate_settings() -> AppSettings:
 	s.github_token = github_token
 	s.godot_dir = godot_dir
 	s.projects_dir = projects_dir
+	s.language = language
 	s.check_updates = check_updates
 	s.last_update_check = last_update_check
 	return s
