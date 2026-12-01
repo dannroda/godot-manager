@@ -16,7 +16,7 @@
   "min": {
     "go_coverage_percent": 47.9,
     "go_tests": 51,
-    "gui_tests": 230,
+    "gui_tests": 231,
     "pluginkit_checks_calls": 139
   },
   "allow_unused_gd": [

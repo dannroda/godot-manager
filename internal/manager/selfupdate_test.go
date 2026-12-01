@@ -43,13 +43,13 @@ func TestIsNewerVersion(t *testing.T) {
 
 func TestPackageManager(t *testing.T) {
 	cases := []struct{ goos, dir, want string }{
-		{"linux", "/usr/bin", "el gestor de paquetes"},
+		{"linux", "/usr/bin", "package_manager"},
 		{"linux", "/home/u/godot-manager", ""},
 		{"linux", "/usr/local/bin", ""},
-		{"darwin", "/opt/homebrew/Cellar/godot-manager/2.4.0/bin", "Homebrew"},
-		{"darwin", "/usr/local/Cellar/godot-manager/2.4.0/bin", "Homebrew"},
+		{"darwin", "/opt/homebrew/Cellar/godot-manager/2.4.0/bin", "homebrew"},
+		{"darwin", "/usr/local/Cellar/godot-manager/2.4.0/bin", "homebrew"},
 		{"darwin", "/Users/u/bin", ""},
-		{"windows", `C:\Users\u\scoop\apps\godot-manager\2.4.0`, "Scoop"},
+		{"windows", `C:\Users\u\scoop\apps\godot-manager\2.4.0`, "scoop"},
 		{"windows", `C:\Users\u\godot-manager`, ""},
 	}
 	for _, c := range cases {

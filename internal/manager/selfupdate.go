@@ -132,11 +132,12 @@ func checkUpdate() (*updateInfo, error) {
 		return info, nil
 	}
 	info.Dir = filepath.Dir(exe)
+	pm := packageManager(runtime.GOOS, info.Dir)
 	switch {
 	case !versionCore.MatchString(strings.TrimPrefix(info.Current, "v")):
 		info.Reason = fmt.Sprintf("esta es una version de desarrollo (%s)", info.Current)
-	case packageManager(runtime.GOOS, info.Dir) != "":
-		info.Reason = fmt.Sprintf("lo instalo %s en %s: actualizalo por ahi", packageManager(runtime.GOOS, info.Dir), info.Dir)
+	case pm != "":
+		info.Reason = fmt.Sprintf("lo instalo %s en %s: actualizalo por ahi", packageManagerLabel(pm), info.Dir)
 	case rel.asset(info.Asset) == nil:
 		info.Reason = fmt.Sprintf("la release %s no trae %s", rel.TagName, info.Asset)
 	case !dirWritable(info.Dir):
@@ -155,23 +156,35 @@ func selfAssetName(goos, goarch string) string {
 	return "godot-manager-" + goos + "-" + goarch + ".tar.gz"
 }
 
-// Gestor de paquetes que instalo la carpeta, o "": el paquete de Arch va a
-// /usr/bin; Scoop, a scoop\apps\<app>\<version>; Homebrew, a su Cellar.
+// Codigo del gestor de paquetes que instalo la carpeta ("scoop", "homebrew",
+// "package_manager"), o "".
 func packageManager(goos, dir string) string {
 	if goos == "windows" {
 		if strings.Contains(strings.ToLower(strings.ReplaceAll(dir, `\`, "/")), "/scoop/apps/") {
-			return "Scoop"
+			return "scoop"
 		}
 		return ""
 	}
 	switch {
 	case strings.Contains(dir, "/Cellar/") || strings.HasPrefix(dir, "/opt/homebrew/"):
-		return "Homebrew"
+		return "homebrew"
 	case dir == "/usr/bin" || dir == "/bin" || dir == "/usr/sbin" ||
 		strings.HasPrefix(dir, "/usr/lib/") || strings.HasPrefix(dir, "/nix/store/"):
-		return "el gestor de paquetes"
+		return "package_manager"
 	}
 	return ""
+}
+
+func packageManagerLabel(code string) string {
+	switch code {
+	case "scoop":
+		return "Scoop"
+	case "homebrew":
+		return "Homebrew"
+	case "package_manager":
+		return "el gestor de paquetes"
+	}
+	return code
 }
 
 func dirWritable(dir string) bool {

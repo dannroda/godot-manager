@@ -172,7 +172,18 @@ func is_default_dir(dir: String) -> bool:
 
 
 static func _clean_dir(dir: String) -> String:
-	return dir.replace("\\", "/").simplify_path().trim_suffix("/")
+	return ProjectEntry.normalize(dir)
+
+
+static func _managed_label(code: String) -> String:
+	match code:
+		"package_manager":
+			return TranslationServer.translate("el gestor de paquetes")
+		"scoop":
+			return "Scoop"
+		"homebrew":
+			return "Homebrew"
+	return code
 
 
 func _update_dir() -> void:
@@ -272,7 +283,8 @@ func show_path_status(st: PathStatus) -> void:
 		_path_status.text = tr("Revisando el PATH…")
 		return
 	if not st.managed.is_empty():
-		_path_status.text = tr("Lo instaló %s, que maneja el PATH.") % st.managed
+		var mgr := _managed_label(st.managed)
+		_path_status.text = tr("Lo instaló %s, que maneja el PATH.") % mgr
 	elif st.on_path:
 		_path_status.text = tr("godot-manager y godot están en el PATH: se pueden usar desde una terminal.")
 		_path_button.text = tr("Quitar del PATH")

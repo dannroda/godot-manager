@@ -189,7 +189,7 @@ func _show_warnings(warnings: Array) -> void:
 static func describe_download(ev: CliEvent) -> String:
 	if ev.total <= 0:
 		return "%s — %s" % [ev.file, String.humanize_size(ev.done)]
-	return "%s — %s de %s (%d%%)" % [ev.file, String.humanize_size(ev.done),
+	return TranslationServer.translate("%s — %s de %s (%d%%)") % [ev.file, String.humanize_size(ev.done),
 		String.humanize_size(ev.total), roundi(ev.progress() * 100.0)]
 
 

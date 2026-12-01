@@ -149,15 +149,15 @@ func _rebuild() -> void:
 		var hint := RemoteFilter.error_hint(_load_error)
 		if not hint.is_empty():
 			text += "\n\n" + hint
-		_show_placeholder(text, ListState.Kind.ERROR, [["Reintentar", refresh]])
+		_show_placeholder(text, ListState.Kind.ERROR, [[tr("Reintentar"), refresh]])
 		_select(null)
 		return
 	if releases.is_empty():
 		if _is_running(_loading_remote):
 			_show_placeholder(tr("Cargando versiones de GitHub…"), ListState.Kind.LOADING)
 		else:
-			_show_placeholder("GitHub no devolvió ninguna versión.", ListState.Kind.INFO,
-				[["Reintentar", refresh]])
+			_show_placeholder(tr("GitHub no devolvió ninguna versión."), ListState.Kind.INFO,
+				[[tr("Reintentar"), refresh]])
 		_select(null)
 		return
 	for rel in RemoteFilter.apply(releases, "", RemoteFilter.Channel.ALL):

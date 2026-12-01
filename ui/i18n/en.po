@@ -1577,3 +1577,19 @@ msgstr "godot-manager %s"
 #: screens/settings_screen.gd
 msgid "Versión instalada: %s"
 msgstr "Installed version: %s"
+
+#: panels/job_panel.gd
+msgid "%s — %s de %s (%d%%)"
+msgstr "%s — %s of %s (%d%%)"
+
+#: screens/installed_screen.gd
+msgid "Ir a Descargar"
+msgstr "Go to Download"
+
+#: screens/remote_screen.gd
+msgid "GitHub no devolvió ninguna versión."
+msgstr "GitHub returned no releases."
+
+#: screens/settings_screen.gd
+msgid "el gestor de paquetes"
+msgstr "the package manager"

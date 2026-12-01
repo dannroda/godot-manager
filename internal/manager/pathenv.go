@@ -57,7 +57,7 @@ func cmdPath(args []string) (map[string]any, error) {
 		return nil, nil
 	case "add", "remove":
 		if st.Managed != "" {
-			return nil, errf(codePackageManaged, "lo instalo %s en %s: el PATH lo maneja ese instalador", st.Managed, st.Dir)
+			return nil, errf(codePackageManaged, "lo instalo %s en %s: el PATH lo maneja ese instalador", packageManagerLabel(st.Managed), st.Dir)
 		}
 		exe, _ := selfExecutable()
 		if sub == "add" {
