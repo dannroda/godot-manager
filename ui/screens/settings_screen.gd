@@ -1,6 +1,7 @@
 extends PanelContainer
-## Sección Ajustes: binario de godot-manager, GITHUB_TOKEN y GODOT_DIR (la
-## carpeta de versiones: muestra la por defecto, que se guarda como vacía); y si
+## Sección Ajustes: binario de godot-manager, GITHUB_TOKEN, GODOT_DIR (la
+## carpeta de versiones: muestra la por defecto, que se guarda como vacía) y la
+## carpeta de proyectos; y si
 ## godot-manager está en el PATH (eso se aplica enseguida, no al Guardar).
 ## `open_with(settings)` la llena con lo guardado (main lo hace cada vez que se
 ## muestra: lo que no se guardó se descarta); Guardar escribe settings.cfg,
@@ -19,6 +20,7 @@ signal saved(settings: AppSettings)
 @onready var _godot_dir: LineEdit = %GodotDir
 @onready var _reset_dir: Button = %ResetDir
 @onready var _dir_help: Label = %DirHelp
+@onready var _projects_dir: LineEdit = %ProjectsDir
 @onready var _check_updates: CheckBox = %CheckUpdates
 @onready var _path_status: Label = %PathStatus
 @onready var _path_button: Button = %PathButton
@@ -67,6 +69,11 @@ func _ready() -> void:
 	_reset_dir.pressed.connect(func() -> void:
 		_godot_dir.text = default_dir
 		_update_dir())
+	%BrowseProjectsDir.pressed.connect(func() -> void:
+		if not _projects_dir.text.is_empty():
+			%ProjectsDirDialog.current_dir = _projects_dir.text
+		%ProjectsDirDialog.popup_centered())
+	%ProjectsDirDialog.dir_selected.connect(func(dir: String) -> void: _projects_dir.text = dir)
 	_path_button.pressed.connect(_toggle_path)
 	%CheckNow.pressed.connect(check_updates_now)
 	%Save.pressed.connect(_save)
@@ -82,6 +89,7 @@ func open_with(settings: AppSettings) -> void:
 	if _godot_dir.text.is_empty():
 		_godot_dir.text = default_dir
 	_update_dir()
+	_projects_dir.text = settings.projects_dir
 	_check_updates.button_pressed = settings.check_updates
 	_opened_with = settings
 	_clear_test()
@@ -102,6 +110,7 @@ func current_settings() -> AppSettings:
 	s.godot_dir = _godot_dir.text.strip_edges()
 	if is_default_dir(s.godot_dir):
 		s.godot_dir = ""
+	s.projects_dir = _projects_dir.text.strip_edges()
 	s.check_updates = _check_updates.button_pressed
 	if _opened_with != null:
 		s.last_update_check = _opened_with.last_update_check

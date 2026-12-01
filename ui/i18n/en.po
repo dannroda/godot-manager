@@ -1533,3 +1533,27 @@ msgstr "Saved."
 #: screens/settings_screen.gd
 msgid "No se pudo guardar."
 msgstr "Couldn't save."
+
+#: screens/projects_screen.gd
+msgid "Reescanear"
+msgstr "Rescan"
+
+#: screens/projects_screen.gd
+msgid "Busca proyectos nuevos en %s"
+msgstr "Looks for new projects in %s"
+
+#: screens/settings_screen.gd
+msgid "Carpeta de proyectos"
+msgstr "Projects folder"
+
+#: screens/settings_screen.gd
+msgid "Ninguna"
+msgstr "None"
+
+#: screens/settings_screen.gd
+msgid "Elegir la carpeta de proyectos"
+msgstr "Choose the projects folder"
+
+#: screens/settings_screen.gd
+msgid "Al abrir Godot Manager y con Reescanear en Proyectos, se agregan los proyectos nuevos de esta carpeta y sus subcarpetas."
+msgstr "When Godot Manager opens, and with Rescan in Projects, new projects in this folder and its subfolders are added."

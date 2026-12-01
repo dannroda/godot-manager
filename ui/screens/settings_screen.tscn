@@ -145,6 +145,41 @@ theme_type_variation = &"DimLabel"
 text = "Donde godot-manager instala las versiones (GODOT_DIR)."
 autowrap_mode = 3
 
+[node name="ProjectsSection" type="PanelContainer" parent="Layout/Scroll/Content"]
+layout_mode = 2
+theme_type_variation = &"SettingsSection"
+
+[node name="VBox" type="VBoxContainer" parent="Layout/Scroll/Content/ProjectsSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ProjectsTitle" type="Label" parent="Layout/Scroll/Content/ProjectsSection/VBox"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "Carpeta de proyectos"
+
+[node name="ProjectsRow" type="HBoxContainer" parent="Layout/Scroll/Content/ProjectsSection/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ProjectsDir" type="LineEdit" parent="Layout/Scroll/Content/ProjectsSection/VBox/ProjectsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Ninguna"
+
+[node name="BrowseProjectsDir" type="Button" parent="Layout/Scroll/Content/ProjectsSection/VBox/ProjectsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Elegir…"
+
+[node name="ProjectsHelp" type="Label" parent="Layout/Scroll/Content/ProjectsSection/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+custom_minimum_size = Vector2(480, 0)
+text = "Al abrir Godot Manager y con Reescanear en Proyectos, se agregan los proyectos nuevos de esta carpeta y sus subcarpetas."
+autowrap_mode = 3
+
 [node name="TokenSection" type="PanelContainer" parent="Layout/Scroll/Content"]
 layout_mode = 2
 theme_type_variation = &"SettingsSection"
@@ -265,6 +300,14 @@ use_native_dialog = true
 [node name="DirFileDialog" type="FileDialog" parent="." unique_id=489771739]
 unique_name_in_owner = true
 title = "Elegir la carpeta de versiones"
+size = Vector2i(700, 450)
+file_mode = 2
+access = 2
+use_native_dialog = true
+
+[node name="ProjectsDirDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Elegir la carpeta de proyectos"
 size = Vector2i(700, 450)
 file_mode = 2
 access = 2

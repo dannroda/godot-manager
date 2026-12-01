@@ -113,6 +113,26 @@ func test_scan_adds_new_ones() -> void:
 	assert_eq(screen.list.last_scan_dir, root)
 
 
+func test_projects_dir_scans_and_rescans() -> void:
+	var rescan: Button = screen.get_node("%Rescan")
+	assert_false(rescan.visible, "sin carpeta de proyectos no hay Reescanear")
+	_project("a", "Alfa")
+	screen.set_projects_dir(root)
+	assert_true(rescan.visible)
+	while screen.is_scanning():
+		await wait_frames(1)
+	assert_eq(_names(), PackedStringArray(["Alfa"]), "la escanea al ponerla")
+	_project("b", "Beta")
+	screen.set_projects_dir(root)
+	assert_false(screen.is_scanning(), "la misma carpeta no vuelve a escanear sola")
+	rescan.pressed.emit()
+	while screen.is_scanning():
+		await wait_frames(1)
+	assert_eq(screen.entries.size(), 2, "Reescanear agrega el nuevo")
+	screen.set_projects_dir("")
+	assert_false(rescan.visible)
+
+
 func test_remove_keeps_files() -> void:
 	var a := _project("a", "Alfa")
 	screen.add_project(a)

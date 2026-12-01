@@ -22,6 +22,8 @@ const WHICH_PARALLEL := 4
 
 ## Dónde se guarda la lista (los tests usan otra).
 var list_path := ProjectList.PATH
+## Carpeta de proyectos de Ajustes (vacía: ninguna); la usa `rescan`.
+var projects_dir := ""
 var list: ProjectList
 var entries: Array[ProjectEntry] = []
 var selected: ProjectEntry
@@ -75,6 +77,7 @@ func _ready() -> void:
 		_scan_dialog.current_dir = _start_dir(list.last_scan_dir)
 		_scan_dialog.popup_centered_clamped(Vector2i(760, 480)))
 	_scan_dialog.dir_selected.connect(func(dir: String) -> void: scan_folder(dir))
+	%Rescan.pressed.connect(rescan)
 	%Remove.pressed.connect(func() -> void:
 		if selected == null:
 			return
@@ -112,13 +115,14 @@ func _exit_tree() -> void:
 
 
 ## Atajos de main: Ctrl+F busca, F5 vuelve a leer los proyectos y sus
-## versiones, Supr pide quitar el seleccionado de la lista.
+## versiones (y reescanea la carpeta de proyectos), Supr pide quitar el seleccionado de la lista.
 func handle_shortcut(action: StringName) -> bool:
 	match action:
 		&"gm_search":
 			ListFocus.focus_search(_search)
 		&"gm_refresh":
 			refresh()
+			rescan()
 		&"gm_delete":
 			if (%Remove as Button).disabled:
 				return false
@@ -381,6 +385,24 @@ func remove_project(path: String) -> void:
 		selected = null
 	_save()
 	_rebuild()
+
+
+## La carpeta de proyectos de Ajustes: muestra Reescanear y, si cambió (o al
+## arrancar), la escanea.
+func set_projects_dir(dir: String) -> void:
+	var changed := dir != projects_dir
+	projects_dir = dir
+	var rescan_button: Button = %Rescan
+	rescan_button.visible = not dir.is_empty()
+	rescan_button.tooltip_text = tr("Busca proyectos nuevos en %s") % dir
+	if changed:
+		rescan()
+
+
+## Agrega los proyectos nuevos de la carpeta de proyectos (si hay una).
+func rescan() -> void:
+	if not projects_dir.is_empty():
+		scan_folder(projects_dir)
 
 
 ## Busca proyectos en `dir` en otro hilo y agrega los nuevos. Devuelve cuántos

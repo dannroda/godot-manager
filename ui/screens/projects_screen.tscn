@@ -38,6 +38,12 @@ layout_mode = 2
 tooltip_text = "Busca proyectos dentro de una carpeta (y sus subcarpetas)"
 text = "Escanear…"
 
+[node name="Rescan" type="Button" parent="Layout/Header"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+text = "Reescanear"
+
 [node name="ImportPM" type="Button" parent="Layout/Header" unique_id=729275189]
 unique_name_in_owner = true
 layout_mode = 2

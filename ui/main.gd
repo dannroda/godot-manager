@@ -46,6 +46,7 @@ func _ready() -> void:
 	_settings_screen.update_banner = %UpdateBanner
 	_settings_screen.saved.connect(func(s: AppSettings) -> void:
 		settings = s
+		%ProjectsScreen.set_projects_dir(s.projects_dir)
 		_check_cli())
 	GmCli.availability_changed.connect(_on_availability_changed)
 	GmCli.job_finished.connect(_on_job_finished)
@@ -77,6 +78,7 @@ func _ready() -> void:
 		return
 	settings = AppSettings.load_from()
 	settings.apply_to(GmCli)
+	%ProjectsScreen.set_projects_dir(settings.projects_dir)
 	_check_cli()
 
 
