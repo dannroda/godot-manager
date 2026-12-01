@@ -75,10 +75,8 @@ func _ready() -> void:
 	GmCli.availability_changed.connect(func(ok: bool, _m: String) -> void:
 		if ok and is_visible_in_tree():
 			refresh())
-	# Oculta no hace falta: al mostrarse vuelve a pedir la lista.
-	GmCli.versions_changed.connect(func() -> void:
-		if is_visible_in_tree():
-			refresh())
+	# Refrescar aunque esté oculta: la barra lateral (default y contador) sale de acá.
+	GmCli.versions_changed.connect(refresh)
 	_update_actions()
 
 

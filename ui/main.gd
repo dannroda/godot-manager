@@ -204,18 +204,31 @@ func _run_update(args: PackedStringArray, title: String) -> void:
 		_check_cli()
 
 
+var _scale_factor := 1.0
+
+
+func _exit_tree() -> void:
+	if get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+
+
+func _on_node_added(n: Node) -> void:
+	if n is Window and n != get_window():
+		(n as Window).content_scale_factor = _scale_factor
+
+
 ## Escala la interfaz en pantallas HiDPI, como hace el Project Manager con su
 ## "auto" de escala, y fija el tamaño mínimo de la ventana.
 func _setup_window() -> void:
 	var window := get_window()
-	var factor := ui_scale_for(DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi())
+	_scale_factor = ui_scale_for(DisplayServer.screen_get_scale(), DisplayServer.screen_get_dpi())
+	var factor := _scale_factor
 	window.content_scale_factor = factor
 	# Los diálogos son ventanas nativas y no heredan la escala: se la pone cada una.
 	for w: Node in find_children("*", "Window", true, false):
 		(w as Window).content_scale_factor = factor
-	get_tree().node_added.connect(func(n: Node) -> void:
-		if n is Window and n != window:
-			(n as Window).content_scale_factor = factor)
+	if not get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.connect(_on_node_added)
 	window.min_size = Vector2i(Vector2(MIN_WINDOW_SIZE) * factor)
 	if factor > 1.0 and not window.mode in [Window.MODE_MAXIMIZED, Window.MODE_FULLSCREEN]:
 		var screen := DisplayServer.window_get_current_screen()

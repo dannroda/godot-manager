@@ -199,9 +199,32 @@ func _process(_delta: float) -> void:
 		set_process(false)
 
 
+const VERSION_COMMANDS := ["install", "remove", "add", "set", "upgrade", "prune", "templates", "symbols"]
+
+
+func _exit_tree() -> void:
+	_write_queue.clear()
+	for job in _running.duplicate():
+		cancel(job)
+
+
+static func _subcommand(args: PackedStringArray) -> String:
+	var i := 0
+	while i < args.size():
+		if args[i] == "--json":
+			i += 1
+		elif args[i] == "--dir":
+			i += 2
+		elif args[i].begins_with("--dir="):
+			i += 1
+		else:
+			return args[i]
+	return ""
+
+
 func _on_done(job: CliJob) -> void:
 	job_finished.emit(job)
-	if job.kind == CliJob.Kind.WRITE:
+	if job.kind == CliJob.Kind.WRITE and _subcommand(job.args) in VERSION_COMMANDS:
 		versions_changed.emit()
 	if job == _write_running:
 		_write_running = null
