@@ -94,7 +94,7 @@ static func add(name: String, path: String, symlink := false, force := false) ->
 	var args: PackedStringArray = ["--json", "add", name, path]
 	if symlink:
 		args.append("--symlink")
-	# 2.2+: reemplaza una versión con ese nombre (sin esto da already_installed).
+	# Reemplaza una versión con ese nombre (sin esto da already_installed).
 	if force:
 		args.append("--force")
 	return args
@@ -117,7 +117,7 @@ static func run_project(dir: String) -> PackedStringArray:
 	return _with_dir(dir, ["run", "--detach"])
 
 
-## Los plugins del proyecto de `dir` (2.3+).
+## Los plugins del proyecto de `dir`.
 static func plugins(dir: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins"])
 
@@ -132,7 +132,7 @@ static func plugin_remove(dir: String, id: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins", "remove", id, "--yes"])
 
 
-## Busca en el Asset Store plugins que anden con el Godot del proyecto (2.4+).
+## Busca en el Asset Store plugins que anden con el Godot del proyecto.
 static func plugin_search(dir: String, query: String, page := 1) -> PackedStringArray:
 	# Sin texto, el CLI devuelve los mejor puntuados del Store.
 	var args: PackedStringArray = ["plugins", "search"]
@@ -182,7 +182,7 @@ static func plugin_apply(dir: String, preset: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins", "apply", preset])
 
 
-## Los presets de plugins (2.4+).
+## Los presets de plugins.
 static func presets() -> PackedStringArray:
 	return ["--json", "presets"]
 
@@ -208,7 +208,7 @@ static func new_project(dir: String, name: String, version := "", renderer := "f
 	return args
 
 
-## Las versiones instaladas que tienen una más nueva de su serie (2.4+).
+## Las versiones instaladas que tienen una más nueva de su serie.
 ## Consulta GitHub.
 static func outdated() -> PackedStringArray:
 	return ["--json", "outdated"]
@@ -220,7 +220,7 @@ static func upgrade(version: String) -> PackedStringArray:
 	return ["--json", "upgrade", version]
 
 
-## Versiones oficiales que no usa la default ni ningún proyecto (2.4+). El CLI
+## Versiones oficiales que no usa la default ni ningún proyecto. El CLI
 ## suma la lista del Project Manager de Godot; `projects` es la de la UI.
 ## `dry_run`: solo las lista; si no, las borra (la UI confirma antes).
 static func prune(projects: PackedStringArray, dry_run: bool) -> PackedStringArray:
@@ -229,12 +229,12 @@ static func prune(projects: PackedStringArray, dry_run: bool) -> PackedStringArr
 	return args
 
 
-## Si godot-manager está en el PATH (2.4+).
+## Si godot-manager está en el PATH.
 static func path_status() -> PackedStringArray:
 	return ["--json", "path"]
 
 
-## Las carpetas que usa godot-manager, con la que usaría sin GODOT_DIR (2.5+).
+## Las carpetas que usa godot-manager, con la que usaría sin GODOT_DIR.
 static func dirs() -> PackedStringArray:
 	return ["--json", "dirs"]
 
@@ -245,7 +245,7 @@ static func path_change(add: bool) -> PackedStringArray:
 	return ["--json", "path", "add" if add else "remove"]
 
 
-## Si hay una versión nueva de godot-manager (2.3+); un objeto, sin eventos.
+## Si hay una versión nueva de godot-manager; un objeto, sin eventos.
 static func self_update_check() -> PackedStringArray:
 	return ["--json", "self-update", "--check"]
 

@@ -2,7 +2,7 @@ class_name ProjectPlugins
 extends VBoxContainer
 ## Plugins de un proyecto, en el panel de Proyectos: sus plugins de editor con
 ## botones para activarlos, desactivarlos o desinstalarlos (sirve para
-## destrabar un proyecto que no abre por un plugin roto). Además (2.4+) agrega
+## destrabar un proyecto que no abre por un plugin roto). Además agrega
 ## plugins del Asset Store o de GitHub, busca y aplica versiones nuevas que
 ## anden con el Godot del proyecto, fija o suelta versiones, instala lo que
 ## falta de plugins.json y aplica o guarda presets.

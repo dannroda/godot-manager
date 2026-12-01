@@ -29,7 +29,7 @@ signal saved(settings: AppSettings)
 var path_status: PathStatus
 ## Los ajustes con que se abrió (para lo que el formulario no muestra).
 var _opened_with: AppSettings
-## La carpeta que usa el CLI sin GODOT_DIR ("" si no se sabe: CLI viejo o sin CLI).
+## La carpeta que usa el CLI sin GODOT_DIR ("" si no se sabe).
 var default_dir := ""
 @onready var _binary_dialog: FileDialog = %BinaryFileDialog
 @onready var _dir_dialog: FileDialog = %DirFileDialog

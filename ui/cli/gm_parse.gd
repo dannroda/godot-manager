@@ -2,8 +2,7 @@ class_name GmParse
 extends RefCounted
 ## JSON del CLI → clases tipadas. Nunca falla con un crash: si la salida no es
 ## la esperada devuelve un GmResult con error `bad_output` y el texto original
-## (recortado). Los campos nuevos del CLI que falten toman un valor por
-## defecto, así un CLI más viejo sigue funcionando.
+## (recortado).
 
 const MAX_ORIGINAL := 300
 const MIN_CLI_MAJOR := 2
@@ -65,7 +64,7 @@ static func parse_remote(text: String) -> GmResult:
 		r.tag = _str(item, "tag", problems, null)
 		r.prerelease = _bool(item, "prerelease", problems, false)
 		r.published_at = _str(item, "published_at", problems, "")
-		# Sin el campo (CLI anterior a C.7) no se sabe: se asume que sí, la UI
+		# Si falta algún campo opcional, se asume disponible por defecto.
 		# deja la opción habilitada y, si no existe, lo dice el CLI.
 		r.editor = _bool(item, "editor", problems, true)
 		r.mono = _bool(item, "mono", problems, true)
@@ -75,7 +74,7 @@ static func parse_remote(text: String) -> GmResult:
 		r.editor_size = _int(item, "editor_size", problems)
 		r.mono_size = _int(item, "mono_size", problems)
 		r.templates_size = _int(item, "templates_size", problems)
-		r.url = _str(item, "url", problems, "")  # 2.2+
+		r.url = _str(item, "url", problems, "")
 		out.append(r)
 	if not problems.is_empty():
 		return _bad("; ".join(problems), text)
@@ -130,7 +129,7 @@ static func parse_plugins(text: String) -> GmResult:
 		if managed is Dictionary:
 			_fill_managed(p, managed, problems)
 		out.append(p)
-	# Los de plugins.json sin instalar (2.4+), al final.
+	# Los de plugins.json sin instalar, al final.
 	for item: Variant in _arr(root.value, "pending", problems, false):
 		if not item is Dictionary:
 			problems.append("pending tiene algo que no es un objeto")
@@ -140,7 +139,7 @@ static func parse_plugins(text: String) -> GmResult:
 		_fill_managed(p, item, problems)
 		p.name = p.managed_name
 		out.append(p)
-	# Lo instalado con plugins add sin plugin.cfg (2.4.5+): recursos, al final.
+	# Lo instalado con plugins add sin plugin.cfg: recursos, al final.
 	for item: Variant in _arr(root.value, "assets", problems, false):
 		if not item is Dictionary:
 			problems.append("assets tiene algo que no es un objeto")
@@ -468,17 +467,17 @@ static func job_error(job: CliJob) -> CliError:
 	return CliError.make(CliError.EXIT_CODE, TranslationServer.translate("godot-manager terminó con código %d sin decir por qué.") % job.exit_code)
 
 
-## "4.8.1-beta3" → [4, 8, 1]; lo que no sea número cuenta como 0.
+## "4.8.1-beta3" → [4, 8, 1, 0]; "3.2.3.1-rc2" → [3, 2, 3, 1].
 static func version_numbers(tag: String) -> PackedInt32Array:
-	var nums: PackedInt32Array = [0, 0, 0]
+	var nums: PackedInt32Array = [0, 0, 0, 0]
 	var parts := tag.get_slice("-", 0).split(".")
-	for i in mini(parts.size(), 3):
+	for i in mini(parts.size(), 4):
 		nums[i] = parts[i].to_int() if parts[i].is_valid_int() else 0
 	return nums
 
 
 ## Clave para ordenar tags de más vieja a más nueva:
-## [mayor, menor, parche, etapa (dev<alpha<beta<rc<stable), número de etapa].
+## [mayor, menor, parche, revisión, etapa (dev<alpha<beta<rc<stable), número de etapa].
 static func version_sort_key(tag: String) -> Array[int]:
 	var nums := version_numbers(tag)
 	var stage := STAGES["stable"] as int
@@ -490,7 +489,7 @@ static func version_sort_key(tag: String) -> Array[int]:
 			var rest := suffix.substr(s.length())
 			stage_num = rest.to_int() if rest.is_valid_int() else 0
 			break
-	return [nums[0], nums[1], nums[2], stage, stage_num]
+	return [nums[0], nums[1], nums[2], nums[3], stage, stage_num]
 
 
 ## true si `a` es una versión más nueva que `b`.

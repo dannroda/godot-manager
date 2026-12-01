@@ -32,8 +32,7 @@ static func for_templates(v: InstalledVersion) -> InstallOptions:
 	return o
 
 
-## El tag oficial de una versión instalada. `list --json` lo trae (C.6); si
-## falta (CLI anterior), provisorio: el nombre sin `-mono`, como hace el CLI.
+## El tag oficial de una versión instalada (si falta, el nombre sin `-mono`).
 static func tag_of(v: InstalledVersion) -> String:
 	if not v.tag.is_empty():
 		return v.tag

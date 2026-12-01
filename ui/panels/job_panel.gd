@@ -90,7 +90,7 @@ func _on_line(entry: Dictionary, stream: CliJob.Stream, text: String) -> void:
 		return
 	var r := GmParse.parse_event(line) if stream == CliJob.Stream.STDOUT else null
 	if r == null or not r.ok:
-		# stderr o una línea que no es JSON (CLI viejo): se muestra como texto.
+		# stderr o una línea que no es JSON: se muestra como texto.
 		entry["status"] = line
 		entry.erase("progress")
 	else:

@@ -37,7 +37,7 @@ func assert_eq(actual: Variant, expected: Variant, msg := "") -> bool:
 
 
 func assert_ne(actual: Variant, unexpected: Variant, msg := "") -> bool:
-	if typeof(actual) == typeof(unexpected) and actual == unexpected:
+	if (typeof(actual) == typeof(unexpected) or _both_numbers(actual, unexpected)) and actual == unexpected:
 		fail("no esperaba %s%s" % [_show(actual), _suffix(msg)])
 		return false
 	return true

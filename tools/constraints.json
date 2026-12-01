@@ -2,7 +2,7 @@
   "max": {
     "gd_hardcoded_colors": 12,
     "gd_max_file_lines": 637,
-    "gd_old_cli_compat_markers": 23,
+    "gd_old_cli_compat_markers": 0,
     "gd_screen_bool_flags": 1,
     "gd_versions_changed_emits": 1,
     "go_cmd_name_comparisons": 0,

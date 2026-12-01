@@ -1,6 +1,6 @@
 class_name PluginUpdate
 extends RefCounted
-## Un plugin de plugins.lock según `plugins outdated` (2.4+).
+## Un plugin de plugins.lock según `plugins outdated`.
 
 var name := ""
 var source := ""

@@ -2,7 +2,7 @@ extends ConfirmationDialog
 ## Agregar build propio: nombre, ejecutable y "Enlazar en lugar de copiar".
 ## `open_with(taken)` lo limpia y lo muestra; `taken` son los nombres ya
 ## instalados. Con un nombre repetido aparece "Reemplazar la existente", y
-## sin marcarla no se puede agregar; marcada, va `--force` (CLI 2.2+).
+## sin marcarla no se puede agregar; marcada, va `--force`.
 ## Al confirmar emite `add_requested` con los argumentos de `add`. Lo demás
 ## (nombre con `/`, archivo que no es ejecutable) lo valida el CLI.
 

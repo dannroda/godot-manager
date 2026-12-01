@@ -206,8 +206,10 @@ func test_job_error_sources() -> void:
 
 
 func test_version_sorting() -> void:
-	assert_eq(GmParse.version_numbers("4.8.1-beta3"), PackedInt32Array([4, 8, 1]))
-	assert_eq(GmParse.version_numbers("3.6-stable"), PackedInt32Array([3, 6, 0]))
+	assert_eq(GmParse.version_numbers("4.8.1-beta3"), PackedInt32Array([4, 8, 1, 0]))
+	assert_eq(GmParse.version_numbers("3.6-stable"), PackedInt32Array([3, 6, 0, 0]))
+	assert_eq(GmParse.version_numbers("3.2.3.1-rc2"), PackedInt32Array([3, 2, 3, 1]))
+	assert_true(GmParse.is_newer("3.2.3.1-rc2", "3.2.3-stable"))
 	assert_true(GmParse.is_newer("4.8-beta3", "4.8-beta2"))
 	assert_true(GmParse.is_newer("4.8-rc1", "4.8-beta3"))
 	assert_true(GmParse.is_newer("4.8-stable", "4.8-rc2"))

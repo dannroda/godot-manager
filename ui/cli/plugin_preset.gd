@@ -1,6 +1,6 @@
 class_name PluginPreset
 extends RefCounted
-## Un preset de plugins de `presets` (2.4+): los que uno suele usar.
+## Un preset de plugins de `presets`: los que uno suele usar.
 
 var name := ""
 var path := ""

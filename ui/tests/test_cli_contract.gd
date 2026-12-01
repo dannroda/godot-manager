@@ -91,7 +91,6 @@ func test_which_dir_three_cases() -> void:
 	assert_true(str(c.error.extra.get("source")).ends_with(".godot-version"))
 	var gone := GmParse.parse_which(fx.run(GmCommands.which(fx.root.path_join("no existe")))["stdout"])
 	assert_false(gone.ok, "carpeta inexistente: error del CLI")
-	print("    which en carpeta inexistente: ", gone.error)
 
 
 func test_remove() -> void:

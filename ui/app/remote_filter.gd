@@ -78,7 +78,7 @@ static func day_of(published_at: String) -> String:
 
 
 ## Página de la release en GitHub: la que da el CLI (2.2+, campo `url`) o,
-## con un CLI anterior, armada a partir del tag.
+## armada a partir del tag si falta.
 static func release_url(rel: RemoteVersion) -> String:
 	if not rel.url.is_empty():
 		return rel.url
