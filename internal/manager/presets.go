@@ -107,9 +107,12 @@ func listPresets() []preset {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
-		if p, err := loadPreset(filepath.Join(presetsDir(), e.Name())); err == nil {
-			list = append(list, p)
+		p, err := loadPreset(filepath.Join(presetsDir(), e.Name()))
+		if err != nil {
+			out.warn("preset inválido %s: %v", e.Name(), err)
+			continue
 		}
+		list = append(list, p)
 	}
 	return list
 }

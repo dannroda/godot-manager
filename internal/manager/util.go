@@ -213,3 +213,18 @@ func writeFileAtomic(path string, data []byte) error {
 	}
 	return nil
 }
+
+// Busca un archivo `name` subiendo desde `dir` hasta la raíz del filesystem.
+func findUp(dir, name string) (string, bool) {
+	for {
+		p := filepath.Join(dir, name)
+		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
+			return p, true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", false
+		}
+		dir = parent
+	}
+}

@@ -170,16 +170,15 @@ func cmdUpgrade(args []string) (map[string]any, error) {
 // Version que fija un proyecto: su .godot-version, o el de una carpeta de mas
 // arriba; "" si no hay.
 func projectVersion(dir string) string {
-	for {
-		if data, err := os.ReadFile(filepath.Join(dir, ".godot-version")); err == nil {
-			return strings.TrimSpace(string(data))
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return ""
-		}
-		dir = parent
+	f, ok := findUp(dir, ".godot-version")
+	if !ok {
+		return ""
 	}
+	data, err := os.ReadFile(f)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(data))
 }
 
 // Donde guarda su lista el Project Manager de Godot (como la UI).

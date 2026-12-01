@@ -59,11 +59,17 @@ func cmdNew(args []string) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	existed := false
 	if fi, err := os.Stat(dir); err == nil {
+		existed = true
 		if !fi.IsDir() {
 			return nil, errf(codeInvalidArgs, "%s no es una carpeta", dir)
 		}
-		if ents, _ := os.ReadDir(dir); len(ents) > 0 {
+		ents, err := os.ReadDir(dir)
+		if err != nil {
+			return nil, err
+		}
+		if len(ents) > 0 {
 			return nil, errf(codeInvalidArgs, "%s ya existe y no está vacía", dir)
 		}
 	}
@@ -115,15 +121,18 @@ func cmdNew(args []string) (map[string]any, error) {
 	}
 	for f, body := range files {
 		if err := os.WriteFile(filepath.Join(dir, f), []byte(body), 0o644); err != nil {
+			if !existed {
+				os.RemoveAll(dir)
+			}
 			return nil, err
 		}
 	}
 	out.step("Proyecto '%s' creado en %s", name, dir)
 	res := map[string]any{"path": dir, "name": name, "version": version, "preset": opts["--preset"]}
 	if presetFile != "" {
-		godot := version
-		if godot == "" {
-			godot = feature
+		godot := feature
+		if version != "" && (versionTag(version) != "" || featuresRe.MatchString(`"`+version+`"`)) {
+			godot = version
 		}
 		applied, err := applyPreset(kitRun{proj: dir, godot: godot}, presetFile, !noEnable)
 		if err != nil {

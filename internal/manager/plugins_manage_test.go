@@ -236,3 +236,14 @@ printf '{"ok":true}\n' > "$out"
 		t.Fatalf("limitedBuffer: got %q, want %q", lb.String(), "12345")
 	}
 }
+
+func TestProjectGodotCustomBuild(t *testing.T) {
+	proj := t.TempDir()
+	writeFiles(t, proj, map[string]string{
+		".godot-version": "mi-build\n",
+		"project.godot":  "[application]\nconfig/features=PackedStringArray(\"4.5\", \"Forward Plus\")\n",
+	})
+	if got := projectGodot(proj); got != "4.5" {
+		t.Fatalf("build propio sin número: got %q, want %q", got, "4.5")
+	}
+}

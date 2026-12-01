@@ -100,7 +100,9 @@ var featuresRe = regexp.MustCompile(`"(\d+\.\d+(?:\.\d+)?)"`)
 // si no tiene, la de config/features de project.godot ("4.5"). "" si no se sabe.
 func projectGodot(proj string) string {
 	if v := projectVersion(proj); v != "" {
-		return v
+		if versionTag(v) != "" || featuresRe.MatchString(`"`+v+`"`) {
+			return v
+		}
 	}
 	data, err := os.ReadFile(filepath.Join(proj, "project.godot"))
 	if err != nil {

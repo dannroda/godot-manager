@@ -365,22 +365,24 @@ func readLock(proj string) map[string]lockEntry {
 	var doc struct {
 		Plugins map[string]lockEntry `json:"plugins"`
 	}
-	data, err := os.ReadFile(filepath.Join(proj, "plugins.lock"))
+	p := filepath.Join(proj, "plugins.lock")
+	data, err := os.ReadFile(p)
 	if err == nil {
-		json.Unmarshal(data, &doc)
+		if uerr := json.Unmarshal(data, &doc); uerr != nil {
+			out.warn("no se pudo leer %s: %v", p, uerr)
+		}
 	}
 	return doc.Plugins
 }
 
 func readManifest(proj string) map[string]map[string]any {
-	var doc struct {
-		Plugins map[string]map[string]any `json:"plugins"`
+	p := filepath.Join(proj, "plugins.json")
+	_, plugins, err := readPluginsFile(p)
+	if err != nil {
+		out.warn("no se pudo leer %s: %v", p, err)
+		return nil
 	}
-	data, err := os.ReadFile(filepath.Join(proj, "plugins.json"))
-	if err == nil {
-		json.Unmarshal(data, &doc)
-	}
-	return doc.Plugins
+	return plugins
 }
 
 // Carpeta de addons/ ("x", como los ids de plugin) -> el plugin de plugins.lock que la instaló.

@@ -105,16 +105,10 @@ func findProject() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for dir := wd; ; {
-		if fi, err := os.Stat(filepath.Join(dir, "project.godot")); err == nil && !fi.IsDir() {
-			return dir, nil
-		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			return "", errf(codeNotAProject, "%s no es un proyecto de Godot (no hay project.godot)", wd)
-		}
-		dir = parent
+	if f, ok := findUp(wd, "project.godot"); ok {
+		return filepath.Dir(f), nil
 	}
+	return "", errf(codeNotAProject, "%s no es un proyecto de Godot (no hay project.godot)", wd)
 }
 
 func listPlugins(proj string) error {

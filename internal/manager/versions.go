@@ -141,8 +141,7 @@ func resolve() (*resolution, error) {
 	if err != nil {
 		return nil, err
 	}
-	for {
-		f := filepath.Join(dir, ".godot-version")
+	if f, ok := findUp(dir, ".godot-version"); ok {
 		if data, err := os.ReadFile(f); err == nil {
 			ver := strings.TrimSpace(string(data))
 			bin, ok := versionBinary(ver)
@@ -155,11 +154,6 @@ func resolve() (*resolution, error) {
 			}
 			return &resolution{bin, ver, f}, nil
 		}
-		parent := filepath.Dir(dir)
-		if parent == dir {
-			break
-		}
-		dir = parent
 	}
 	ver := defaultVersion()
 	if ver == "" {
