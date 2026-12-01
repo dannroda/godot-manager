@@ -32,18 +32,15 @@ var selected: ProjectEntry
 var statuses := {}
 
 var _scan_thread: Thread
+## Qué hacer después de cambiar la versión de un proyecto desde "versión no instalada".
+enum OpenAfter { NONE, EDIT, RUN }
+
 ## Rutas que esperan su `which`, y cuántos corren ahora.
 var _which_pending: PackedStringArray = []
 var _which_running := 0
-## Abrir (o correr) un proyecto después de cambiarle la versión, si el cambio
-## vino de un Abrir/Correr con la versión sin instalar: {path, edit}.
-var _open_after := {}
-## Para el diálogo de versión no instalada: el proyecto, las instaladas, la
-## default y la más nueva instalada del mismo minor.
-var _missing_for: ProjectEntry
-var _missing_installed: Array[InstalledVersion] = []
-var _missing_default := ""
-var _missing_suggested := ""
+var _loading_change_version: CliJob
+var _missing_choice_cb: Callable
+var _change_version_cb: Callable
 
 @onready var _search: LineEdit = %Search
 @onready var _sort: OptionButton = %Sort
@@ -67,14 +64,14 @@ func _ready() -> void:
 		_rebuild())
 	%NewProject.pressed.connect(func() -> void:
 		var base := selected.path.get_base_dir() if selected != null else list.last_scan_dir
-		%NewProjectDialog.open_with(_start_dir(base)))
+		%NewProjectDialog.open_with(ProjectList.start_dir(base)))
 	%NewProjectDialog.create_requested.connect(create_project)
 	%Add.pressed.connect(func() -> void:
-		_add_dialog.current_dir = _start_dir(selected.path.get_base_dir() if selected != null else "")
+		_add_dialog.current_dir = ProjectList.start_dir(selected.path.get_base_dir() if selected != null else "")
 		_add_dialog.popup_centered_clamped(Vector2i(760, 480)))
 	_add_dialog.dir_selected.connect(add_project)
 	%Scan.pressed.connect(func() -> void:
-		_scan_dialog.current_dir = _start_dir(list.last_scan_dir)
+		_scan_dialog.current_dir = ProjectList.start_dir(list.last_scan_dir)
 		_scan_dialog.popup_centered_clamped(Vector2i(760, 480)))
 	_scan_dialog.dir_selected.connect(func(dir: String) -> void: scan_folder(dir))
 	%Rescan.pressed.connect(rescan)
@@ -96,9 +93,6 @@ func _ready() -> void:
 	%Run.pressed.connect(func() -> void: open_selected(false))
 	%ImportPM.pressed.connect(func() -> void: import_from_pm(ProjectList.pm_config_path()))
 	%ChangeVersion.pressed.connect(open_change_version)
-	%ChangeVersionDialog.change_requested.connect(change_version)
-	%ChangeVersionDialog.canceled.connect(func() -> void: _open_after = {})
-	%MissingVersionDialog.choice.connect(_on_missing_choice)
 	%InstallDialog.install_requested.connect(install_requested.emit)
 	# Una instalación, un borrado o cambiar la default cambian lo que resuelve
 	# cada proyecto; también cuando el CLI vuelve a estar disponible.
@@ -112,6 +106,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _scan_thread != null and _scan_thread.is_started():
 		_scan_thread.wait_to_finish()
+	_scan_thread = null
 
 
 ## Atajos de main: Ctrl+F busca, F5 vuelve a leer los proyectos y sus
@@ -225,6 +220,8 @@ func open_selected(edit := true) -> CliJob:
 	job.notify_on_error = false
 	_set_status((tr("Abriendo «%s»…") if edit else tr("Corriendo «%s»…")) % e.name)
 	await job.finished
+	if not is_instance_valid(self):
+		return job
 	if job.succeeded():
 		var ok := GmParse.parse_ok(job.stdout)
 		var version := str((ok.value as Dictionary).get("version", "")) if ok.ok else ""
@@ -237,7 +234,7 @@ func open_selected(edit := true) -> CliJob:
 		statuses[e.path] = ProjectStatus.from_job(job)
 		_update_row(e.path)
 		_set_status(tr("«%s» usa %s, que no está instalada.") % [e.name, statuses[e.path].missing_version()])
-		ask_missing(e, 1 if edit else 0)
+		ask_missing(e, OpenAfter.EDIT if edit else OpenAfter.RUN)
 		return job
 	_set_status(tr("No se pudo abrir «%s».") % e.name)
 	error_reported.emit(message)
@@ -246,13 +243,18 @@ func open_selected(edit := true) -> CliJob:
 
 ## Pide `list` y abre el selector de versión para el seleccionado.
 func open_change_version() -> void:
-	if selected == null or selected.missing:
+	if selected == null or selected.missing or (_loading_change_version != null and not _loading_change_version.is_done()):
 		return
 	var e := selected
 	%ChangeVersion.disabled = true
 	var job := GmCli.read(GmCommands.list())
+	_loading_change_version = job
 	await job.finished
+	if not is_instance_valid(self):
+		return
 	_update_actions()
+	if selected != e:
+		return
 	var r := GmParse.parse_list(job.stdout) if job.succeeded() else null
 	if r == null or not r.ok:
 		var err := GmParse.job_error(job) if r == null else r.error
@@ -262,71 +264,80 @@ func open_change_version() -> void:
 		return
 	var installed: Array[InstalledVersion] = []
 	installed.assign(r.value)
-	%ChangeVersionDialog.open_for(e, installed, statuses.get(e.path))
+	_open_change_version_dialog(e, installed, statuses.get(e.path), OpenAfter.NONE)
 
 
-## Corre `set-local` / `set-local --unset` por la cola de escrituras; al
-## terminar, versions_changed vuelve a pedir el which de todos (y el de este).
-func change_version(args: PackedStringArray) -> CliJob:
+func _open_change_version_dialog(e: ProjectEntry, installed: Array[InstalledVersion], st: ProjectStatus, then_open: OpenAfter) -> void:
+	if _change_version_cb.is_valid() and %ChangeVersionDialog.change_requested.is_connected(_change_version_cb):
+		%ChangeVersionDialog.change_requested.disconnect(_change_version_cb)
+	_change_version_cb = func(args: PackedStringArray) -> void: change_version(args, e.path, then_open)
+	%ChangeVersionDialog.change_requested.connect(_change_version_cb, CONNECT_ONE_SHOT)
+	%ChangeVersionDialog.open_for(e, installed, st)
+
+
+## Corre `set-local` / `set-local --unset` por la cola de escrituras.
+func change_version(args: PackedStringArray, path := "", then_open := OpenAfter.NONE) -> CliJob:
+	var target_path := path if not path.is_empty() else (args[args.find("--dir") + 1] if args.find("--dir") >= 0 and args.find("--dir") + 1 < args.size() else "")
 	var job := GmCli.write(args)
 	await job.finished
-	var path := args[2] if args.size() > 2 else ""
-	if job.succeeded():
-		var project := _entry(path)
-		_set_status(tr("Listo: «%s» %s.") % [project.name if project != null else path,
-			tr("usa la default") if args.has("--unset") else tr("usa %s") % args[-1]])
-		if not _open_after.is_empty() and _open_after["path"] == path and project != null:
-			var edit: bool = _open_after["edit"]
-			_open_after = {}
-			selected = project
-			_update_actions()
-			open_selected(edit)
-	else:
-		_open_after = {}
+	if not is_instance_valid(self) or not job.succeeded():
+		return job
+	var project := _entry(target_path)
+	_set_status(tr("Listo: «%s» %s.") % [project.name if project != null else target_path,
+		tr("usa la default") if args.has("--unset") else tr("usa %s") % args[-1]])
+	if not target_path.is_empty():
+		resolve_versions(PackedStringArray([target_path]))
+	if then_open != OpenAfter.NONE and project != null:
+		selected = project
+		_update_actions()
+		open_selected(then_open == OpenAfter.EDIT)
 	return job
 
 
-## La versión que pide `e` no está instalada: pregunta si instalarla, fijar
-## otra de las instaladas o usar la default. `then_open`: después de elegir
-## otra versión, 1 lo abre en el editor, 0 lo corre, -1 nada.
-func ask_missing(e: ProjectEntry, then_open := -1) -> void:
+## La versión que pide `e` no está instalada: pregunta si instalarla, fijar otra o usar la default.
+func ask_missing(e: ProjectEntry, then_open := OpenAfter.NONE) -> void:
 	var st: ProjectStatus = statuses.get(e.path)
 	if st == null or st.missing_version().is_empty():
 		return
-	_open_after = {} if then_open < 0 else {"path": e.path, "edit": then_open == 1}
 	var job := GmCli.read(GmCommands.list())
 	await job.finished
+	if not is_instance_valid(self):
+		return
 	var r := GmParse.parse_list(job.stdout) if job.succeeded() else null
-	_missing_installed.clear()
-	_missing_default = ""
+	var installed: Array[InstalledVersion] = []
+	var default_name := ""
 	if r != null and r.ok:
-		_missing_installed.assign(r.value)
-		for v in _missing_installed:
+		installed.assign(r.value)
+		for v in installed:
 			if v.is_default:
-				_missing_default = v.name
-	_missing_for = e
-	var suggested := MissingVersionDialog.best_same_minor(st.missing_version(), _missing_installed)
-	_missing_suggested = suggested.name if suggested != null else ""
-	%MissingVersionDialog.open_for(e.name, st.missing_version(), _missing_default,
-		_missing_installed.size(), st.missing_source() == "default", _missing_suggested)
+				default_name = v.name
+	var suggested := MissingVersionDialog.best_same_minor(st.missing_version(), installed)
+	var suggested_name := suggested.name if suggested != null else ""
+	var ctx := {"entry": e, "installed": installed, "default": default_name, "suggested": suggested_name, "then_open": then_open}
+	if _missing_choice_cb.is_valid() and %MissingVersionDialog.choice.is_connected(_missing_choice_cb):
+		%MissingVersionDialog.choice.disconnect(_missing_choice_cb)
+	_missing_choice_cb = _on_missing_choice.bind(ctx)
+	%MissingVersionDialog.choice.connect(_missing_choice_cb, CONNECT_ONE_SHOT)
+	%MissingVersionDialog.open_for(e.name, st.missing_version(), default_name,
+		installed.size(), st.missing_source() == "default", suggested_name)
 
 
-func _on_missing_choice(kind: StringName) -> void:
-	var e := _missing_for
+func _on_missing_choice(kind: StringName, ctx: Dictionary) -> void:
+	var e: ProjectEntry = ctx["entry"]
 	var st: ProjectStatus = statuses.get(e.path) if e != null else null
 	if st == null:
 		return
+	var then_open: OpenAfter = ctx["then_open"]
 	match kind:
 		MissingVersionDialog.SUGGESTED:
-			if not _missing_suggested.is_empty():
-				change_version(GmCommands.set_local(e.path, _missing_suggested))
+			if not str(ctx["suggested"]).is_empty():
+				change_version(GmCommands.set_local(e.path, ctx["suggested"]), e.path, then_open)
 		MissingVersionDialog.INSTALL:
-			_open_after = {}
 			_on_install_requested(st.missing_version())
 		MissingVersionDialog.OTHER:
-			%ChangeVersionDialog.open_for(e, _missing_installed, st)
+			_open_change_version_dialog(e, ctx["installed"], st, then_open)
 		MissingVersionDialog.DEFAULT:
-			change_version(default_args(e, st, _missing_default))
+			change_version(default_args(e, st, ctx["default"]), e.path, then_open)
 
 
 ## Cómo pasar `e` a la default: si lo fija su propio .godot-version, se borra;
@@ -343,18 +354,18 @@ func _on_install_requested(version: String) -> void:
 	%InstallDialog.open_install(RemoteVersion.unknown(version))
 
 
-## Agrega la carpeta si tiene project.godot; si no, avisa.
 ## Corre `new` (con el panel de progreso) y, si quedó un project.godot, lo
 ## agrega a la lista; aunque fallen los plugins del preset, el proyecto existe.
 func create_project(args: PackedStringArray, path: String) -> CliJob:
 	var job := GmCli.write(args)
 	job_started.emit(job, tr("Creando %s") % path.get_file())
 	await job.finished
-	if FileAccess.file_exists(path.path_join(ProjectEntry.PROJECT_FILE)):
+	if is_instance_valid(self) and FileAccess.file_exists(path.path_join(ProjectEntry.PROJECT_FILE)):
 		add_project(path)
 	return job
 
 
+## Agrega la carpeta si tiene project.godot; si no, avisa.
 func add_project(dir: String) -> bool:
 	var e := ProjectEntry.read(dir)
 	if e.missing:
@@ -418,8 +429,10 @@ func scan_folder(dir: String) -> int:
 	_scan_thread.start(ProjectList.scan.bind(root, ProjectList.SCAN_DEPTH))
 	if entries.is_empty():
 		_rebuild()  # Muestra "Buscando proyectos…" en lugar de la lista vacía.
-	while _scan_thread.is_alive():
+	while _scan_thread != null and _scan_thread.is_alive():
 		await get_tree().process_frame
+	if not is_instance_valid(self) or _scan_thread == null:
+		return -1
 	var found: PackedStringArray = _scan_thread.wait_to_finish()
 	_scan_thread = null
 	var added := 0
@@ -483,9 +496,7 @@ func _rebuild() -> void:
 	var had_focus := focus != null and _rows.is_ancestor_of(focus)
 	if had_focus:
 		focus.release_focus()
-	for child in _rows.get_children():
-		_rows.remove_child(child)
-		child.queue_free()
+	ListFocus.clear_children(_rows)
 	count_changed.emit(entries.size())
 	var shown := visible_projects()
 	var keep: ProjectEntry = null
@@ -506,24 +517,21 @@ func _rebuild() -> void:
 		if selected != null and e.path == selected.path:
 			keep = e
 			row.is_selected = true
+	_rows.get_parent().visible = not shown.is_empty()
 	if shown.is_empty() and is_scanning():
 		_placeholder.show_state(tr("Buscando proyectos en %s…") % list.last_scan_dir, ListState.Kind.LOADING)
-		_rows.get_parent().visible = false
 	elif shown.is_empty() and entries.is_empty():
 		_placeholder.show_state(tr("Todavía no hay proyectos.\nAgregá una carpeta con project.godot, buscalos dentro de una carpeta o traé los que ya tiene el Project Manager de Godot."), ListState.Kind.INFO, [
 				[tr("Agregar…"), func() -> void: %Add.pressed.emit()],
 				[tr("Escanear…"), func() -> void: %Scan.pressed.emit()],
 				[tr("Importar de Godot"), func() -> void: %ImportPM.pressed.emit()]])
-		_rows.get_parent().visible = false
 	elif shown.is_empty():
 		_placeholder.show_state(tr("Ningún proyecto coincide con la búsqueda."), ListState.Kind.INFO,
 			[[tr("Mostrar todos"), func() -> void:
 				_search.text = ""
 				_rebuild()]])
-		_rows.get_parent().visible = false
 	else:
 		_placeholder.visible = false
-		_rows.get_parent().visible = true
 	_select(keep)
 	if had_focus:
 		focus_list.call_deferred()
@@ -627,11 +635,3 @@ func _save() -> void:
 	var err := list.save(list_path)
 	if err != OK:
 		_set_status(tr("No se pudo guardar la lista de proyectos (%s).") % error_string(err))
-
-
-## Carpeta inicial de los selectores: la pedida si existe; si no, el home.
-static func _start_dir(wanted: String) -> String:
-	if not wanted.is_empty() and DirAccess.dir_exists_absolute(wanted):
-		return wanted
-	var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
-	return home if not home.is_empty() else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)

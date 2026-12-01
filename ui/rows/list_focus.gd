@@ -27,3 +27,10 @@ static func focus_rows(rows: Container, fallback: Control) -> void:
 static func focus_search(search: LineEdit) -> void:
 	search.grab_focus()
 	search.select_all()
+
+
+## Saca y libera todos los hijos de un contenedor sin dejar nodos huérfanos.
+static func clear_children(container: Node) -> void:
+	for child in container.get_children():
+		container.remove_child(child)
+		child.queue_free()

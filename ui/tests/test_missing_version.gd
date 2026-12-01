@@ -195,9 +195,8 @@ func test_use_default_with_cli() -> void:
 	await screen.ask_missing(e)
 	var d: AcceptDialog = screen.get_node("%MissingVersionDialog")
 	assert_true(d.visible)
-	assert_eq(screen._missing_default, "4.2-fake")
 	d.hide()
-	screen._on_missing_choice(&"default")
+	d.choice.emit(&"default")
 	await wait_until(func() -> bool: return not FileAccess.file_exists(project.path_join(".godot-version")), 5.0)
 	assert_false(FileAccess.file_exists(project.path_join(".godot-version")), "se quitó el .godot-version")
 	await wait_until(func() -> bool:

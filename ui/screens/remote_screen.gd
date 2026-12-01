@@ -15,8 +15,9 @@ var releases: Array[RemoteVersion] = []
 var installed: Array[InstalledVersion] = []
 var selected: RemoteVersion
 
-## Ya se pidió `list-remote` alguna vez (bien o mal).
-var _loaded := false
+enum LoadState { IDLE, LOADING, READY, ERROR }
+
+var _load_state := LoadState.IDLE
 var _loading_remote: CliJob
 var _loading_installed: CliJob
 var _marks := {}
@@ -48,7 +49,7 @@ func _ready() -> void:
 	%DeleteDialog.delete_requested.connect(_write_and_refresh)
 	visibility_changed.connect(_on_shown)
 	GmCli.versions_changed.connect(func() -> void:
-		if is_visible_in_tree() and _loaded:
+		if is_visible_in_tree() and _load_state == LoadState.READY:
 			refresh_installed())
 	GmCli.availability_changed.connect(func(_ok: bool, _m: String) -> void: _on_shown())
 	_update_actions()
@@ -57,9 +58,9 @@ func _ready() -> void:
 func _on_shown() -> void:
 	if not is_visible_in_tree() or not GmCli.available:
 		return
-	if not _loaded:
+	if _load_state == LoadState.IDLE or _load_state == LoadState.ERROR:
 		refresh()
-	else:
+	elif _load_state == LoadState.READY:
 		refresh_installed()
 
 
@@ -88,7 +89,7 @@ func focus_list() -> void:
 func refresh() -> void:
 	if not GmCli.available or _is_running(_loading_remote):
 		return
-	_loaded = true
+	_load_state = LoadState.LOADING
 	_loading_remote = GmCli.read(GmCommands.list_remote())
 	# Con una lista ya cargada, un error no la borra: lo avisa main.
 	_loading_remote.notify_on_error = not releases.is_empty()
@@ -97,15 +98,20 @@ func refresh() -> void:
 	refresh_installed()
 	var job := _loading_remote
 	await job.finished
+	if not is_instance_valid(self):
+		return
 	var r := GmParse.parse_remote(job.stdout) if job.succeeded() else null
 	if r != null and r.ok:
 		releases.assign(r.value)
 		_load_error = null
+		_load_state = LoadState.READY
 	elif releases.is_empty():
 		_load_error = GmParse.job_error(job) if r == null else r.error
-	if _is_running(_loading_installed):
-		await _loading_installed.finished
-	_rebuild()
+		_load_state = LoadState.ERROR
+	else:
+		_load_state = LoadState.READY
+	if not _is_running(_loading_installed):
+		_rebuild()
 
 
 ## Vuelve a pedir `list` (local) para actualizar las marcas de instalada.
@@ -116,6 +122,8 @@ func refresh_installed() -> void:
 	_loading_installed.notify_on_error = false
 	var job := _loading_installed
 	await job.finished
+	if not is_instance_valid(self):
+		return
 	var r := GmParse.parse_list(job.stdout) if job.succeeded() else null
 	if r != null and r.ok:
 		installed.assign(r.value)

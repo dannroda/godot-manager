@@ -122,6 +122,14 @@ static func pm_config_path() -> String:
 	return data.path_join("godot/projects.cfg")
 
 
+## Carpeta inicial de los selectores: la pedida si existe; si no, el home.
+static func start_dir(wanted: String) -> String:
+	if not wanted.is_empty() and DirAccess.dir_exists_absolute(wanted):
+		return wanted
+	var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
+	return home if not home.is_empty() else OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+
+
 ## Las rutas de la lista del Project Manager (cada sección del cfg es una).
 ## Solo lee. `existing` = las que todavía tienen project.godot; `gone` = las
 ## demás. Si el archivo no está o no se puede leer, las dos vacías.
