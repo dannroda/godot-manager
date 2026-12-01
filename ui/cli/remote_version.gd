@@ -29,8 +29,3 @@ static func unknown(p_tag: String) -> RemoteVersion:
 	r.templates = true
 	r.mono_templates = true
 	return r
-
-
-## "4.8-beta3" → [4, 8, 0]; sirve para ordenar por versión.
-func version_numbers() -> PackedInt32Array:
-	return GmParse.version_numbers(tag)

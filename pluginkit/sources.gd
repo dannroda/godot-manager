@@ -64,12 +64,6 @@ static func releases_url(source: Dictionary) -> String:
 	return STORE_API + "/releases/%s/" % source.id
 
 
-static func details_url(source: Dictionary) -> String:
-	if source.kind == "github":
-		return GITHUB_API + "/repos/%s" % source.id
-	return STORE_API + "/assets/%s/" % source.id
-
-
 ## Las releases que contestó la API de la fuente, normalizadas.
 static func releases(source: Dictionary, data: Variant) -> Array:
 	return github_releases(data) if source.kind == "github" else store_releases(data)
@@ -176,6 +170,7 @@ const CODE_WORDS: PackedStringArray = ["plugin", "addon", "add-on", "editor", "t
 	"framework", "node", "script", "gdextension", "importer", "system"]
 const CONTENT_WORDS: PackedStringArray = ["sprite", "spritesheet", "tileset", "texture", "music",
 	"sound effect", "sfx", "3d model", "models", "icons", "font", "pixel art pack", "asset pack", "art pack"]
+static var _code_words_re: RegEx = RegEx.create_from_string("\\b(?:%s)" % "|".join(CODE_WORDS))
 
 
 ## "plugin" (trae código), "content" (arte, sonido…) o "" (no se sabe): por las etiquetas y, si
@@ -190,9 +185,8 @@ static func guess_kind(tags: PackedStringArray, text := "") -> String:
 	if content:
 		return "content"
 	var words := " %s " % text.to_lower()
-	for w in CODE_WORDS:
-		if RegEx.create_from_string("\\b%s" % w).search(words) != null:
-			return "plugin"
+	if _code_words_re.search(words) != null:
+		return "plugin"
 	for w in CONTENT_WORDS:
 		if words.contains(w):
 			return "content"

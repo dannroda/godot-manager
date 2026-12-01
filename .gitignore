@@ -1,6 +1,7 @@
-/src/
-/pkg/
+src/
+pkg/
 *.pkg.tar.*
+/packaging/arch/*.tar.gz
 /bin/
 /dist/
 /pluginkit/.godot/

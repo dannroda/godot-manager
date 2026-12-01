@@ -196,10 +196,6 @@ static func preset_save(dir: String, name: String, pin := false) -> PackedString
 	return args
 
 
-static func preset_remove(name: String) -> PackedStringArray:
-	return ["--json", "presets", "remove", name]
-
-
 ## Crea un proyecto de Godot 4 vacío en `dir` (eventos). `version` "" = sin
 ## .godot-version (sigue a la default); `renderer`: forward_plus, mobile o
 ## gl_compatibility; `preset` "" = sin plugins.

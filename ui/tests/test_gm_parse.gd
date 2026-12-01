@@ -16,7 +16,7 @@ func test_parse_list_real_output() -> void:
 	var v: InstalledVersion = def[0]
 	assert_eq(v.name, "4.7.2-stable")
 	assert_eq(v.template_platforms, PackedStringArray(["linux", "windows"]))
-	assert_true(v.has_templates())
+	assert_false(v.templates_dir.is_empty())
 	var mono: InstalledVersion = versions[2]
 	assert_true(mono.mono)
 	assert_eq(mono.tag, "4.7.2-stable")

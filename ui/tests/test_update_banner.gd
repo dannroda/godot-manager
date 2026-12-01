@@ -61,7 +61,6 @@ func test_settings_persist() -> void:
 	var l := AppSettings.load_from(CFG)
 	assert_false(l.check_updates)
 	assert_eq(l.last_update_check, 1234)
-	assert_eq(l.duplicate_settings().last_update_check, 1234)
 
 
 func _button(name: String) -> Button:

@@ -72,16 +72,3 @@ static func load_from(path := PATH) -> AppSettings:
 	s.check_updates = bool(cfg.get_value("updates", "check", true))
 	s.last_update_check = int(cfg.get_value("updates", "last_check", 0))
 	return s
-
-
-func duplicate_settings() -> AppSettings:
-	var s := AppSettings.new()
-	s.binary_mode = binary_mode
-	s.binary_path = binary_path
-	s.github_token = github_token
-	s.godot_dir = godot_dir
-	s.projects_dir = projects_dir
-	s.language = language
-	s.check_updates = check_updates
-	s.last_update_check = last_update_check
-	return s

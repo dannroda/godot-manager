@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"cmp"
 	_ "embed"
 	"fmt"
 	"os"
@@ -83,7 +84,7 @@ func cmdNew(args []string) (map[string]any, error) {
 		}
 	}
 	feature := ""
-	if v := firstNonEmpty(version, defaultVersion()); v != "" {
+	if v := cmp.Or(version, defaultVersion()); v != "" {
 		k, ok := parseTag(versionTag(v))
 		if ok && k[0] < 4 {
 			return nil, errf(codeInvalidArgs, "new crea proyectos de Godot 4 o más nuevo, y %s es Godot %d", v, k[0])
@@ -139,14 +140,6 @@ func cmdNew(args []string) (map[string]any, error) {
 		res["enabled"] = applied["enabled"]
 	}
 	return res, nil
-}
-
-// El primero que no esté vacío.
-func firstNonEmpty(a, b string) string {
-	if a != "" {
-		return a
-	}
-	return b
 }
 
 func projectGodotText(name, version, feature, method string) string {

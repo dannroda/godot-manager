@@ -111,10 +111,6 @@ func check() -> GmResult:
 	return r
 
 
-func is_busy() -> bool:
-	return not _running.is_empty() or not _write_queue.is_empty()
-
-
 ## Ruta absoluta del binario: `bin_name` si es una ruta; si no, el que está
 ## junto al ejecutable de la UI (el paquete de la release trae los dos) o la
 ## primera coincidencia en PATH. Vacío si no se encuentra.

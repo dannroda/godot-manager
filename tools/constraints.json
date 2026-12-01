@@ -10,7 +10,7 @@
     "go_max_file_lines": 661,
     "go_pkg_mutable_vars": 18,
     "go_walkup_loops": 3,
-    "hot_regex_compiles": 2,
+    "hot_regex_compiles": 0,
     "skipped_tests": 20
   },
   "min": {
@@ -20,12 +20,7 @@
     "pluginkit_checks_calls": 139
   },
   "allow_unused_gd": [
-    "pluginkit/lockfile.gd:owner_of_folder",
-    "pluginkit/sources.gd:details_url",
-    "ui/app/app_settings.gd:duplicate_settings",
     "ui/cli/cli_event.gd:is_final",
-    "ui/cli/gm_cli.gd:is_busy",
-    "ui/cli/gm_commands.gd:preset_remove",
     "ui/rows/list_state.gd:action_labels",
     "ui/rows/list_state.gd:first_action",
     "ui/screens/projects_screen.gd:is_resolving"

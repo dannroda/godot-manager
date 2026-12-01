@@ -216,8 +216,7 @@ func isNewerVersion(latest, current string) bool {
 			return a > b
 		}
 	}
-	pre := regexp.MustCompile(`^-(alpha|beta|rc|dev)`)
-	return l[4] == "" && pre.MatchString(c[4])
+	return l[4] == "" && (strings.HasPrefix(c[4], "-alpha") || strings.HasPrefix(c[4], "-beta") || strings.HasPrefix(c[4], "-rc") || strings.HasPrefix(c[4], "-dev"))
 }
 
 // Los archivos de la carpeta que se reemplazan, si estan en el paquete.

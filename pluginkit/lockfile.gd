@@ -82,15 +82,6 @@ static func owners(lock: Dictionary, except: String = "") -> Dictionary:
 	return result
 
 
-## El plugin del lock que instaló `addons/<folder>` ("" si ninguno).
-static func owner_of_folder(lock: Dictionary, folder: String) -> String:
-	var wanted := "addons/" + folder.trim_prefix("addons/").trim_suffix("/")
-	for name: String in lock:
-		if wanted in lock[name].get("folders", []):
-			return name
-	return ""
-
-
 static func _plugins(data: Variant) -> Dictionary:
 	if not data is Dictionary or not data.get("plugins") is Dictionary:
 		return {}

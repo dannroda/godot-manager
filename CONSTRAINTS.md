@@ -162,7 +162,6 @@ mismo commit.
 
 | Qué | Regla | Motivo | Dueño | Vence |
 |---|---|---|---|---|
-| `GmCli.is_busy`, `AppSettings.duplicate_settings`, `GmCommands.preset_remove`, `pluginkit/sources.gd:details_url`, `pluginkit/lockfile.gd:owner_of_folder` sin uso (en `allow_unused_gd`) | Piso: sin código muerto | Hallazgo 16, pendiente de borrar | mantenedor (dannroda) | 2027-01-31 |
 | `CliEvent.is_final`, `ListState.action_labels`, `ListState.first_action`, `ProjectsScreen.is_resolving`, usadas solo por tests (en `allow_unused_gd`) | Piso: sin código muerto | Los tests las usan para leer el estado sin tocar nodos internos | mantenedor (dannroda) | 2027-06-01 (revisar si siguen haciendo falta) |
 | `tools/packaging.go` fuera de `gofmt` | Piso: gofmt | `gofmt` reescribe mal la lista de su comentario de uso | mantenedor (dannroda) | 2027-01-31 (rehacer el comentario) |
 | `ui/addons/` fuera de gitleaks (`.gitleaks.toml`) | Piso: secretos | Addons de terceros; sus constantes `KEY_*` son falsos positivos | mantenedor (dannroda) | 2027-06-01 |

@@ -108,7 +108,6 @@ func test_presets_and_new() -> void:
 	assert_eq(GmCommands.presets(), PackedStringArray(["--json", "presets"]))
 	assert_eq(GmCommands.preset_save("/p", "mios", true),
 		PackedStringArray(["--json", "--dir", "/p", "presets", "save", "mios", "--force", "--pin"]))
-	assert_eq(GmCommands.preset_remove("mios"), PackedStringArray(["--json", "presets", "remove", "mios"]))
 	assert_eq(GmCommands.new_project("/j/Mi juego", "Mi juego"),
 		PackedStringArray(["--json", "new", "/j/Mi juego", "--name", "Mi juego", "--renderer", "forward_plus"]))
 	assert_eq(GmCommands.new_project("/j/x", "x", "4.5-stable", "mobile", "mios"),

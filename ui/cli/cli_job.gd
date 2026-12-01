@@ -35,7 +35,6 @@ var stderr := ""
 var cancelled := false
 ## Error de la UI al lanzar (sin binario, no arrancó); null si arrancó.
 var start_error: CliError
-var queued_msec := 0
 var started_msec := 0
 var ended_msec := 0
 
@@ -50,7 +49,6 @@ var _err_lines := PackedStringArray()
 func _init(p_args: PackedStringArray, p_kind: Kind) -> void:
 	args = p_args
 	kind = p_kind
-	queued_msec = Time.get_ticks_msec()
 
 
 func is_done() -> bool:
