@@ -35,9 +35,19 @@ static func manifest_error(project: String) -> String:
 	return file_error(project.path_join(MANIFEST))
 
 
-static func file_error(path: String) -> String:
-	if FileAccess.file_exists(path) and not _read(path) is Dictionary:
-		return "bad_manifest"
+## Si plugins.lock no se pudo leer (existe pero no es JSON válido): "" si está bien.
+static func lock_error(project: String) -> String:
+	return file_error(project.path_join(LOCK), "bad_lock")
+
+
+static func file_error(path: String, err_code: String = "bad_manifest") -> String:
+	if not FileAccess.file_exists(path):
+		return ""
+	var data: Variant = _read(path)
+	if not data is Dictionary:
+		return err_code
+	if data.has("plugins") and not data["plugins"] is Dictionary:
+		return err_code
 	return ""
 
 
@@ -101,9 +111,17 @@ static func _read(path: String) -> Variant:
 
 
 static func _write(path: String, doc: Dictionary) -> int:
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_string(JSON.stringify(doc, "  ", true) + "\n")
+	var werr := file.get_error()
 	file.close()
-	return OK
+	if werr != OK:
+		DirAccess.remove_absolute(tmp)
+		return werr
+	var rerr := DirAccess.rename_absolute(tmp, path)
+	if rerr != OK:
+		DirAccess.remove_absolute(tmp)
+	return rerr

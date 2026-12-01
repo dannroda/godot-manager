@@ -17,7 +17,7 @@
     "go_coverage_percent": 43.8,
     "go_tests": 46,
     "gui_tests": 230,
-    "pluginkit_checks_calls": 108
+    "pluginkit_checks_calls": 128
   },
   "allow_unused_gd": [
     "pluginkit/lockfile.gd:owner_of_folder",

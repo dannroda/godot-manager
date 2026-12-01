@@ -10,32 +10,39 @@ extends RefCounted
 ## mano en la misma versión no da conflicto).
 
 
+const PROTECTED_ROOT_FILES := ["project.godot", "plugins.json", "plugins.lock", ".godot-version"]
+
+
 ## `entry`: lo que el lock tiene de este plugin ({} si es nuevo): `files` ruta -> sha256.
 ## `owners`: ruta -> nombre de los archivos de los demás plugins del lock.
 ## `{files: [{zip, path, sha256, write}], stale: [path], conflicts: [{path, reason, owner}],
-## skipped: [path], folders: [path], plugins: [path de plugin.cfg], error}`.
+## skipped: [path], folders: [path], prune_folders: [path], plugins: [path de plugin.cfg], error}`.
 ## reason: "exists" (no es de nadie), "modified" (de este plugin, cambiado a mano), "owned" (de otro).
 static func plan(zip_path: String, project: String, entry: Dictionary = {}, owners: Dictionary = {}) -> Dictionary:
-	var result := {"files": [], "stale": [], "conflicts": [], "skipped": [], "folders": [], "plugins": [], "error": ""}
+	var result := {"files": [], "stale": [], "conflicts": [], "skipped": [], "folders": [], "prune_folders": [], "plugins": [], "error": ""}
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
 		result.error = "bad_zip"
 		return result
-	var names := reader.get_files()
-	var root := _toplevel(names)
+	var raw_names := reader.get_files()
+	var norm_names := PackedStringArray()
+	for name: String in raw_names:
+		norm_names.append(name.replace("\\", "/"))
+	var root := _toplevel(norm_names)
 	if root == "addons/":
 		root = ""
 	var entries := []
 	var has_addons := false
-	for name: String in names:
-		if name.ends_with("/"):
+	for i: int in raw_names.size():
+		var norm := norm_names[i]
+		if norm.ends_with("/"):
 			continue
-		var relative := name.trim_prefix(root).replace("\\", "/")
+		var relative := norm.trim_prefix(root)
 		# Con «\\», una unidad («C:») o «..» una entrada saldría del proyecto.
 		if not safe_path(relative):
 			continue
 		has_addons = has_addons or relative.begins_with("addons/")
-		entries.append([name, relative])
+		entries.append([raw_names[i], relative])
 	if entries.is_empty():
 		reader.close()
 		result.error = "empty_zip"
@@ -44,7 +51,7 @@ static func plan(zip_path: String, project: String, entry: Dictionary = {}, owne
 	var new_paths := {}
 	for pair: Array in entries:
 		var relative: String = pair[1]
-		if has_addons and not relative.begins_with("addons/"):
+		if (has_addons and not relative.begins_with("addons/")) or relative in PROTECTED_ROOT_FILES:
 			result.skipped.append(relative)
 			continue
 		var data := reader.read_file(pair[0])
@@ -78,6 +85,11 @@ static func plan(zip_path: String, project: String, entry: Dictionary = {}, owne
 		result.stale.append(relative)
 		if FileAccess.get_sha256(project.path_join(relative)) != owned[relative]:
 			result.conflicts.append({"path": relative, "reason": "modified", "owner": ""})
+	result.prune_folders = result.folders.duplicate()
+	for old_folder: Variant in entry.get("folders", []):
+		var f := str(old_folder)
+		if not f.is_empty() and not f in result.prune_folders:
+			result.prune_folders.append(f)
 	return result
 
 
@@ -102,7 +114,7 @@ static func apply(zip_path: String, project: String, the_plan: Dictionary) -> Di
 		written += 1
 	reader.close()
 	var removed := delete_files(project, the_plan.stale)
-	prune_dirs(project, the_plan.folders)
+	prune_dirs(project, the_plan.get("prune_folders", the_plan.folders))
 	return {"written": written, "removed": removed, "error": ""}
 
 
@@ -175,8 +187,9 @@ static func top_folder(relative: String) -> String:
 
 
 static func safe_path(relative: String) -> bool:
+	var parts := relative.split("/")
 	return not (relative.is_empty() or relative.begins_with("/") or relative.contains(":")
-		or ".." in relative.split("/") or relative.is_absolute_path())
+		or ".." in parts or "." in parts or relative.is_absolute_path())
 
 
 static func sha256_bytes(data: PackedByteArray) -> String:

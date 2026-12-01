@@ -417,3 +417,68 @@ func test_github_source_keeps_url() -> void:
 	eq(done.version, "v0.2.0", "la pre-release, que es la única")
 	eq(Lockfile.read_lock(project).tool.url, "https://gh/tool.zip", "guarda el link")
 	eq(Lockfile.read_manifest(project).tool.version, "v0.2.0", "--pin")
+
+
+func test_corrupt_manifest_and_lock_are_not_wiped() -> void:
+	var project := make_project("corrupt_files")
+	write(project.path_join("plugins.json"), "{invalid")
+	var kit := Kit.new(project, FakeHttp.new(), base.path_join("tmp"))
+	kit.godot = "4.6"
+	eq((await kit.outdated()).error, "bad_manifest", "outdated rechaza manifest roto")
+	eq((await kit.update()).error, "bad_manifest", "update rechaza manifest roto")
+	eq((await kit.pin("x")).error, "bad_manifest", "pin rechaza manifest roto")
+	eq(kit.unpin("x").error, "bad_manifest", "unpin rechaza manifest roto")
+	eq(kit.remove("x").error, "bad_manifest", "remove rechaza manifest roto")
+	eq(FileAccess.get_file_as_string(project.path_join("plugins.json")), "{invalid", "plugins.json queda intacto")
+
+	write(project.path_join("plugins.json"), '{"plugins": []}')
+	eq(Lockfile.manifest_error(project), "bad_manifest", "plugins como lista es bad_manifest")
+
+	write(project.path_join("plugins.json"), '{"plugins": {}}')
+	write(project.path_join("plugins.lock"), "{roto")
+	eq(Lockfile.lock_error(project), "bad_lock", "plugins.lock roto es bad_lock")
+	eq(kit.remove("x").error, "bad_lock", "remove rechaza lock roto")
+
+
+func test_store_releases_sorted_and_defensive_sources() -> void:
+	var raw := [
+		{"id": 1, "version": "1.0.0", "download_url": "https://ex/1.zip", "stable": true},
+		{"id": 2, "version": "2.0.0", "download_url": "https://ex/2.zip", "stable": true},
+	]
+	var rels := Sources.store_releases(raw)
+	eq(Sources.pick(rels, "4.6").version, "2.0.0", "store_releases ordena más nueva primero")
+
+	var gh := Sources.github_releases([{"tag_name": "v1.0.0", "assets": null, "zipball_url": "https://ex/z.zip"}])
+	eq(gh.size(), 1, "github_releases tolera assets null")
+	check(not Sources.store_search_url("x", 1, "mi-build").contains("compatibility="), "build sin número no emite compatibility=")
+
+
+func test_installer_windows_paths_protected_root_and_rename_prune() -> void:
+	var project := make_project("inst_edge")
+	write(project.path_join("project.godot"), "config_version=5\n")
+	var z_win := make_zip("win.zip", {
+		"pkg-1\\addons\\foo\\plugin.cfg": "cfg",
+		"pkg-1\\addons\\foo\\a.gd": "a",
+	})
+	var p_win := Installer.plan(z_win, project)
+	eq(p_win.files.size(), 2, "normaliza backslashes antes de _toplevel")
+	eq(p_win.files[0].path, "addons/foo/plugin.cfg", "strip de raíz Windows")
+
+	check(not Installer.safe_path("."), "safe_path rechaza '.'")
+	check(not Installer.safe_path("a/./b"), "safe_path rechaza segmento '.'")
+
+	var z_root := make_zip("root.zip", {"project.godot": "evil", "art/a.png": "ok"})
+	var p_root := Installer.plan(z_root, project)
+	eq(p_root.files.size(), 1, "no permite pisar project.godot")
+	eq(p_root.files[0].path, "art/a.png", "permite el resto")
+
+	# Renombrar carpeta al actualizar poda la carpeta vieja
+	var z1 := make_zip("ren1.zip", {"addons/old_dir/a.gd": "v1"})
+	var p1 := Installer.plan(z1, project)
+	Installer.apply(z1, project, p1)
+	var entry1 := {"files": Installer.file_hashes(p1), "folders": p1.folders}
+	var z2 := make_zip("ren2.zip", {"addons/new_dir/a.gd": "v2"})
+	var p2 := Installer.plan(z2, project, entry1)
+	Installer.apply(z2, project, p2)
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/old_dir")), "poda carpeta renombrada")
+	check(FileAccess.file_exists(project.path_join("addons/new_dir/a.gd")), "instala carpeta nueva")

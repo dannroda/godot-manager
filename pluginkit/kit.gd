@@ -48,12 +48,22 @@ func search(query: String, page: int = 1) -> Dictionary:
 	return {"assets": Sources.store_hits(data), "count": count, "pages": ceili(count / 24.0)}
 
 
-## Agrega un plugin a plugins.json y lo instala. `spec`: fuente con @versión opcional (fija esa
-## versión). Con `pin`, fija la versión que se instale.
-func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = false) -> Dictionary:
+func _check_files() -> Dictionary:
 	var bad := Lockfile.manifest_error(project)
 	if not bad.is_empty():
 		return _fail(bad)
+	bad = Lockfile.lock_error(project)
+	if not bad.is_empty():
+		return _fail(bad)
+	return {}
+
+
+## Agrega un plugin a plugins.json y lo instala. `spec`: fuente con @versión opcional (fija esa
+## versión). Con `pin`, fija la versión que se instale.
+func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = false) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var parts := Sources.split_version(spec)
 	var source := Sources.parse(parts[0])
 	if source.has("error"):
@@ -90,9 +100,9 @@ func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = 
 ## versión (y se verifica su sha256); lo que no está en el lock, o pide otra versión, se resuelve.
 ## `{installed: [...], ok: [name], extra: [name]}`; extra: en el lock pero no en plugins.json.
 func install() -> Dictionary:
-	var bad := Lockfile.manifest_error(project)
+	var bad := _check_files()
 	if not bad.is_empty():
-		return _fail(bad)
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	var lock := Lockfile.read_lock(project)
 	var installed := []
@@ -108,7 +118,8 @@ func install() -> Dictionary:
 		var listed: Dictionary
 		var release: Dictionary
 		var expected := ""
-		if not locked.is_empty() and locked.get("source") == source.source and (requested.is_empty() or Versions.same(requested, str(locked.version))):
+		var locked_ver := str(locked.get("version", ""))
+		if not locked.is_empty() and locked.get("source") == source.source and (requested.is_empty() or Versions.same(requested, locked_ver)):
 			var state := Installer.check(project, locked)
 			if state.missing.is_empty() and state.modified.is_empty():
 				ok.append(name)
@@ -118,7 +129,7 @@ func install() -> Dictionary:
 				return _with_name(listed, name)
 			release = Sources.by_id(listed.releases, str(locked.get("release", "")))
 			if release.is_empty():
-				return _fail("no_such_version", {"name": name, "version": locked.version, "available": _versions(listed.releases)})
+				return _fail("no_such_version", {"name": name, "version": locked_ver, "available": _versions(listed.releases)})
 			expected = str(locked.get("sha256", ""))
 		else:
 			listed = await _releases(source)
@@ -145,6 +156,9 @@ func install() -> Dictionary:
 ## nueva que no anda con este Godot ({version, godot_min, godot_max}) si es más nueva que `latest`;
 ## `incompatible`, si la instalada ya no anda con este Godot.
 func outdated() -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	var lock := Lockfile.read_lock(project)
 	var result := []
@@ -162,7 +176,7 @@ func outdated() -> Dictionary:
 		var prerelease := bool(manifest[name].get("prerelease", false))
 		var latest := Sources.pick(listed.releases, godot, "", prerelease)
 		var newest := Sources.pick(listed.releases, "", "", prerelease)
-		var current := str(locked.version)
+		var current := str(locked.get("version", ""))
 		var item := {
 			"name": name, "source": source.source, "version": current,
 			"latest": latest.get("version", ""),
@@ -181,6 +195,9 @@ func outdated() -> Dictionary:
 ## fijados; un plugin fijado no se actualiza (hay que soltarlo con unpin o fijar otra versión).
 ## `{updated: [...], skipped: [{name, reason}]}`; reason: pinned, latest, not_installed.
 func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	for name: String in names:
 		if not manifest.has(name):
@@ -205,8 +222,9 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 		if listed.has("error"):
 			return _with_name(listed, name)
 		var latest := Sources.pick(listed.releases, godot, "", bool(wanted.get("prerelease", false)))
-		if latest.is_empty() or Versions.compare(latest.version, str(locked.version)) <= 0:
-			skipped.append({"name": name, "reason": "latest", "version": locked.version})
+		var locked_ver := str(locked.get("version", ""))
+		if latest.is_empty() or Versions.compare(latest.version, locked_ver) <= 0:
+			skipped.append({"name": name, "reason": "latest", "version": locked_ver})
 			continue
 		var done := await _install(name, source, latest, locked, "")
 		if done.has("error"):
@@ -217,15 +235,19 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 
 ## Fija un plugin: en la versión instalada o, con `version`, en esa (y la instala).
 func pin(name: String, version: String = "") -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	if not manifest.has(name):
 		return _fail("not_in_manifest", {"name": name})
 	var locked: Dictionary = Lockfile.read_lock(project).get(name, {})
+	var locked_ver := str(locked.get("version", ""))
 	var result := {"name": name, "installed": {}}
-	if version.is_empty() or (not locked.is_empty() and Versions.same(version, str(locked.version))):
+	if version.is_empty() or (not locked.is_empty() and Versions.same(version, locked_ver)):
 		if locked.is_empty():
 			return _fail("not_installed", {"name": name})
-		version = str(locked.version)
+		version = locked_ver
 	else:
 		var source := Sources.parse(str(manifest[name].get("source", "")))
 		if source.has("error"):
@@ -251,6 +273,9 @@ func pin(name: String, version: String = "") -> Dictionary:
 
 ## Suelta un plugin fijado: vuelve a seguir la versión más nueva (no instala nada).
 func unpin(name: String) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	if not manifest.has(name):
 		return _fail("not_in_manifest", {"name": name})
@@ -264,6 +289,9 @@ func unpin(name: String) -> Dictionary:
 ## Borra los archivos que instaló el plugin y lo saca de plugins.json y plugins.lock. Los
 ## plugin.cfg que tenía van en `plugins` (quien llama los desactiva antes, en project.godot).
 func remove(name: String) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
 	var manifest := Lockfile.read_manifest(project)
 	var lock := Lockfile.read_lock(project)
 	if not lock.has(name) and not manifest.has(name):
@@ -278,7 +306,8 @@ func remove(name: String) -> Dictionary:
 	manifest.erase(name)
 	if Lockfile.write_lock(project, lock) != OK:
 		return _fail("lock_write_failed")
-	Lockfile.write_manifest(project, manifest)
+	if Lockfile.write_manifest(project, manifest) != OK:
+		return _fail("write_failed", {"path": Lockfile.MANIFEST})
 	var plugins := files.filter(func(path: String) -> bool: return path.get_file() == "plugin.cfg")
 	var left := []
 	for folder: String in entry.get("folders", []):
@@ -321,9 +350,9 @@ func apply(path: String) -> Dictionary:
 	var bad := Lockfile.file_error(path)
 	if not bad.is_empty() or not FileAccess.file_exists(path):
 		return _fail("bad_preset", {"path": path})
-	bad = Lockfile.manifest_error(project)
-	if not bad.is_empty():
-		return _fail(bad)
+	var check := _check_files()
+	if not check.is_empty():
+		return check
 	var preset := Lockfile.read_plugins(path)
 	var manifest := Lockfile.read_manifest(project)
 	var added := []

@@ -50,7 +50,9 @@ static func store_search_url(query: String, page: int, godot: String) -> String:
 	var sort := "relevance" if not query.is_empty() else "reviews_desc"
 	var url := STORE_API + "/search/query/?query=%s&require_release=true&type=0&sort=%s" % [query.to_lower().uri_encode(), sort]
 	if not godot.is_empty():
-		url += "&compatibility=" + Versions.godot_number(godot)
+		var num := Versions.godot_number(godot)
+		if not num.is_empty():
+			url += "&compatibility=" + num
 	if page > 1:
 		url += "&page=%d" % page
 	return url
@@ -89,6 +91,7 @@ static func store_releases(data: Variant) -> Array:
 			"url": str(item.download_url),
 			"date": str(item.get("created", "")),
 		})
+	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Versions.compare(a.version, b.version) > 0)
 	return result
 
 
@@ -100,10 +103,12 @@ static func github_releases(data: Variant) -> Array:
 		if not item is Dictionary or bool(item.get("draft", false)):
 			continue
 		var url := ""
-		for a: Variant in item.get("assets", []):
-			if a is Dictionary and str(a.get("name", "")).to_lower().ends_with(".zip"):
-				url = str(a.get("browser_download_url", ""))
-				break
+		var assets: Variant = item.get("assets")
+		if assets is Array:
+			for a: Variant in assets:
+				if a is Dictionary and str(a.get("name", "")).to_lower().ends_with(".zip"):
+					url = str(a.get("browser_download_url", ""))
+					break
 		if url.is_empty():
 			url = _text(item.get("zipball_url"))
 		if url.is_empty():
