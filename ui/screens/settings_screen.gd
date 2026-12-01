@@ -104,6 +104,7 @@ func open_with(settings: AppSettings) -> void:
 	_clear_test()
 	_update_enabled()
 	%UpdateResult.text = ""
+	%CurrentVersion.text = tr("Versión instalada: %s") % GmCli.cli_version if not GmCli.cli_version.is_empty() else ""
 	%CheckNow.disabled = not GmCli.available or update_banner == null
 	%SaveResult.text = ""
 	refresh_path()

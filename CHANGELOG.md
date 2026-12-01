@@ -4,6 +4,10 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **The GUI shows godot-manager's version** next to its name in the sidebar and in Settings → Updates. Before, you only saw it after clicking **Check now**.
+
 ## [2.5.2] - 2026-12-01
 
 ### Added

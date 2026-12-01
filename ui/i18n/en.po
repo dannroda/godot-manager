@@ -1569,3 +1569,11 @@ msgstr "System language"
 #: screens/settings_screen.gd
 msgid "Guardado. El idioma cambia al volver a abrir Godot Manager."
 msgstr "Saved. The language changes the next time you open Godot Manager."
+
+#: main.gd
+msgid "godot-manager %s"
+msgstr "godot-manager %s"
+
+#: screens/settings_screen.gd
+msgid "Versión instalada: %s"
+msgstr "Installed version: %s"

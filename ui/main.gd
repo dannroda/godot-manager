@@ -170,6 +170,8 @@ func show_cli_error(message: String) -> void:
 
 func _on_availability_changed(ok: bool, message: String) -> void:
 	_banner.visible = not ok
+	%AppVersion.text = GmCli.cli_version
+	%AppVersion.tooltip_text = tr("godot-manager %s") % GmCli.cli_version
 	_banner_text.text = message
 	# Versiones carga sola al mostrarse; acá se pide antes para que la barra
 	# lateral tenga la default y las actualizaciones desde el arranque.
