@@ -2,6 +2,8 @@ extends RefCounted
 ## Versiones de plugins y de Godot: comparar, y si una versión de Godot entra en el rango de una
 ## release. Acepta "v1.2.3", "1.2", "4.8-beta3" y sufijos de pre-release ("1.3.0-beta.1" < "1.3.0").
 
+static var _num_re: RegEx = RegEx.create_from_string("(\\d+)\\.(\\d+)(?:\\.(\\d+))?")
+
 
 ## -1, 0 o 1.
 static func compare(a: String, b: String) -> int:
@@ -16,7 +18,28 @@ static func compare(a: String, b: String) -> int:
 		return 1
 	if pb.pre.is_empty():
 		return -1
-	return 1 if pa.pre > pb.pre else -1
+	return _compare_pre(pa.pre, pb.pre)
+
+
+## Compara sufijos de pre-release según SemVer (números como enteros, texto lexicográfico,
+## número < texto, menos partes < más partes).
+static func _compare_pre(a: String, b: String) -> int:
+	var pa := a.split(".")
+	var pb := b.split(".")
+	var n := mini(pa.size(), pb.size())
+	for i in n:
+		if pa[i] == pb[i]:
+			continue
+		var na := pa[i].is_valid_int()
+		var nb := pb[i].is_valid_int()
+		if na and nb:
+			return 1 if pa[i].to_int() > pb[i].to_int() else -1
+		if na != nb:
+			return -1 if na else 1
+		return 1 if pa[i] > pb[i] else -1
+	if pa.size() != pb.size():
+		return 1 if pa.size() > pb.size() else -1
+	return 0
 
 
 ## Si dos versiones son la misma escrita distinto ("v1.2" y "1.2.0").
@@ -27,7 +50,7 @@ static func same(a: String, b: String) -> bool:
 ## Lo numérico de una versión de Godot: "4.5.1-stable" -> "4.5.1", "4.8-beta3" -> "4.8",
 ## "godot-4.3-custom" -> "4.3". "" si no tiene.
 static func godot_number(version: String) -> String:
-	var found := RegEx.create_from_string("(\\d+)\\.(\\d+)(?:\\.(\\d+))?").search(version)
+	var found := _num_re.search(version)
 	return found.get_string(0) if found else ""
 
 

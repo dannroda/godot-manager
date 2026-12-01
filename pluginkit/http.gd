@@ -8,7 +8,7 @@ var host: Node
 var user_agent := "godot-plugin-kit"
 
 
-func _init(host_node: Node = null) -> void:
+func _init(host_node: Node) -> void:
 	host = host_node
 
 
@@ -26,7 +26,28 @@ func get_json(url: String) -> Dictionary:
 ## Baja `url` a `path`. `{error, status}`.
 func download(url: String, path: String) -> Dictionary:
 	var response := await _request(url, path)
+	if not response.error.is_empty() and FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path)
 	return {"error": response.error, "status": response.status}
+
+
+static func classify_response(req_result: int, status: int, headers: PackedStringArray) -> String:
+	if req_result != HTTPRequest.RESULT_SUCCESS:
+		if req_result == HTTPRequest.RESULT_DOWNLOAD_FILE_CANT_OPEN or req_result == HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR:
+			return "write_failed"
+		return "no_connection"
+	if status == 404:
+		return "not_found"
+	if status == 429:
+		return "rate_limited"
+	if status == 403:
+		for h: String in headers:
+			if h.to_lower().begins_with("x-ratelimit-remaining:") and h.substr(h.find(":") + 1).strip_edges() == "0":
+				return "rate_limited"
+		return "http_error"
+	if status != 200:
+		return "http_error"
+	return ""
 
 
 func _request(url: String, path: String) -> Dictionary:
@@ -49,12 +70,8 @@ func _request(url: String, path: String) -> Dictionary:
 	var result: Array = await http.request_completed
 	http.queue_free()
 	var status := int(result[1])
-	if int(result[0]) != HTTPRequest.RESULT_SUCCESS:
-		return {"body": PackedByteArray(), "error": "no_connection", "status": status}
-	if status == 404:
-		return {"body": PackedByteArray(), "error": "not_found", "status": status}
-	if status == 403 or status == 429:
-		return {"body": PackedByteArray(), "error": "rate_limited", "status": status}
-	if status != 200:
-		return {"body": PackedByteArray(), "error": "http_error", "status": status}
+	var resp_headers: PackedStringArray = result[2] if result[2] is PackedStringArray else PackedStringArray()
+	var err := classify_response(int(result[0]), status, resp_headers)
+	if not err.is_empty():
+		return {"body": PackedByteArray(), "error": err, "status": status}
 	return {"body": result[3], "error": "", "status": status}

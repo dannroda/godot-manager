@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"godot-manager/pluginkit"
@@ -118,6 +119,25 @@ type kitRun struct {
 	force bool
 }
 
+type limitedBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+func (l *limitedBuffer) Write(p []byte) (int, error) {
+	if l.limit > 0 && l.buf.Len() < l.limit {
+		rem := l.limit - l.buf.Len()
+		if len(p) > rem {
+			l.buf.Write(p[:rem])
+		} else {
+			l.buf.Write(p)
+		}
+	}
+	return len(p), nil
+}
+
+func (l *limitedBuffer) String() string { return l.buf.String() }
+
 // Corre una operación de la librería y devuelve su resultado; si la librería contesta un error, lo
 // devuelve como cliError en castellano.
 func (k kitRun) call(args ...string) (map[string]any, error) {
@@ -136,12 +156,17 @@ func (k kitRun) call(args ...string) (map[string]any, error) {
 	defer os.RemoveAll(tmp)
 	outFile := filepath.Join(tmp, "result.json")
 	full := append([]string{"--headless", "--path", dir, "--script", "res://cli.gd", "--"}, args...)
-	full = append(full, "--project", k.proj, "--out", outFile, "--temp", filepath.Join(tmp, "dl"), "--godot", k.godot)
+	if k.proj != "" {
+		full = append(full, "--project", k.proj)
+	}
+	full = append(full, "--out", outFile, "--temp", filepath.Join(tmp, "dl"), "--godot", k.godot, "--parent-pid", strconv.Itoa(os.Getpid()))
 	if k.force {
 		full = append(full, "--force")
 	}
 	cmd := exec.Command(consoleBinary(bin), full...)
-	var stderr bytes.Buffer
+	setKillOnParentExit(cmd)
+	var stderr limitedBuffer
+	stderr.limit = 64 * 1024
 	cmd.Stderr = &stderr
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -160,12 +185,19 @@ func (k kitRun) call(args ...string) (map[string]any, error) {
 			}
 		}
 	}
-	cmd.Wait()
+	scanErr := sc.Err()
+	waitErr := cmd.Wait()
 	data, err := os.ReadFile(outFile)
 	if err != nil {
 		msg := strings.TrimSpace(stderr.String())
 		if lines := strings.Split(msg, "\n"); len(lines) > 8 {
 			msg = strings.Join(lines[len(lines)-8:], "\n")
+		}
+		if msg == "" && waitErr != nil {
+			msg = waitErr.Error()
+		}
+		if msg == "" && scanErr != nil {
+			msg = scanErr.Error()
 		}
 		return nil, fmt.Errorf("la librería de plugins no terminó (con %s): %s", bin, msg)
 	}

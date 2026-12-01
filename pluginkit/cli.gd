@@ -1,10 +1,10 @@
 extends SceneTree
 ## Entrada para correr la librería sin editor:
 ##   godot --headless --path <carpeta de pluginkit> --script res://cli.gd -- <operación> \
-##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--force] [args...]
+##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--parent-pid <pid>] [--force] [args...]
 ## Operaciones: search [texto] [página], add <fuente[@versión]> [--name n] [--pin] [--prerelease],
 ## install, outdated, update [nombres...], pin <nombre> [versión], unpin <nombre>,
-## remove <nombre>, status, apply <preset.json>, preset-add <preset.json> <fuente[@versión]>...
+## remove <nombre>, status, apply <preset.json>, preset-add <preset.json> <fuente[@versión]>..., version
 ## El progreso sale por stdout, una línea por aviso: `@pk {"progress": ..., ...}`. El resultado
 ## (lo que devuelve la operación, con `error` si falló) va a --out como JSON. Sale con 0 o 1.
 
@@ -18,20 +18,34 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := Array(OS.get_cmdline_user_args())
-	var options := {"project": "", "out": "", "godot": "", "temp": "", "name": ""}
+	var options := {"project": "", "out": "", "godot": "", "temp": "", "name": "", "parent-pid": ""}
 	var flags := {"force": false, "pin": false, "prerelease": false}
 	var rest := []
+	var bad_args := false
 	while not args.is_empty():
 		var arg: String = args.pop_front()
-		if arg.begins_with("--") and options.has(arg.substr(2)) and not args.is_empty():
-			options[arg.substr(2)] = args.pop_front()
-		elif arg.begins_with("--") and flags.has(arg.substr(2)):
-			flags[arg.substr(2)] = true
+		if arg.begins_with("--"):
+			var key := arg.substr(2)
+			if options.has(key):
+				if args.is_empty():
+					bad_args = true
+					break
+				options[key] = args.pop_front()
+			elif flags.has(key):
+				flags[key] = true
+			else:
+				bad_args = true
+				break
 		else:
 			rest.append(arg)
+	var parent_pid := int(options["parent-pid"]) if options["parent-pid"].is_valid_int() else 0
 	var result := {}
-	if rest.is_empty() or options.project.is_empty():
-		result = {"error": "usage", "details": {}}
+	if bad_args or rest.is_empty():
+		result = _usage()
+	elif rest[0] == "version":
+		result = {"version": Kit.VERSION}
+	elif options.project.is_empty() and rest[0] != "preset-add":
+		result = _usage()
 	else:
 		var http := Http.new(root)
 		http.user_agent = "godot-plugin-kit/%s (Godot %s)" % [Kit.VERSION, Engine.get_version_info().string]
@@ -40,17 +54,26 @@ func _run() -> void:
 		kit.godot = options.godot
 		kit.force = flags.force
 		kit.progress.connect(func(what: String, data: Dictionary) -> void:
+			if parent_pid > 0 and not OS.is_process_running(parent_pid):
+				quit(1)
+				return
 			data["progress"] = what
 			print("@pk ", JSON.stringify(data)))
 		result = await _call(kit, rest, options, flags)
+	if parent_pid > 0 and not OS.is_process_running(parent_pid):
+		quit(1)
+		return
 	var text := JSON.stringify(result)
 	if options.out.is_empty():
 		print(text)
 	else:
 		var file := FileAccess.open(options.out, FileAccess.WRITE)
-		if file:
-			file.store_string(text)
-			file.close()
+		if file == null:
+			printerr("no se pudo escribir --out: ", options.out)
+			quit(1)
+			return
+		file.store_string(text)
+		file.close()
 	quit(1 if result.has("error") else 0)
 
 
@@ -88,8 +111,6 @@ func _call(kit: RefCounted, rest: Array, options: Dictionary, flags: Dictionary)
 			if rest.size() < 2:
 				return _usage()
 			return kit.preset_add(rest[0], PackedStringArray(rest.slice(1)), flags.prerelease)
-		"version":
-			return {"version": Kit.VERSION}
 	return _usage()
 
 

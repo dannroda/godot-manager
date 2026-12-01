@@ -7,6 +7,7 @@ const Versions := preload("../versions.gd")
 const Sources := preload("../sources.gd")
 const Installer := preload("../installer.gd")
 const Lockfile := preload("../lockfile.gd")
+const Http := preload("../http.gd")
 const Kit := preload("../kit.gd")
 
 
@@ -482,3 +483,20 @@ func test_installer_windows_paths_protected_root_and_rename_prune() -> void:
 	Installer.apply(z2, project, p2)
 	check(not DirAccess.dir_exists_absolute(project.path_join("addons/old_dir")), "poda carpeta renombrada")
 	check(FileAccess.file_exists(project.path_join("addons/new_dir/a.gd")), "instala carpeta nueva")
+
+
+func test_semver_prerelease_order() -> void:
+	eq(Versions.compare("1.0.0-beta.10", "1.0.0-beta.9"), 1, "beta.10 > beta.9")
+	eq(Versions.compare("1.0.0-rc.1", "1.0.0-beta.10"), 1, "rc.1 > beta.10")
+	eq(Versions.compare("1.0.0-alpha", "1.0.0-alpha.1"), -1, "alpha < alpha.1")
+	eq(Versions.compare("1.0.0-1", "1.0.0-alpha"), -1, "número < texto en pre-release")
+
+
+func test_http_classify_response() -> void:
+	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 200, PackedStringArray()), "", "200 ok")
+	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 404, PackedStringArray()), "not_found", "404")
+	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 429, PackedStringArray()), "rate_limited", "429")
+	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 403, PackedStringArray(["X-RateLimit-Remaining: 0"])), "rate_limited", "403 sin cuota")
+	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 403, PackedStringArray()), "http_error", "403 permiso/token")
+	eq(Http.classify_response(HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR, 0, PackedStringArray()), "write_failed", "error de escritura")
+	eq(Http.classify_response(HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray()), "no_connection", "timeout")

@@ -99,23 +99,43 @@ static func apply(zip_path: String, project: String, the_plan: Dictionary) -> Di
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
 		return {"written": 0, "removed": 0, "error": "bad_zip"}
-	var written := 0
+	var staged: Array[Array] = []
 	for file: Dictionary in the_plan.files:
 		if not file.write:
 			continue
 		var target := project.path_join(file.path)
+		var tmp := target + ".tmp"
 		DirAccess.make_dir_recursive_absolute(target.get_base_dir())
-		var out := FileAccess.open(target, FileAccess.WRITE)
+		var out := FileAccess.open(tmp, FileAccess.WRITE)
 		if out == null:
 			reader.close()
-			return {"written": written, "removed": 0, "error": "write_failed", "path": file.path}
+			_cleanup_staged(staged)
+			return {"written": 0, "removed": 0, "error": "write_failed", "path": file.path}
 		out.store_buffer(reader.read_file(file.zip))
+		var werr := out.get_error()
 		out.close()
-		written += 1
+		if werr != OK:
+			DirAccess.remove_absolute(tmp)
+			reader.close()
+			_cleanup_staged(staged)
+			return {"written": 0, "removed": 0, "error": "write_failed", "path": file.path}
+		staged.append([tmp, target, file.path])
 	reader.close()
+	var written := 0
+	for pair: Array in staged:
+		if DirAccess.rename_absolute(pair[0], pair[1]) != OK:
+			_cleanup_staged(staged)
+			return {"written": written, "removed": 0, "error": "write_failed", "path": pair[2]}
+		written += 1
 	var removed := delete_files(project, the_plan.stale)
 	prune_dirs(project, the_plan.get("prune_folders", the_plan.folders))
 	return {"written": written, "removed": removed, "error": ""}
+
+
+static func _cleanup_staged(staged: Array[Array]) -> void:
+	for pair: Array in staged:
+		if FileAccess.file_exists(pair[0]):
+			DirAccess.remove_absolute(pair[0])
 
 
 ## Borra estos archivos del proyecto y lo que el editor generó para ellos. Cuántos borró.

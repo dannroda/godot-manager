@@ -187,3 +187,52 @@ func TestPluginsJSONEmptyLists(t *testing.T) {
 		t.Errorf("JSON: %s", s)
 	}
 }
+
+func TestKitRunCallAndStderrLimit(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		return
+	}
+	pv, pg := versionsDir, godotDir
+	t.Cleanup(func() { versionsDir, godotDir = pv, pg })
+	godotDir = t.TempDir()
+	versionsDir = filepath.Join(godotDir, "versions")
+	capture(t, modeJSON)
+
+	// Fake Godot que imprime progreso @pk y escribe --out
+	bin := filepath.Join(versionsDir, "4.5-stable", "godot")
+	script := `#!/bin/sh
+out=""
+prev=""
+for a in "$@"; do
+  if [ "$prev" = "--out" ]; then out="$a"; fi
+  prev="$a"
+done
+echo '@pk {"progress":"check","name":"demo"}'
+printf '{"ok":true}\n' > "$out"
+`
+	writeFiles(t, filepath.Dir(bin), map[string]string{"godot": script})
+	os.Chmod(bin, 0o755)
+
+	res, err := (kitRun{proj: t.TempDir(), godot: "4.5"}).call("status")
+	if err != nil {
+		t.Fatalf("kitRun.call falló: %v", err)
+	}
+	if res["ok"] != true {
+		t.Fatalf("resultado inesperado: %v", res)
+	}
+
+	// Fake Godot que falla sin escribir --out y escupe stderr
+	failScript := "#!/bin/sh\necho 'boom' >&2\nexit 2\n"
+	os.WriteFile(bin, []byte(failScript), 0o755)
+	if _, err := (kitRun{proj: t.TempDir(), godot: "4.5"}).call("status"); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("esperaba error con stderr 'boom', obtuve: %v", err)
+	}
+
+	// limitedBuffer respeta el límite
+	var lb limitedBuffer
+	lb.limit = 5
+	lb.Write([]byte("123456789"))
+	if lb.String() != "12345" {
+		t.Fatalf("limitedBuffer: got %q, want %q", lb.String(), "12345")
+	}
+}
