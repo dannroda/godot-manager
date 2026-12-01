@@ -12,10 +12,6 @@ import (
 	"strings"
 )
 
-func warn(format string, a ...any) {
-	fmt.Fprintf(os.Stderr, "Aviso: "+format+"\n", a...)
-}
-
 var (
 	stdin = bufio.NewReader(os.Stdin)
 	// --yes: confirmar sin preguntar

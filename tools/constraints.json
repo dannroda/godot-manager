@@ -1,0 +1,25 @@
+{
+  "max": {
+    "gd_old_cli_compat_markers": 23,
+    "gd_versions_changed_emits": 1,
+    "go_cmd_name_comparisons": 21,
+    "go_handrolled_flag_loops": 11,
+    "go_walkup_loops": 3,
+    "skipped_tests": 20
+  },
+  "min": {
+    "go_coverage_percent": 41.7,
+    "go_tests": 40,
+    "gui_tests": 230,
+    "pluginkit_checks_calls": 84
+  },
+  "allow_unused_gd": [
+    "ui/app/app_settings.gd:duplicate_settings",
+    "ui/cli/cli_event.gd:is_final",
+    "ui/cli/gm_cli.gd:is_busy",
+    "ui/cli/gm_commands.gd:preset_remove",
+    "ui/rows/list_state.gd:action_labels",
+    "ui/rows/list_state.gd:first_action",
+    "ui/screens/projects_screen.gd:is_resolving"
+  ]
+}

@@ -26,6 +26,27 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
+  # CONSTRAINTS.md: formato, lint, código muerto, números que no pueden empeorar y secretos.
+  constraints:
+    name: Constraints
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: make check-fast
+      - run: go run tools/constraints.go
+      - name: Código muerto
+        run: |
+          out=$(go run golang.org/x/tools/cmd/deadcode@v0.53.0 ./...)
+          [ -z "$out" ] || { echo "$out"; exit 1; }
+      - name: Secretos
+        run: go run github.com/zricethezav/gitleaks/v8@v8.28.0 git --redact --no-banner .
+
   # Instala Godot de verdad en macOS: el zip universal de antes de 4.8 y el
   # de cada arquitectura de 4.8, con el .app adentro.
   macos:

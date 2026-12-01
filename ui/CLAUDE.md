@@ -8,3 +8,5 @@ Interfaz gráfica opcional de `godot-manager`, el CLI en Go que vive en la raíz
 - `addons/godot_agent` y `addons/scope_compass` son herramientas del editor: no se modifican.
 
 El tablero de tareas se maneja con scompass; leé `compass/AGENTS.md` antes de tocarlo.
+
+Antes de cambiar código, leé `../CONSTRAINTS.md` y corré `make check-task` desde la raíz al terminar; nunca bajes la vara para que un cambio pase.

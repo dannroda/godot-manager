@@ -1,0 +1,8 @@
+# gitleaks: reglas por defecto. ui/addons/ son addons de terceros (godot_agent) cuyos nombres de
+# constantes (KEY_COMPLETION_*) dan falsos positivos de generic-api-key.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "addons de terceros"
+paths = ['''^ui/addons/''']
