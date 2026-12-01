@@ -431,17 +431,25 @@ func removeManaged(proj, arg string) (map[string]any, bool, error) {
 	if err != nil {
 		return nil, true, err
 	}
+	var disabled []string
 	for _, p := range ps {
 		for _, f := range e.Folders {
 			if p.Enabled && (p.ID == strings.TrimPrefix(f, "addons/") || strings.HasPrefix(p.ID, strings.TrimPrefix(f, "addons/")+"/")) {
 				if err := setPluginEnabled(proj, p.ID, false); err != nil {
+					for _, id := range disabled {
+						_ = setPluginEnabled(proj, id, true)
+					}
 					return nil, true, err
 				}
+				disabled = append(disabled, p.ID)
 			}
 		}
 	}
 	res, err := kitRun{proj: proj}.call("remove", name)
 	if err != nil {
+		for _, id := range disabled {
+			_ = setPluginEnabled(proj, id, true)
+		}
 		return nil, true, err
 	}
 	if mod := anySlice(res["modified"]); len(mod) > 0 {

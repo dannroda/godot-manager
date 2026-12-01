@@ -11,16 +11,17 @@ import (
 
 // ~/.local/bin: esta en el PATH de casi todas las distros (systemd lo pide);
 // en macOS hay que agregarlo a mano.
-func localBin() string {
+func localBin() (string, error) {
 	home, err := os.UserHomeDir()
-	if err != nil {
-		return ""
+	if err != nil || home == "" {
+		return "", errf(codeInternal, "no se pudo determinar HOME para ~/.local/bin")
 	}
-	return filepath.Join(home, ".local", "bin")
+	return filepath.Join(home, ".local", "bin"), nil
 }
 
 func pathTarget() string {
-	return localBin()
+	bin, _ := localBin()
+	return bin
 }
 
 // Los ejecutables que van al PATH: godot-manager y el godot de al lado.
@@ -40,7 +41,10 @@ func onPath(exe string) bool {
 }
 
 func addToPath(exe string) error {
-	bin := localBin()
+	bin, err := localBin()
+	if err != nil {
+		return err
+	}
 	if err := os.MkdirAll(bin, 0o755); err != nil {
 		return err
 	}
@@ -61,7 +65,10 @@ func addToPath(exe string) error {
 
 // Borra solo los symlinks que apuntan a esta instalacion.
 func removeFromPath(exe string) error {
-	bin := localBin()
+	bin, err := localBin()
+	if err != nil {
+		return err
+	}
 	for _, e := range pathExecutables(exe) {
 		link := filepath.Join(bin, filepath.Base(e))
 		fi, err := os.Lstat(link)

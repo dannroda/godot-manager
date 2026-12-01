@@ -289,6 +289,9 @@ func sumFromRelease(rel *release, name string) (string, error) {
 			return f[0], nil
 		}
 	}
+	if err := sc.Err(); err != nil {
+		return "", errf(codeNetwork, "error leyendo SHA256SUMS: %v", err)
+	}
 	return "", errf(codeChecksum, "SHA256SUMS no tiene %s", name)
 }
 
@@ -374,6 +377,7 @@ func extractSelf(archive, dest string, wanted map[string]bool) (map[string]bool,
 	if err != nil {
 		return nil, fmt.Errorf("tar.gz invalido: %w", err)
 	}
+	defer gz.Close()
 	tr := tar.NewReader(gz)
 	for {
 		h, err := tr.Next()
@@ -411,7 +415,10 @@ func replaceFiles(dir, newDir string, files map[string]bool) ([]string, error) {
 		}
 		target := filepath.Join(dir, name)
 		old := target + ".old"
-		os.Remove(old)
+		if err := os.Remove(old); err != nil && !errors.Is(err, os.ErrNotExist) {
+			rollback()
+			return nil, fmt.Errorf("no se pudo limpiar %s: %w", old, err)
+		}
 		hadOld := false
 		if _, err := os.Stat(target); err == nil {
 			if err := os.Rename(target, old); err != nil {

@@ -259,7 +259,11 @@ func installTemplateSymbols(ver string, mono bool, spec []string) error {
 		if strings.HasPrefix(id, "android") {
 			into = filepath.Join(dest, id+".debugsymbols")
 		}
-		if err := extractZip(zipPath, into, nil); err != nil {
+		extracted := filepath.Join(tmp, "extracted-"+id)
+		if err := extractZip(zipPath, extracted, nil); err != nil {
+			return err
+		}
+		if err := moveContents(extracted, into); err != nil {
 			return err
 		}
 		os.Remove(zipPath)
