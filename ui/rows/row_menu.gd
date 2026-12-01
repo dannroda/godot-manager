@@ -17,7 +17,10 @@ static func popup(owner: Control, buttons: Array, at: Vector2) -> PopupMenu:
 		menu.name = MENU_NAME
 		owner.add_child(menu)
 		menu.id_pressed.connect(func(id: int) -> void:
-			var b: Variant = menu.get_meta(&"buttons", [])[id]
+			var list: Array = menu.get_meta(&"buttons", [])
+			if id < 0 or id >= list.size():
+				return
+			var b: Variant = list[id]
 			if is_instance_valid(b) and not (b as BaseButton).disabled:
 				(b as BaseButton).pressed.emit())
 	fill(menu, buttons)

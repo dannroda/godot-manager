@@ -48,6 +48,8 @@ func plain_text() -> String:
 func _set_expanded(on: bool) -> void:
 	_body.visible = on
 	size_flags_vertical = Control.SIZE_FILL
+	if on:
+		_render()
 
 
 func _on_job(job: CliJob) -> void:
@@ -75,11 +77,13 @@ func _queue_render() -> void:
 
 func _render() -> void:
 	_render_queued = false
+	_update_title()
+	if not _body.visible:
+		return
 	var parts: PackedStringArray = []
 	for job in _jobs:
 		parts.append(_job_text(job, true))
 	_log.text = "\n".join(parts)
-	_update_title()
 
 
 func _update_title() -> void:

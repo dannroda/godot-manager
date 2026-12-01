@@ -43,6 +43,8 @@ var _stdio: FileAccess
 var _stderr_pipe: FileAccess
 var _out_buf := PackedByteArray()
 var _err_buf := PackedByteArray()
+var _out_lines := PackedStringArray()
+var _err_lines := PackedStringArray()
 
 
 func _init(p_args: PackedStringArray, p_kind: Kind) -> void:
@@ -142,6 +144,10 @@ func _cancel() -> void:
 func _finish() -> void:
 	state = State.DONE
 	ended_msec = Time.get_ticks_msec()
+	if not _out_lines.is_empty():
+		stdout = "\n".join(_out_lines) + "\n"
+	if not _err_lines.is_empty():
+		stderr = "\n".join(_err_lines) + "\n"
 	_stdio = null
 	_stderr_pipe = null
 	finished.emit(self)
@@ -171,9 +177,9 @@ func _drain(pipe: FileAccess, buf: PackedByteArray, stream: Stream) -> PackedByt
 func _emit_line(bytes: PackedByteArray, stream: Stream) -> void:
 	var text := bytes.get_string_from_utf8().trim_suffix("\r")
 	if stream == Stream.STDOUT:
-		stdout += text + "\n"
+		_out_lines.append(text)
 	else:
-		stderr += text + "\n"
+		_err_lines.append(text)
 	line_received.emit(stream, text)
 
 

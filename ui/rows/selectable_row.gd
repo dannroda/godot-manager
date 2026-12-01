@@ -31,14 +31,18 @@ func _ready() -> void:
 func _gui_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		var had_focus := has_focus()
 		grab_focus()
-		selected.emit(self)
+		if had_focus:
+			selected.emit(self)
 		if mb.double_click:
 			activated.emit(self)
 		accept_event()
 	elif mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+		var had_focus := has_focus()
 		grab_focus()
-		selected.emit(self)
+		if had_focus:
+			selected.emit(self)
 		context_requested.emit(self, get_global_transform_with_canvas() * mb.position)
 		accept_event()
 	elif _is_menu_key(event):
