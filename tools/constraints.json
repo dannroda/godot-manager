@@ -15,7 +15,7 @@
   },
   "min": {
     "go_coverage_percent": 43.1,
-    "go_tests": 44,
+    "go_tests": 45,
     "gui_tests": 230,
     "pluginkit_checks_calls": 108
   },

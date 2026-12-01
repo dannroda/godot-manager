@@ -351,7 +351,7 @@ func cmdSetLocal(name string) (map[string]any, error) {
 		return nil, err
 	}
 	f := filepath.Join(wd, ".godot-version")
-	if err := os.WriteFile(f, []byte(name+"\n"), 0o644); err != nil {
+	if err := writeFileAtomic(f, []byte(name+"\n")); err != nil {
 		return nil, err
 	}
 	out.step("Version local seteada a %s en %s", name, f)

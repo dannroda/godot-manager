@@ -659,31 +659,3 @@ func closedQuote(s string) bool {
 	}
 	return false
 }
-
-// Escribe en un temporal de la misma carpeta y lo renombra, para no dejar
-// project.godot a medio escribir. Mantiene los permisos.
-func writeFileAtomic(path string, data []byte) error {
-	mode := fs.FileMode(0o644)
-	if fi, err := os.Stat(path); err == nil {
-		mode = fi.Mode().Perm()
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(path), ".project.godot.*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(tmp.Name())
-	if _, err := tmp.Write(data); err != nil {
-		tmp.Close()
-		return err
-	}
-	if err := tmp.Close(); err != nil {
-		return err
-	}
-	if err := os.Chmod(tmp.Name(), mode); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp.Name(), path); err != nil {
-		return errors.Join(fmt.Errorf("no se pudo escribir %s", path), err)
-	}
-	return nil
-}

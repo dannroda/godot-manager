@@ -111,7 +111,7 @@ func setDefault(name, bin string) error {
 	if err := os.MkdirAll(godotDir, 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(godotDir, "default"), []byte(name+"\n"), 0o644); err != nil {
+	if err := writeFileAtomic(filepath.Join(godotDir, "default"), []byte(name+"\n")); err != nil {
 		return err
 	}
 	if runtime.GOOS == "windows" {

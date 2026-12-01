@@ -51,7 +51,7 @@ func cleanStaleTemps(parent string) {
 			continue
 		}
 		pid, err := strconv.Atoi(strings.TrimSpace(string(data)))
-		if err == nil && pid > 0 && pid != os.Getpid() && processAlive(pid) {
+		if err == nil && pid > 0 && processAlive(pid) {
 			continue
 		}
 		os.RemoveAll(dir)

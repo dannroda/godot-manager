@@ -83,7 +83,7 @@ func writePluginsFile(path string, doc map[string]any, plugins map[string]map[st
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(data, '\n'), 0o644)
+	return writeFileAtomic(path, append(data, '\n'))
 }
 
 func loadPreset(path string) (preset, error) {

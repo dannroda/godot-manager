@@ -313,3 +313,21 @@ func TestSetupBinaryMacOS(t *testing.T) {
 		t.Errorf("binario %s (%v), mono %v", got, ok, isMonoBuild(got))
 	}
 }
+
+func TestCleanStaleTempsKeepsOwnProcess(t *testing.T) {
+	parent := t.TempDir()
+	d1, err := makeTemp(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d2, err := makeTemp(parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !exists(d1) {
+		t.Fatalf("makeTemp borró el temporal activo %s del mismo proceso", d1)
+	}
+	if !exists(d2) {
+		t.Fatalf("no se creó el segundo temporal %s", d2)
+	}
+}
