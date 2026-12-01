@@ -36,28 +36,54 @@ func extractZip(src, dest string, keep func(name string) bool) error {
 		return fmt.Errorf("zip invalido %s: %w", filepath.Base(src), err)
 	}
 	defer zr.Close()
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		return err
+	}
+	destReal, err := filepath.EvalSymlinks(dest)
+	if err != nil {
+		destReal, err = filepath.Abs(dest)
+		if err != nil {
+			return err
+		}
+	}
 	for _, f := range zr.File {
 		if keep != nil && !keep(f.Name) {
 			continue
 		}
-		out, err := zipEntryPath(dest, f.Name)
+		out, err := zipEntryPath(destReal, f.Name)
 		if err != nil {
 			return err
 		}
-		if err := extractEntry(f, out); err != nil {
+		if err := extractEntry(destReal, f, out); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func extractEntry(f *zip.File, out string) error {
+func pathWithinDir(root, target string) bool {
+	rel, err := filepath.Rel(root, target)
+	return err == nil && (rel == "." || filepath.IsLocal(rel))
+}
+
+func extractEntry(destReal string, f *zip.File, out string) error {
 	mode := f.Mode()
 	if mode.IsDir() {
-		return os.MkdirAll(out, 0o755)
+		if err := os.MkdirAll(out, 0o755); err != nil {
+			return err
+		}
+		if real, err := filepath.EvalSymlinks(out); err != nil || !pathWithinDir(destReal, real) {
+			return fmt.Errorf("ruta invalida en el zip: %s", f.Name)
+		}
+		return nil
 	}
-	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {
+	parent := filepath.Dir(out)
+	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return err
+	}
+	parentReal, err := filepath.EvalSymlinks(parent)
+	if err != nil || !pathWithinDir(destReal, parentReal) {
+		return fmt.Errorf("ruta invalida en el zip: %s", f.Name)
 	}
 	rc, err := f.Open()
 	if err != nil {
@@ -69,8 +95,12 @@ func extractEntry(f *zip.File, out string) error {
 		if err != nil {
 			return err
 		}
+		t := string(target)
+		if filepath.IsAbs(t) || !pathWithinDir(destReal, filepath.Clean(filepath.Join(parentReal, t))) {
+			return fmt.Errorf("symlink invalido en el zip: %s -> %s", f.Name, t)
+		}
 		os.Remove(out)
-		return os.Symlink(string(target), out)
+		return os.Symlink(t, out)
 	}
 	os.Remove(out) // por si es un symlink: no escribir a traves de el
 	w, err := os.OpenFile(out, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, entryPerm(f, 0o644))

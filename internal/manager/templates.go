@@ -273,6 +273,9 @@ func cmdTemplates(args []string) (map[string]any, error) {
 		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--yes]")
 	}
 	ver := args[0]
+	if !validName(ver) {
+		return nil, errf(codeInvalidArgs, "version invalida '%s'", ver)
+	}
 	var mono, only, symbolsDefault bool
 	var platforms, symbols []string
 	for _, opt := range args[1:] {

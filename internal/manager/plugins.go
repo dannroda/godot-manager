@@ -273,13 +273,19 @@ func projectPlugins(proj string) ([]plugin, error) {
 		ps = append(ps, p)
 	}
 	for id := range enabled {
+		rel := filepath.FromSlash(id)
+		local := filepath.IsLocal(rel) && filepath.Clean(rel) != "."
 		p := plugin{
-			ID: id, Path: filepath.Join(proj, "addons", filepath.FromSlash(id)),
-			Enabled: true, Missing: true,
+			ID: id, Enabled: true, Missing: true,
 			Problems: []string{"está activo en project.godot pero la carpeta no existe"},
 		}
-		if isDir(p.Path) {
-			p.Problems[0] = "está activo en project.godot pero su carpeta no tiene plugin.cfg"
+		if local {
+			p.Path = filepath.Join(proj, "addons", rel)
+			if isDir(p.Path) {
+				p.Problems[0] = "está activo en project.godot pero su carpeta no tiene plugin.cfg"
+			}
+		} else {
+			p.Problems[0] = "ruta inválida en project.godot"
 		}
 		ps = append(ps, p)
 	}
@@ -403,7 +409,9 @@ func removePlugin(proj, id string) (map[string]any, error) {
 	} else {
 		return nil, errf(codeNoPlugin, "no hay un plugin '%s' en %s", id, filepath.Join(proj, "addons"))
 	}
-	hasDir := isDir(p.Path)
+	rel := filepath.FromSlash(p.ID)
+	safePath := p.Path != "" && filepath.IsLocal(rel) && filepath.Clean(rel) != "."
+	hasDir := safePath && isDir(p.Path)
 	if hasDir {
 		out.step("Se va a borrar %s (%s)", p.Path, humanSize(dirSize(p.Path)))
 	}

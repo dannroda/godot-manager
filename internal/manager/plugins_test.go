@@ -286,3 +286,25 @@ func TestFindProject(t *testing.T) {
 		t.Error("sin project.godot no fallo")
 	}
 }
+
+func TestRemovePluginRejectsTraversalFromProjectGodot(t *testing.T) {
+	root := t.TempDir()
+	proj := filepath.Join(root, "proj")
+	outside := filepath.Join(root, "outside")
+	writeFiles(t, root, map[string]string{
+		"outside/keep.txt":   "valioso",
+		"proj/project.godot": "[editor_plugins]\n\nenabled=PackedStringArray(\"res://addons/../../outside/plugin.cfg\")\n",
+	})
+
+	prevYes := assumeYes
+	assumeYes = true
+	t.Cleanup(func() { assumeYes = prevYes })
+	capture(t, modeJSON)
+
+	if _, err := removePlugin(proj, "../../outside"); err != nil {
+		t.Fatalf("removePlugin error: %v", err)
+	}
+	if !exists(filepath.Join(outside, "keep.txt")) {
+		t.Fatal("removePlugin borró una carpeta fuera del proyecto")
+	}
+}
