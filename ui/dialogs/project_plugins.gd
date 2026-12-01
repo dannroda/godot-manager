@@ -15,7 +15,10 @@ signal plugins_changed
 var project: ProjectEntry
 var plugins: Array[ProjectPlugin] = []
 ## Hay un comando del CLI en curso: los botones quedan apagados.
-var busy := false
+var _busy_count := 0
+var busy: bool:
+	get:
+		return _busy_count > 0
 ## Lo último de `plugins outdated`: nombre en plugins.lock → PluginUpdate.
 var updates := {}
 var presets: Array[PluginPreset] = []
@@ -62,7 +65,8 @@ func _ready() -> void:
 	_check.pressed.connect(func() -> void: check_updates())
 	_update_all.pressed.connect(func() -> void: update_plugins([]))
 	_install.pressed.connect(func() -> void:
-		_write(GmCommands.plugin_install(project.path), tr("Se instalaron los plugins de plugins.json.")))
+		if project != null and not busy:
+			_write(GmCommands.plugin_install(project.path), tr("Se instalaron los plugins de plugins.json.")))
 	_presets_menu.get_popup().id_pressed.connect(_on_preset_menu)
 	_save_dialog.confirmed.connect(func() -> void:
 		var name := _preset_name.text.strip_edges()
@@ -76,8 +80,10 @@ func _ready() -> void:
 ## Pasa a `p` (sin pedir los plugins).
 func fill(p: ProjectEntry) -> void:
 	project = p
+	_busy_count = 0
 	updates = {}
 	show_plugins([])
+	_apply_busy()
 	_set_status(tr("Leyendo plugins…"))
 
 
@@ -100,7 +106,7 @@ func load_plugins() -> void:
 	var job := GmCli.read_background(GmCommands.plugins(path))
 	await job.finished
 	# Se eligió otro proyecto mientras tanto: esta respuesta ya no va.
-	if project == null or project.path != path:
+	if not is_instance_valid(self) or project == null or project.path != path:
 		return
 	_set_busy(false)
 	var r := GmParse.parse_plugins(job.stdout) if job.start_error == null else null
@@ -119,6 +125,8 @@ func load_presets() -> void:
 		return
 	var job := GmCli.read_background(GmCommands.presets())
 	await job.finished
+	if not is_instance_valid(self):
+		return
 	var r := GmParse.parse_presets(job.stdout) if job.start_error == null else null
 	show_presets(r.value if r != null and r.ok else [])
 
@@ -206,9 +214,12 @@ func add_plugin(source: String, pin := false) -> CliJob:
 
 
 func update_plugins(names: PackedStringArray) -> CliJob:
-	var job := await _write(GmCommands.plugin_update(project.path, names),
+	if project == null or busy:
+		return null
+	var path := project.path
+	var job := await _write(GmCommands.plugin_update(path, names),
 		tr("Se actualizaron los plugins.") if names.is_empty() else tr("Se actualizó «%s».") % ", ".join(names))
-	if job.succeeded():
+	if job != null and job.succeeded() and is_instance_valid(self) and project != null and project.path == path:
 		for n in (names if not names.is_empty() else updatable()):
 			updates.erase(n)
 		show_plugins(plugins)
@@ -235,11 +246,14 @@ func save_preset(name: String, pin: bool) -> CliJob:
 func check_updates() -> void:
 	if project == null or busy:
 		return
+	var path := project.path
 	_set_busy(true)
 	_set_status(tr("Buscando versiones nuevas…"))
-	var job := GmCli.read(GmCommands.plugin_outdated(project.path))
+	var job := GmCli.read(GmCommands.plugin_outdated(path))
 	job.notify_on_error = false
 	await job.finished
+	if not is_instance_valid(self) or project == null or project.path != path:
+		return
 	_set_busy(false)
 	var r := GmParse.parse_plugin_outdated(job.stdout) if job.start_error == null else null
 	if r == null or not r.ok:
@@ -296,21 +310,31 @@ func _on_preset_menu(id: int) -> void:
 ## comandos de plugins que bajan cosas emiten eventos). `reload`: volver a leer
 ## la lista al terminar.
 func _write(args: PackedStringArray, done_text: String, reload := true) -> CliJob:
+	if project == null or busy:
+		return null
+	var path := project.path
 	_set_busy(true)
 	var job := GmCli.write(args)
 	job.notify_on_error = false
 	job.line_received.connect(func(stream: CliJob.Stream, line: String) -> void:
-		if stream != CliJob.Stream.STDOUT:
+		if stream != CliJob.Stream.STDOUT or not is_instance_valid(self) or project == null or project.path != path:
 			return
 		var ev := GmParse.parse_event(line)
 		if ev.ok and (ev.value as CliEvent).kind == CliEvent.Kind.STEP:
 			_set_status((ev.value as CliEvent).message))
 	await job.finished
-	_set_busy(false)
+	if not is_instance_valid(self):
+		return job
 	if job.succeeded():
 		plugins_changed.emit()
+	if project == null or project.path != path:
+		return job
+	_set_busy(false)
+	if job.succeeded():
 		if reload:
 			await load_plugins()
+			if not is_instance_valid(self) or project == null or project.path != path:
+				return job
 		_set_status(done_text)
 	else:
 		var err := GmParse.job_error(job)
@@ -319,6 +343,8 @@ func _write(args: PackedStringArray, done_text: String, reload := true) -> CliJo
 			err = r.error if r != null and not r.ok else null
 		if reload:
 			await load_plugins()
+			if not is_instance_valid(self) or project == null or project.path != path:
+				return job
 		_set_status(_error_text(err, job))
 	return job
 
@@ -444,7 +470,12 @@ static func folders_summary(folders: PackedStringArray, shown := 2) -> String:
 
 
 func _set_busy(value: bool) -> void:
-	busy = value
+	_busy_count = _busy_count + 1 if value else maxi(0, _busy_count - 1)
+	_apply_busy()
+
+
+func _apply_busy() -> void:
+	var value := busy
 	_reload.disabled = value
 	for b: BaseButton in [_add, _check, _update_all, _install, _presets_menu]:
 		b.disabled = value
