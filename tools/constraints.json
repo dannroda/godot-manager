@@ -1,19 +1,27 @@
 {
   "max": {
+    "gd_hardcoded_colors": 12,
+    "gd_max_file_lines": 637,
     "gd_old_cli_compat_markers": 23,
+    "gd_screen_bool_flags": 2,
     "gd_versions_changed_emits": 1,
     "go_cmd_name_comparisons": 21,
     "go_handrolled_flag_loops": 11,
+    "go_max_file_lines": 979,
+    "go_pkg_mutable_vars": 18,
     "go_walkup_loops": 3,
+    "hot_regex_compiles": 3,
     "skipped_tests": 20
   },
   "min": {
     "go_coverage_percent": 41.7,
     "go_tests": 40,
     "gui_tests": 230,
-    "pluginkit_checks_calls": 84
+    "pluginkit_checks_calls": 108
   },
   "allow_unused_gd": [
+    "pluginkit/lockfile.gd:owner_of_folder",
+    "pluginkit/sources.gd:details_url",
     "ui/app/app_settings.gd:duplicate_settings",
     "ui/cli/cli_event.gd:is_final",
     "ui/cli/gm_cli.gd:is_busy",
