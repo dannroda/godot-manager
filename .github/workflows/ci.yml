@@ -36,7 +36,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          # staticcheck@v0.8.2 y deadcode@v0.53.0 piden Go >= 1.26 (el job cli sigue testeando contra go.mod).
+          go-version: '1.26'
           cache: false
       - run: make check-fast
       - run: go run tools/constraints.go

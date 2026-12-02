@@ -1,7 +1,7 @@
 extends SceneTree
 ## Entrada para correr la librería sin editor:
 ##   godot --headless --path <carpeta de pluginkit> --script res://cli.gd -- <operación> \
-##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--parent-pid <pid>] [--force] [args...]
+##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--force] [args...]
 ## Operaciones: search [texto] [página], add <fuente[@versión]> [--name n] [--pin] [--prerelease],
 ## install, outdated, update [nombres...], pin <nombre> [versión], unpin <nombre>,
 ## remove <nombre>, status, apply <preset.json>, preset-add <preset.json> <fuente[@versión]>..., version
@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := Array(OS.get_cmdline_user_args())
-	var options := {"project": "", "out": "", "godot": "", "temp": "", "name": "", "parent-pid": ""}
+	var options := {"project": "", "out": "", "godot": "", "temp": "", "name": ""}
 	var flags := {"force": false, "pin": false, "prerelease": false}
 	var rest := []
 	var bad_args := false
@@ -38,7 +38,6 @@ func _run() -> void:
 				break
 		else:
 			rest.append(arg)
-	var parent_pid := int(options["parent-pid"]) if options["parent-pid"].is_valid_int() else 0
 	var result := {}
 	if bad_args or rest.is_empty():
 		result = _usage()
@@ -54,15 +53,9 @@ func _run() -> void:
 		kit.godot = options.godot
 		kit.force = flags.force
 		kit.progress.connect(func(what: String, data: Dictionary) -> void:
-			if parent_pid > 0 and not OS.is_process_running(parent_pid):
-				quit(1)
-				return
 			data["progress"] = what
 			print("@pk ", JSON.stringify(data)))
 		result = await _call(kit, rest, options, flags)
-	if parent_pid > 0 and not OS.is_process_running(parent_pid):
-		quit(1)
-		return
 	var text := JSON.stringify(result)
 	if options.out.is_empty():
 		print(text)

@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
-	"strconv"
 	"strings"
 
 	"godot-manager/pluginkit"
@@ -161,7 +160,7 @@ func (k kitRun) call(args ...string) (map[string]any, error) {
 	if k.proj != "" {
 		full = append(full, "--project", k.proj)
 	}
-	full = append(full, "--out", outFile, "--temp", filepath.Join(tmp, "dl"), "--godot", k.godot, "--parent-pid", strconv.Itoa(os.Getpid()))
+	full = append(full, "--out", outFile, "--temp", filepath.Join(tmp, "dl"), "--godot", k.godot)
 	if k.force {
 		full = append(full, "--force")
 	}
