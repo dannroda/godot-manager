@@ -75,10 +75,12 @@ func _ready() -> void:
 			_error_dialog.hide()
 			_output_panel.expand())
 
+	_connect_splits()
 	if not check_cli_on_ready:
 		settings = AppSettings.new()
 		return
 	settings = AppSettings.load_from()
+	_apply_split_offsets()
 	settings.apply_to(GmCli)
 	%ProjectsScreen.set_projects_dir(settings.projects_dir)
 	_check_cli()
@@ -143,6 +145,39 @@ func _show_screen(index: int) -> void:
 
 func _open_settings() -> void:
 	_show_screen(_screens.find(_settings_screen))
+
+
+func _managed_splits() -> Dictionary:
+	return {
+		"sidebar": %Layout,
+		"projects": %ProjectsScreen.get_node("%Body"),
+		"installed": %InstalledScreen.get_node("%Body"),
+		"remote": %RemoteScreen.get_node("%Body"),
+	}
+
+
+func _connect_splits() -> void:
+	var splits := _managed_splits()
+	for key: String in splits:
+		var split: HSplitContainer = splits[key]
+		split.drag_ended.connect(_on_split_drag_ended.bind(key, split))
+
+
+func _apply_split_offsets() -> void:
+	if settings == null:
+		return
+	var splits := _managed_splits()
+	for key: String in splits:
+		if settings.split_offsets.has(key):
+			(splits[key] as HSplitContainer).split_offset = int(settings.split_offsets[key])
+
+
+func _on_split_drag_ended(key: String, split: HSplitContainer) -> void:
+	if settings == null:
+		return
+	settings.split_offsets[key] = split.split_offset
+	if check_cli_on_ready:
+		settings.save()
 
 
 func _check_cli() -> void:

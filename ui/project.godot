@@ -31,6 +31,10 @@ window/subwindows/embed_subwindows=false
 
 enabled=PackedStringArray("res://addons/godot_agent/plugin.cfg", "res://addons/scope_compass/plugin.cfg")
 
+[gui]
+
+theme/custom="res://theme/app_theme.tres"
+
 [input]
 
 gm_search={

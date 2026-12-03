@@ -40,3 +40,30 @@ func test_show_screen_marks_only_that_section() -> void:
 		assert_eq(pressed, expected, "sección %d" % index)
 		assert_eq(main.current_screen(), index)
 		assert_true(main._screens[index].visible)
+
+
+func test_sidebars_are_resizable_and_persist_offsets() -> void:
+	var splits: Dictionary = main._managed_splits()
+	for key: String in ["sidebar", "projects", "installed", "remote"]:
+		assert_true(splits.has(key), "falta split %s" % key)
+		assert_true(splits[key] is HSplitContainer, "%s tiene que ser HSplitContainer" % key)
+	main.settings.split_offsets = {"sidebar": 90, "projects": -150, "installed": -80, "remote": -70}
+	main._apply_split_offsets()
+	assert_eq((splits["sidebar"] as HSplitContainer).split_offset, 90)
+	assert_eq((splits["projects"] as HSplitContainer).split_offset, -150)
+	assert_eq((splits["installed"] as HSplitContainer).split_offset, -80)
+	assert_eq((splits["remote"] as HSplitContainer).split_offset, -70)
+	(splits["sidebar"] as HSplitContainer).split_offset = 110
+	(splits["sidebar"] as HSplitContainer).drag_ended.emit()
+	assert_eq(main.settings.split_offsets["sidebar"], 110)
+
+
+func test_theme_applies_project_wide_and_styles_base_controls() -> void:
+	assert_eq(ProjectSettings.get_setting("gui/theme/custom"), "res://theme/app_theme.tres")
+	var theme: Theme = load("res://theme/app_theme.tres")
+	assert_true(theme != null)
+	for type_name: StringName in [&"Button", &"LineEdit", &"CheckBox", &"PopupMenu",
+			&"ItemList", &"RichTextLabel", &"AcceptDialog", &"TooltipPanel", &"HSplitContainer"]:
+		assert_true(theme.has_stylebox(&"panel", type_name) or theme.has_stylebox(&"normal", type_name)
+				or theme.has_stylebox(&"split_bar_background", type_name),
+			"el tema tiene que estilizar %s" % type_name)

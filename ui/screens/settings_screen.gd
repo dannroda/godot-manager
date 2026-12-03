@@ -125,6 +125,7 @@ func current_settings() -> AppSettings:
 	s.check_updates = _check_updates.button_pressed
 	if _opened_with != null:
 		s.last_update_check = _opened_with.last_update_check
+		s.split_offsets = _opened_with.split_offsets.duplicate()
 	return s
 
 

@@ -4,6 +4,14 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **Resizable sidebars:** the navigation sidebar and the right-hand inspector panels in Projects, Versions, and Download can now be resized by dragging their dividers, and their widths are remembered across sessions.
+
+### Fixed
+
+- **Consistent UI theming:** set `app_theme.tres` as the project-wide custom theme (`gui/theme/custom`) and styled base Godot controls (`Button`, `LineEdit`, `CheckBox`, `PopupMenu`, `ItemList`, `RichTextLabel`, `AcceptDialog`/`ConfirmationDialog`, `TooltipPanel`, scrollbars, and splitters) so dialogs, dropdowns, context menus, and tooltips all match the dark palette.
+
 ## [2.6.0] - 2026-12-02
 
 ### Added

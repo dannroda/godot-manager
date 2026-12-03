@@ -1,20 +1,24 @@
 extends SceneTree
-## Genera res://theme/app_theme.tres: el tema por defecto de Godot 4.8 más las
-## variaciones propias de la app (filas, títulos, el botón de acento...).
+## Genera res://theme/app_theme.tres: paleta oscura para toda la app (tipos
+## base de Godot y variaciones propias). Se aplica a todo el proyecto mediante
+## gui/theme/custom en project.godot (ventanas, diálogos, popups y tooltips).
 ## Uso: godot --headless --path . --script res://theme/build_theme.gd
-## Los tipos base (Button, LineEdit, TabBar...) no se tocan: quedan como los
-## trae el motor. Las variaciones propias usan la paleta de abajo; el acento es
-## el azul del logo (icon.svg).
 
 const OUT := "res://theme/app_theme.tres"
 
 const RADIUS := 3
 const BG := Color("#15171b")
 const SIDEBAR := Color("#1b1e23")
+const SURFACE := Color("#21252c")
+const SURFACE_HOVER := Color("#2a3039")
+const SURFACE_PRESSED := Color("#1a1e24")
+const INPUT_BG := Color("#121418")
 const LINE := Color("#272b31")
+const LINE_STRONG := Color("#363c46")
 const NAV_ACTIVE := Color("#262b33")
 const TEXT := Color("#e8eaed")
 const TEXT_DIM := Color("#b8bec7")
+const TEXT_MUTED := Color("#767d87")
 const ACCENT := Color("#70bafa")
 const ON_ACCENT := Color("#0f1a24")
 
@@ -30,6 +34,8 @@ func _init() -> void:
 	strong.base_font = inter
 	strong.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
 	var mono: FontFile = load("res://theme/fonts/JetBrainsMono-Regular.ttf")
+
+	_style_base_controls(t)
 
 	_variant(t, "DimLabel", "Label")
 	t.set_color("font_color", "DimLabel", Color(1, 1, 1, 0.6))
@@ -52,9 +58,13 @@ func _init() -> void:
 	t.set_stylebox("normal", "AccentButton", _box(ACCENT, RADIUS + 3, 12, 6))
 	t.set_stylebox("hover", "AccentButton", _box(ACCENT.lightened(0.15), RADIUS + 3, 12, 6))
 	t.set_stylebox("pressed", "AccentButton", _box(ACCENT.darkened(0.15), RADIUS + 3, 12, 6))
+	t.set_stylebox("disabled", "AccentButton", _box(Color("#2a3a4a"), RADIUS + 3, 12, 6))
+	t.set_stylebox("focus", "AccentButton", _focus_ring(RADIUS + 3, ACCENT.lightened(0.35)))
 	for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color",
 			"font_hover_pressed_color", "icon_normal_color", "icon_hover_color", "icon_pressed_color"]:
 		t.set_color(c, "AccentButton", ON_ACCENT)
+	t.set_color("font_disabled_color", "AccentButton", Color("#7c91a6"))
+	t.set_color("icon_disabled_color", "AccentButton", Color("#7c91a6"))
 
 	_variant(t, "AppBackground", "Panel")
 	t.set_stylebox("panel", "AppBackground", _box(BG, 0))
@@ -168,8 +178,130 @@ func _init() -> void:
 	quit(0)
 
 
+func _style_base_controls(t: Theme) -> void:
+	t.set_color("font_color", "Label", TEXT)
+
+	# Botones (OptionButton y MenuButton heredan de Button).
+	t.set_stylebox("normal", "Button", _bordered(SURFACE, LINE_STRONG, RADIUS + 2, 10, 6))
+	t.set_stylebox("hover", "Button", _bordered(SURFACE_HOVER, LINE_STRONG.lightened(0.12), RADIUS + 2, 10, 6))
+	t.set_stylebox("pressed", "Button", _bordered(SURFACE_PRESSED, ACCENT, RADIUS + 2, 10, 6))
+	t.set_stylebox("hover_pressed", "Button", _bordered(SURFACE_PRESSED, ACCENT, RADIUS + 2, 10, 6))
+	t.set_stylebox("disabled", "Button", _bordered(Color("#191c21"), LINE, RADIUS + 2, 10, 6))
+	t.set_stylebox("focus", "Button", _focus_ring(RADIUS + 2, ACCENT))
+	for c: String in ["font_color", "icon_normal_color"]:
+		t.set_color(c, "Button", TEXT)
+	for c: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+			"font_focus_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color",
+			"icon_focus_color"]:
+		t.set_color(c, "Button", Color.WHITE)
+	t.set_color("font_disabled_color", "Button", TEXT_MUTED)
+	t.set_color("icon_disabled_color", "Button", TEXT_MUTED)
+
+	# CheckBox sin caja de botón de fondo.
+	var cb_empty := _empty(4, 4)
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		t.set_stylebox(st, "CheckBox", cb_empty)
+	t.set_stylebox("focus", "CheckBox", _focus_ring(RADIUS + 1, ACCENT))
+	t.set_color("font_color", "CheckBox", TEXT)
+	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
+	t.set_color("font_pressed_color", "CheckBox", TEXT)
+	t.set_color("font_hover_pressed_color", "CheckBox", Color.WHITE)
+	t.set_color("font_focus_color", "CheckBox", Color.WHITE)
+	t.set_color("font_disabled_color", "CheckBox", TEXT_MUTED)
+
+	# Campos de texto.
+	t.set_stylebox("normal", "LineEdit", _bordered(INPUT_BG, LINE_STRONG, RADIUS + 2, 8, 5))
+	t.set_stylebox("focus", "LineEdit", _bordered(INPUT_BG, ACCENT, RADIUS + 2, 8, 5))
+	t.set_stylebox("read_only", "LineEdit", _bordered(Color("#17191e"), LINE, RADIUS + 2, 8, 5))
+	t.set_color("font_color", "LineEdit", TEXT)
+	t.set_color("font_uneditable_color", "LineEdit", TEXT_MUTED)
+	t.set_color("font_placeholder_color", "LineEdit", TEXT_MUTED)
+	t.set_color("caret_color", "LineEdit", ACCENT)
+	t.set_color("selection_color", "LineEdit", Color(ACCENT, 0.3))
+
+	# Menús desplegables y contextuales (OptionButton, MenuButton, RowMenu).
+	t.set_stylebox("panel", "PopupMenu", _bordered(SIDEBAR, LINE_STRONG, RADIUS + 3, 4, 4))
+	t.set_stylebox("hover", "PopupMenu", _box(NAV_ACTIVE, RADIUS + 1, 8, 5))
+	t.set_stylebox("separator", "PopupMenu", _line(LINE))
+	t.set_color("font_color", "PopupMenu", TEXT)
+	t.set_color("font_hover_color", "PopupMenu", Color.WHITE)
+	t.set_color("font_disabled_color", "PopupMenu", TEXT_MUTED)
+	t.set_color("font_separator_color", "PopupMenu", TEXT_MUTED)
+
+	# Listas (diálogos de cambiar versión y liberar espacio).
+	t.set_stylebox("panel", "ItemList", _bordered(INPUT_BG, LINE, RADIUS + 2, 4, 4))
+	t.set_stylebox("selected", "ItemList", _bordered(Color("#222833"), Color("#3b5674"), RADIUS + 1, 8, 5))
+	t.set_stylebox("selected_focus", "ItemList", _bordered(Color("#222833"), ACCENT, RADIUS + 1, 8, 5))
+	t.set_stylebox("hovered", "ItemList", _box(Color(1, 1, 1, 0.05), RADIUS + 1, 8, 5))
+	t.set_stylebox("focus", "ItemList", _focus_ring(RADIUS + 2, ACCENT))
+	t.set_color("font_color", "ItemList", TEXT)
+	t.set_color("font_selected_color", "ItemList", Color.WHITE)
+	t.set_color("font_hovered_color", "ItemList", Color.WHITE)
+
+	# Salida del CLI (OutputPanel).
+	t.set_stylebox("normal", "RichTextLabel", _bordered(INPUT_BG, LINE, RADIUS + 2, 8, 6))
+	t.set_stylebox("focus", "RichTextLabel", _bordered(INPUT_BG, ACCENT, RADIUS + 2, 8, 6))
+	t.set_color("default_color", "RichTextLabel", TEXT)
+	t.set_color("selection_color", "RichTextLabel", Color(ACCENT, 0.3))
+
+	# Diálogos (AcceptDialog, ConfirmationDialog) y ventanas.
+	t.set_stylebox("panel", "AcceptDialog", _box(BG, 0, 14, 14))
+	t.set_color("title_color", "Window", TEXT)
+
+	# Tooltips (viven en el Window raíz).
+	t.set_stylebox("panel", "TooltipPanel", _bordered(SIDEBAR, LINE_STRONG, RADIUS + 2, 8, 5))
+	t.set_color("font_color", "TooltipLabel", TEXT)
+	t.set_font_size("font_size", "TooltipLabel", 13)
+
+	# Separadores, barras de progreso, scrollbars y divisores.
+	t.set_stylebox("separator", "HSeparator", _line(LINE))
+	t.set_stylebox("separator", "VSeparator", _line(LINE, true))
+	t.set_stylebox("background", "ProgressBar", _box(Color("#2c3139"), RADIUS, 0, 0))
+	t.set_stylebox("fill", "ProgressBar", _box(ACCENT, RADIUS, 0, 0))
+	for bar: String in ["VScrollBar", "HScrollBar"]:
+		t.set_stylebox("scroll", bar, _empty(3, 3))
+		t.set_stylebox("grabber", bar, _box(Color("#3a414c"), 4, 0, 0))
+		t.set_stylebox("grabber_highlight", bar, _box(Color("#525c6b"), 4, 0, 0))
+		t.set_stylebox("grabber_pressed", bar, _box(ACCENT, 4, 0, 0))
+	t.set_constant("autohide", "HSplitContainer", 1)
+	t.set_constant("minimum_grab_thickness", "HSplitContainer", 6)
+	t.set_stylebox("split_bar_background", "HSplitContainer", StyleBoxEmpty.new())
+	t.set_stylebox("panel", "Panel", _box(BG, 0))
+	t.set_stylebox("panel", "PanelContainer", _bordered(SIDEBAR, LINE, RADIUS + 2, 10, 10))
+
+
 func _variant(t: Theme, name: StringName, base: StringName) -> void:
 	t.set_type_variation(name, base)
+
+
+func _bordered(color: Color, border: Color, radius: int = RADIUS, margin_h: int = -1, margin_v: int = -1) -> StyleBoxFlat:
+	var b := _box(color, radius, margin_h, margin_v)
+	b.set_border_width_all(1)
+	b.border_color = border
+	return b
+
+
+func _focus_ring(radius: int, color: Color) -> StyleBoxFlat:
+	var b := _bordered(Color.TRANSPARENT, color, radius)
+	b.draw_center = false
+	return b
+
+
+func _empty(margin_h: int, margin_v: int) -> StyleBoxEmpty:
+	var e := StyleBoxEmpty.new()
+	e.content_margin_left = margin_h
+	e.content_margin_right = margin_h
+	e.content_margin_top = margin_v
+	e.content_margin_bottom = margin_v
+	return e
+
+
+func _line(color: Color, vertical := false) -> StyleBoxLine:
+	var l := StyleBoxLine.new()
+	l.color = color
+	l.thickness = 1
+	l.vertical = vertical
+	return l
 
 
 func _box(color: Color, radius: int = RADIUS, margin_h: int = -1, margin_v: int = -1) -> StyleBoxFlat:

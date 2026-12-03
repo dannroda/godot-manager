@@ -33,14 +33,16 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 theme_type_variation = &"AppBackground"
 
-[node name="Layout" type="HBoxContainer" parent="." unique_id=270680965]
+[node name="Layout" type="HSplitContainer" parent="." unique_id=270680965]
+unique_name_in_owner = true
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-theme_override_constants/separation = 0
+split_offset = 52
+theme_override_constants/separation = 4
 
 [node name="Sidebar" type="PanelContainer" parent="Layout" unique_id=1553521715]
-custom_minimum_size = Vector2(212, 0)
+custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
 theme_type_variation = &"Sidebar"
 
@@ -63,8 +65,10 @@ stretch_mode = 5
 
 [node name="Title" type="Label" parent="Layout/Sidebar/Nav/Brand" unique_id=911855234]
 layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"BrandLabel"
 text = "Godot Manager"
+text_overrun_behavior = 3
 
 [node name="AppVersion" type="Label" parent="Layout/Sidebar/Nav/Brand"]
 unique_name_in_owner = true
@@ -82,6 +86,7 @@ button_group = SubResource("ButtonGroup_nav")
 text = "Proyectos"
 icon = ExtResource("11_proj")
 alignment = 0
+clip_text = true
 
 [node name="ProjectsCount" type="Label" parent="Layout/Sidebar/Nav/NavProjects" unique_id=1071522651]
 unique_name_in_owner = true
@@ -108,6 +113,7 @@ button_group = SubResource("ButtonGroup_nav")
 text = "Versiones"
 icon = ExtResource("12_vers")
 alignment = 0
+clip_text = true
 
 [node name="UpdatesBadge" type="Label" parent="Layout/Sidebar/Nav/NavInstalled" unique_id=1071522652]
 unique_name_in_owner = true
@@ -138,6 +144,7 @@ button_group = SubResource("ButtonGroup_nav")
 text = "Descargar"
 icon = ExtResource("13_down")
 alignment = 0
+clip_text = true
 
 [node name="Spacer" type="Control" parent="Layout/Sidebar/Nav" unique_id=1071522650]
 layout_mode = 2
@@ -164,8 +171,10 @@ button_group = SubResource("ButtonGroup_nav")
 text = "Ajustes"
 icon = ExtResource("14_sett")
 alignment = 0
+clip_text = true
 
 [node name="Content" type="VBoxContainer" parent="Layout" unique_id=270680966]
+custom_minimum_size = Vector2(400, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 0

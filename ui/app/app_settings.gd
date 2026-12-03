@@ -24,6 +24,8 @@ var language := ""
 var check_updates := true
 ## Cuándo se buscó por última vez (Unix); 0 = nunca.
 var last_update_check := 0
+## Desplazamientos de las barras laterales redimensionables (clave -> split_offset).
+var split_offsets: Dictionary = {}
 
 
 ## Lo que GmCli tiene que ejecutar: el nombre (se busca en PATH) o la ruta.
@@ -52,6 +54,8 @@ func save(path := PATH) -> Error:
 	cfg.set_value("cli", "godot_dir", godot_dir)
 	cfg.set_value("projects", "dir", projects_dir)
 	cfg.set_value("ui", "language", language)
+	for key: String in split_offsets:
+		cfg.set_value("ui", "split_" + key, int(split_offsets[key]))
 	cfg.set_value("updates", "check", check_updates)
 	cfg.set_value("updates", "last_check", last_update_check)
 	return cfg.save(path)
@@ -69,6 +73,10 @@ static func load_from(path := PATH) -> AppSettings:
 	s.godot_dir = str(cfg.get_value("cli", "godot_dir", ""))
 	s.projects_dir = str(cfg.get_value("projects", "dir", ""))
 	s.language = str(cfg.get_value("ui", "language", ""))
+	if cfg.has_section("ui"):
+		for key: String in cfg.get_section_keys("ui"):
+			if key.begins_with("split_"):
+				s.split_offsets[key.trim_prefix("split_")] = int(cfg.get_value("ui", key, 0))
 	s.check_updates = bool(cfg.get_value("updates", "check", true))
 	s.last_update_check = int(cfg.get_value("updates", "last_check", 0))
 	return s

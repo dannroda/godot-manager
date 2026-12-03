@@ -83,12 +83,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 0)
 layout_mode = 2
 
-[node name="Body" type="HBoxContainer" parent="Layout" unique_id=1003785802]
+[node name="Body" type="HSplitContainer" parent="Layout" unique_id=1003785802]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+split_offset = -120
+theme_override_constants/separation = 12
 
 [node name="Main" type="VBoxContainer" parent="Layout/Body" unique_id=1003785803]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
@@ -120,7 +123,7 @@ theme_type_variation = &"DimLabel"
 text_overrun_behavior = 3
 
 [node name="Inspector" type="PanelContainer" parent="Layout/Body" unique_id=2010798052]
-custom_minimum_size = Vector2(340, 0)
+custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_type_variation = &"Inspector"
 

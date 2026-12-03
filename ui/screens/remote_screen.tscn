@@ -49,12 +49,15 @@ custom_minimum_size = Vector2(150, 0)
 layout_mode = 2
 tooltip_text = "Stable: versiones estables. Dev: betas, release candidates y dev snapshots."
 
-[node name="Body" type="HBoxContainer" parent="Layout" unique_id=1704454933]
+[node name="Body" type="HSplitContainer" parent="Layout" unique_id=1704454933]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 14
+split_offset = -60
+theme_override_constants/separation = 12
 
 [node name="ListPanel" type="PanelContainer" parent="Layout/Body" unique_id=177566164]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"ListPanel"
@@ -75,7 +78,7 @@ visible = false
 layout_mode = 2
 
 [node name="Inspector" type="PanelContainer" parent="Layout/Body" unique_id=1834590973]
-custom_minimum_size = Vector2(260, 0)
+custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_type_variation = &"Inspector"
 
