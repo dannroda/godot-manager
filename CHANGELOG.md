@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-12-03
+
 ### Added
 
 - **Resizable sidebars:** the navigation sidebar and the right-hand inspector panels in Projects, Versions, and Download can now be resized by dragging their dividers, and their widths are remembered across sessions.
