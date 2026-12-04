@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-04
+
 ### Added
 
 - **No update checks for package-manager installs:** `self-update --check` no longer queries GitHub when godot-manager was installed by a package manager (`/usr/bin`, Homebrew, Scoop, Nix); the GUI says why instead of showing a banner.
