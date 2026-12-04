@@ -5,8 +5,11 @@ extends RefCounted
 ## espacios o comillas llegan tal cual. Todos empiezan con `--json`; `--dir`
 ## va siempre antes del comando (es global en el CLI).
 
-## Plataformas que acepta --platforms.
-const PLATFORMS: PackedStringArray = ["android", "ios", "linux", "macos", "visionos", "web", "windows"]
+## Tipos de export template que se ofrecen para --platforms: plataformas
+## enteras o, donde hay varias, cada variante (arquitectura o build web).
+const PLATFORMS: PackedStringArray = ["android", "ios", "linux.x86_64", "linux.x86_32", "linux.arm64",
+	"linux.arm32", "macos", "visionos", "web.threads", "web.nothreads", "web.dlink",
+	"web.dlink_nothreads", "windows.x86_64", "windows.x86_32", "windows.arm64"]
 
 
 static func list() -> PackedStringArray:

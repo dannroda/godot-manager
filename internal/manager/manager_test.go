@@ -331,3 +331,20 @@ func TestCleanStaleTempsKeepsOwnProcess(t *testing.T) {
 		t.Fatalf("no se creó el segundo temporal %s", d2)
 	}
 }
+
+func TestTemplateKinds(t *testing.T) {
+	dest := t.TempDir()
+	for _, f := range []string{"linux_debug.x86_64", "linux_release.x86_64", "windows_debug_arm64_console.exe", "web_dlink_nothreads_debug.zip", "linux_debug.arm64.debugsymbols"} {
+		os.WriteFile(filepath.Join(dest, f), nil, 0o644)
+	}
+	got := installedTemplateKinds(dest)
+	if strings.Join(got, ",") != "linux,linux.x86_64,web,web.dlink_nothreads,windows,windows.arm64" {
+		t.Errorf("tipos instalados: %v", got)
+	}
+	if kindMatches("web_dlink_debug.zip", []string{"web.threads"}) || !kindMatches("web_debug.zip", []string{"web.threads"}) {
+		t.Error("web.threads no debe tomar las variantes dlink")
+	}
+	if ps, err := parsePlatforms("android,linux.arm32"); err != nil || len(ps) != 2 {
+		t.Errorf("parsePlatforms: %v %v", ps, err)
+	}
+}

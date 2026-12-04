@@ -13,3 +13,5 @@ var custom := false
 ## Carpeta de export templates, vacía si no tiene.
 var templates_dir := ""
 var template_platforms: PackedStringArray = []
+## Plataformas y variantes instaladas (`linux`, `linux.x86_64`…).
+var template_kinds: PackedStringArray = []

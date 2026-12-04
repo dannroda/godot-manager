@@ -16,6 +16,7 @@ func test_parse_list_real_output() -> void:
 	var v: InstalledVersion = def[0]
 	assert_eq(v.name, "4.7.2-stable")
 	assert_eq(v.template_platforms, PackedStringArray(["linux", "windows"]))
+	assert_eq(v.template_kinds, PackedStringArray(["linux", "linux.x86_64", "windows", "windows.x86_64"]))
 	assert_false(v.templates_dir.is_empty())
 	var mono: InstalledVersion = versions[2]
 	assert_true(mono.mono)
@@ -31,6 +32,7 @@ func test_parse_list_old_cli_missing_fields() -> void:
 	assert_true(b.is_default, "default sale de la raíz si falta en la versión")
 	assert_eq(b.tag, "")
 	assert_eq(b.template_platforms, PackedStringArray())
+	assert_eq(b.template_kinds, PackedStringArray())
 
 
 func test_parse_list_empty() -> void:

@@ -230,6 +230,7 @@ type installedVersion struct {
 	Custom            bool     `json:"custom"`
 	TemplatesDir      string   `json:"templates_dir"`
 	TemplatePlatforms []string `json:"template_platforms"`
+	TemplateKinds     []string `json:"template_kinds"`
 }
 
 func cmdList() error {
@@ -244,9 +245,9 @@ func cmdList() error {
 		syms, _ := filepath.Glob(filepath.Join(dir, "*.debugsymbols"))
 		dsyms, _ := filepath.Glob(filepath.Join(dir, "*.dSYM"))
 		tdir := officialTemplatesDir(name)
-		platforms := []string{}
+		platforms, kinds := []string{}, []string{}
 		if tdir != "" {
-			platforms = installedPlatforms(tdir)
+			platforms, kinds = installedPlatforms(tdir), installedTemplateKinds(tdir)
 		}
 		tag := versionTag(name)
 		list = append(list, installedVersion{
@@ -259,6 +260,7 @@ func cmdList() error {
 			Custom:            tag == "",
 			TemplatesDir:      tdir,
 			TemplatePlatforms: platforms,
+			TemplateKinds:     kinds,
 		})
 	}
 	if out.isJSON() {
@@ -520,6 +522,9 @@ Comandos:
                                     Instala los export templates oficiales de una version y,
                                     opcionalmente, sus simbolos de debug (>= 4.8-beta1).
                                     --platforms: %s
+                                      o una variante: linux.x86_64|x86_32|arm64|arm32,
+                                      windows.x86_64|x86_32|arm64, web.threads|nothreads|
+                                      dlink|dlink_nothreads
                                       (default: todas; baja solo los archivos de las elegidas)
                                     --debugsymbols sin lista: los de --platforms, o
                                       %s
@@ -626,5 +631,5 @@ Salida con --json:
 Variables:
   GODOT_DIR                         Raiz de las versiones (ahora: %s)
   GITHUB_TOKEN                      Token opcional para la API de GitHub (sube el limite de pedidos)
-`, strings.Join(templatePlatforms, " "), strings.Join(defaultTemplateSymbols(), ","), godotDir)
+`, strings.Join(templatePlatforms(), " "), strings.Join(defaultTemplateSymbols(), ","), godotDir)
 }

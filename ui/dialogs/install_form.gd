@@ -88,7 +88,7 @@ func fill_templates(v: InstalledVersion) -> void:
 	_templates.set_pressed_no_signal(true)
 	for p: String in _platform_boxes:
 		(_platform_boxes[p] as CheckBox).set_pressed_no_signal(p in options.platforms)
-	_label_platforms(v.template_platforms)
+	_label_platforms(v.template_kinds)
 	_read_ui()
 
 

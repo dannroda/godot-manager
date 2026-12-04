@@ -39,6 +39,7 @@ static func parse_list(text: String) -> GmResult:
 		v.custom = _bool(item, "custom", problems, false)
 		v.templates_dir = _str(item, "templates_dir", problems, "")
 		v.template_platforms = _str_list(item, "template_platforms", problems)
+		v.template_kinds = _str_list(item, "template_kinds", problems)
 		out.append(v)
 	if not problems.is_empty():
 		return _bad("; ".join(problems), text)

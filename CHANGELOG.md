@@ -8,6 +8,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Added
 
+- **Export template variants:** `templates`/`install --platforms` now also take a single variant, like the editor's template manager: `linux.x86_64|x86_32|arm64|arm32`, `windows.x86_64|x86_32|arm64`, `web.threads|nothreads|dlink|dlink_nothreads` (plain platform names still install the whole platform). `list --json` adds `template_kinds`, and the GUI offers each variant as its own checkbox.
 - **Resizable sidebars:** the navigation sidebar and the right-hand inspector panels in Projects, Versions, and Download can now be resized by dragging their dividers, and their widths are remembered across sessions.
 
 ### Fixed

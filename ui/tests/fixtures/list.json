@@ -24,6 +24,12 @@
       "template_platforms": [
         "linux",
         "windows"
+      ],
+      "template_kinds": [
+        "linux",
+        "linux.x86_64",
+        "windows",
+        "windows.x86_64"
       ]
     },
     {

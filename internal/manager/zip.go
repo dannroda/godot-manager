@@ -157,11 +157,10 @@ func (h *httpReaderAt) ReadAt(p []byte, off int64) (int, error) {
 	return n, nil
 }
 
-// Extrae de un zip remoto solo las entradas que empiezan con alguno de los
-// prefijos, sin bajarlo entero (como el Export Template Manager del editor):
+// Extrae de un zip remoto solo las entradas que keep acepta, sin bajarlo entero (como el Export Template Manager del editor):
 // lee el indice (central directory) del final del archivo y despues pide con
 // HTTP Range el tramo de cada entrada. Cada archivo se verifica con su CRC32.
-func remoteUnzip(url, dest string, prefixes []string) error {
+func remoteUnzip(url, dest string, keep func(name string) bool) error {
 	req, err := newRequest("HEAD", url)
 	if err != nil {
 		return err
@@ -194,7 +193,7 @@ func remoteUnzip(url, dest string, prefixes []string) error {
 	var entries []*zip.File
 	var total int64
 	for _, f := range zr.File {
-		if strings.HasSuffix(f.Name, "/") || !hasAnyPrefix(f.Name, prefixes) {
+		if strings.HasSuffix(f.Name, "/") || !keep(f.Name) {
 			continue
 		}
 		if f.Flags&1 != 0 || (f.Method != zip.Store && f.Method != zip.Deflate) {
@@ -220,15 +219,6 @@ func remoteUnzip(url, dest string, prefixes []string) error {
 		p.finish()
 	}
 	return nil
-}
-
-func hasAnyPrefix(s string, prefixes []string) bool {
-	for _, p := range prefixes {
-		if strings.HasPrefix(s, p) {
-			return true
-		}
-	}
-	return false
 }
 
 func remoteEntry(ra *httpReaderAt, f *zip.File, dest string, p *progress) error {

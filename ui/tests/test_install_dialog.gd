@@ -50,11 +50,11 @@ func test_task_example_preview() -> void:
 	assert_eq(_preview(), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --templates",
 		"al activar templates arrancan todas")
 	for p in GmCommands.PLATFORMS:
-		if p != "linux" and p != "windows":
+		if p != "linux.x86_64" and p != "web.dlink":
 			_platform(p).button_pressed = false
-	assert_eq(_preview(), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --platforms=linux,windows")
+	assert_eq(_preview(), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --platforms=linux.x86_64,web.dlink")
 	assert_eq(dialog.options.command(), PackedStringArray(["--json", "install", "4.8-beta3", "--mono",
-		"--debugsymbols", "--platforms=linux,windows"]), "lo que se corre es lo que se ve")
+		"--debugsymbols", "--platforms=linux.x86_64,web.dlink"]), "lo que se corre es lo que se ve")
 
 
 func test_no_platform_disables_ok() -> void:
@@ -64,7 +64,7 @@ func test_no_platform_disables_ok() -> void:
 		_platform(p).button_pressed = false
 	assert_true(dialog.get_ok_button().disabled)
 	assert_true((dialog.form.get_node("%Hint") as Label).visible)
-	_platform("web").button_pressed = true
+	_platform("web.threads").button_pressed = true
 	assert_false(dialog.get_ok_button().disabled)
 
 
@@ -111,23 +111,25 @@ func test_templates_mode() -> void:
 	v.tag = "4.7.2-stable"
 	v.mono = true
 	v.template_platforms = PackedStringArray(["linux"])
+	v.template_kinds = PackedStringArray(["linux", "linux.x86_64"])
 	var got: Array = []
 	dialog.install_requested.connect(func(args: PackedStringArray, t: String) -> void: got.append([args, t]))
 	dialog.fill_templates(v)
 	assert_false((dialog.form.get_node("%EditionRow") as Control).visible, "la edición sale de la versión")
 	assert_false(_box("Templates").visible)
 	assert_true((dialog.form.get_node("%PlatformGrid") as Control).visible)
-	assert_eq(_platform("linux (instalado)").button_pressed, false, "la que ya tiene, marcada y sin tildar")
+	assert_eq(_platform("linux.x86_64 (instalado)").button_pressed, false, "la que ya tiene, marcada y sin tildar")
+	assert_true(_platform("linux.arm64").button_pressed, "las otras variantes de linux siguen tildadas")
 	for p in GmCommands.PLATFORMS:
-		if p != "linux":
-			_platform(p).button_pressed = p == "windows"
+		if p != "linux.x86_64":
+			_platform(p).button_pressed = p == "windows.arm64"
 	_box("Symbols").button_pressed = true
-	assert_eq(_preview(), "godot-manager --json templates 4.7.2-stable --mono --platforms=windows --debugsymbols")
+	assert_eq(_preview(), "godot-manager --json templates 4.7.2-stable --mono --platforms=windows.arm64 --debugsymbols")
 	dialog.confirmed.emit()
 	assert_eq(got[0][1], "Instalando templates de 4.7.2-stable (mono)")
 	dialog.fill(_release("4.8-beta3"))
 	assert_true((dialog.form.get_node("%EditionRow") as Control).visible, "volver a modo instalar")
-	assert_eq(_platform("linux").text, "linux")
+	assert_eq(_platform("linux.x86_64").text, "linux.x86_64")
 
 
 func test_confirm_emits_command_and_title() -> void:

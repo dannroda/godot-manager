@@ -26,7 +26,7 @@ static func for_templates(v: InstalledVersion) -> InstallOptions:
 	o.mono = v.mono
 	var missing: PackedStringArray = []
 	for p in GmCommands.PLATFORMS:
-		if not p in v.template_platforms:
+		if not p in v.template_kinds:
 			missing.append(p)
 	o.platforms = missing
 	return o

@@ -36,8 +36,8 @@ func test_templates_subset_in_canonical_order() -> void:
 	o.with_templates = true
 	o.mono = true
 	o.debug_symbols = true
-	o.platforms = PackedStringArray(["windows", "linux"])
-	assert_eq(_line(o), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --platforms=linux,windows")
+	o.platforms = PackedStringArray(["windows.x86_64", "linux.x86_64"])
+	assert_eq(_line(o), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --platforms=linux.x86_64,windows.x86_64")
 
 
 func test_platforms_ignored_without_templates() -> void:
@@ -63,18 +63,18 @@ func test_templates_mode() -> void:
 	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable")
 	o.mono = true
 	o.debug_symbols = true
-	o.platforms = PackedStringArray(["linux"])
-	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --mono --platforms=linux --debugsymbols")
+	o.platforms = PackedStringArray(["linux.x86_64"])
+	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --mono --platforms=linux.x86_64 --debugsymbols")
 	o.platforms = PackedStringArray()
 	assert_ne(o.problem(), "", "en modo templates siempre hace falta una plataforma")
 
 
-func _installed(name: String, tag: String, mono := false, platforms: PackedStringArray = []) -> InstalledVersion:
+func _installed(name: String, tag: String, mono := false, kinds: PackedStringArray = []) -> InstalledVersion:
 	var v := InstalledVersion.new()
 	v.name = name
 	v.tag = tag
 	v.mono = mono
-	v.template_platforms = platforms
+	v.template_kinds = kinds
 	return v
 
 
@@ -82,8 +82,8 @@ func test_for_templates_normal_and_mono() -> void:
 	var o := InstallOptions.for_templates(_installed("4.7.2-stable", "4.7.2-stable"))
 	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable")
 	o = InstallOptions.for_templates(_installed("4.7.2-stable-mono", "4.7.2-stable", true))
-	o.platforms = PackedStringArray(["linux"])
-	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --mono --platforms=linux")
+	o.platforms = PackedStringArray(["linux.x86_64"])
+	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --mono --platforms=linux.x86_64")
 
 
 func test_tag_without_c6_comes_from_name() -> void:
@@ -94,9 +94,11 @@ func test_tag_without_c6_comes_from_name() -> void:
 
 func test_for_templates_skips_installed_platforms() -> void:
 	var o := InstallOptions.for_templates(_installed("4.7.2-stable", "4.7.2-stable", false,
-		PackedStringArray(["linux", "windows"])))
-	assert_eq(o.platforms, PackedStringArray(["android", "ios", "macos", "visionos", "web"]))
-	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --platforms=android,ios,macos,visionos,web")
+		PackedStringArray(["linux", "linux.x86_64", "linux.x86_32", "linux.arm64", "linux.arm32", "windows",
+			"windows.x86_64", "windows.x86_32", "windows.arm64", "web", "web.threads", "web.nothreads",
+			"web.dlink"])))
+	assert_eq(o.platforms, PackedStringArray(["android", "ios", "macos", "visionos", "web.dlink_nothreads"]))
+	assert_eq(_line(o), "godot-manager --json templates 4.7.2-stable --platforms=android,ios,macos,visionos,web.dlink_nothreads")
 	o = InstallOptions.for_templates(_installed("x", "4.7.2-stable", false, GmCommands.PLATFORMS))
 	assert_ne(o.problem(), "", "si ya tiene todas, no hay nada tildado")
 

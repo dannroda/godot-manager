@@ -4,13 +4,12 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 )
-
-var templatePlatforms = []string{"android", "ios", "linux", "macos", "visionos", "web", "windows"}
 
 // Carpeta de templates que espera el editor para un tag oficial:
 // "4.8-beta1" -> "4.8.beta1", "4.3-stable" -> "4.3.stable", + ".mono".
@@ -22,12 +21,77 @@ func templatesName(ver string, mono bool) string {
 	return name
 }
 
-// Valida una lista "linux,web" de plataformas.
+// Tipos de export template que acepta --platforms: una plataforma entera o una
+// variante (arquitectura, build web), como en el gestor de plantillas del
+// editor. Cada uno junta los archivos del tpz que encajan con sus patrones; los
+// de plataforma entera cubren tambien los nombres de 3.x (iphone, osx,
+// webassembly, linux_x11_64...).
+type templateKind struct {
+	id    string
+	globs []string
+}
+
+var templateKinds = []templateKind{
+	{"android", []string{"android*"}},
+	{"ios", []string{"ios*", "iphone*"}},
+	{"linux", []string{"linux*"}},
+	{"linux.x86_64", []string{"linux_*.x86_64"}},
+	{"linux.x86_32", []string{"linux_*.x86_32"}},
+	{"linux.arm64", []string{"linux_*.arm64"}},
+	{"linux.arm32", []string{"linux_*.arm32"}},
+	{"macos", []string{"macos*", "osx*"}},
+	{"visionos", []string{"visionos*"}},
+	{"web", []string{"web*"}},
+	{"web.threads", []string{"web_debug.zip", "web_release.zip"}},
+	{"web.nothreads", []string{"web_nothreads_*"}},
+	{"web.dlink", []string{"web_dlink_debug.zip", "web_dlink_release.zip"}},
+	{"web.dlink_nothreads", []string{"web_dlink_nothreads_*"}},
+	{"windows", []string{"windows*"}},
+	{"windows.x86_64", []string{"windows_*_x86_64.exe", "windows_*_x86_64_console.exe"}},
+	{"windows.x86_32", []string{"windows_*_x86_32.exe", "windows_*_x86_32_console.exe"}},
+	{"windows.arm64", []string{"windows_*_arm64.exe", "windows_*_arm64_console.exe"}},
+}
+
+// Las plataformas enteras (los tipos sin variante).
+func templatePlatforms() []string {
+	var out []string
+	for _, k := range templateKinds {
+		if !strings.Contains(k.id, ".") {
+			out = append(out, k.id)
+		}
+	}
+	return out
+}
+
+func isTemplateKind(id string) bool {
+	return slices.ContainsFunc(templateKinds, func(k templateKind) bool { return k.id == id })
+}
+
+// Si el archivo name (sin carpeta) es de alguno de los tipos ids.
+func kindMatches(name string, ids []string) bool {
+	for _, k := range templateKinds {
+		if !slices.Contains(ids, k.id) {
+			continue
+		}
+		for _, g := range k.globs {
+			if ok, _ := path.Match(g, name); ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// Valida una lista "linux,web.dlink" de tipos de template.
 func parsePlatforms(list string) ([]string, error) {
 	var out []string
 	for _, p := range splitList(list) {
-		if !slices.Contains(templatePlatforms, p) {
-			return nil, errf(codeInvalidArgs, "plataforma desconocida '%s' (validas: %s)", p, strings.Join(templatePlatforms, " "))
+		if !isTemplateKind(p) {
+			ids := make([]string, len(templateKinds))
+			for i, k := range templateKinds {
+				ids[i] = k.id
+			}
+			return nil, errf(codeInvalidArgs, "plataforma desconocida '%s' (validas: %s)", p, strings.Join(ids, " "))
 		}
 		out = append(out, p)
 	}
@@ -47,24 +111,10 @@ func splitList(s string) []string {
 	return out
 }
 
-// Los archivos de cada plataforma en el tpz empiezan con su nombre
-// (linux_debug.x86_64, macos.zip, web_release.zip...). En 3.x linux, windows,
-// android y web (webassembly_*) tambien; ios y macos se llamaban iphone y osx.
-func platformFilePrefixes(platform string) []string {
-	switch platform {
-	case "ios":
-		return []string{"ios", "iphone"}
-	case "macos":
-		return []string{"macos", "osx"}
-	}
-	return []string{platform}
-}
-
-func platformInstalled(dest, platform string) bool {
-	prefixes := platformFilePrefixes(platform)
+func kindInstalled(dest, id string) bool {
 	ents, _ := os.ReadDir(dest)
 	for _, e := range ents {
-		if hasAnyPrefix(e.Name(), prefixes) && !strings.HasSuffix(e.Name(), ".debugsymbols") {
+		if kindMatches(e.Name(), []string{id}) && !strings.HasSuffix(e.Name(), ".debugsymbols") {
 			return true
 		}
 	}
@@ -74,9 +124,20 @@ func platformInstalled(dest, platform string) bool {
 // Plataformas con templates en dest (nunca nil, para el JSON).
 func installedPlatforms(dest string) []string {
 	out := []string{}
-	for _, p := range templatePlatforms {
-		if platformInstalled(dest, p) {
+	for _, p := range templatePlatforms() {
+		if kindInstalled(dest, p) {
 			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// Tipos de template (plataformas y variantes) con archivos en dest.
+func installedTemplateKinds(dest string) []string {
+	out := []string{}
+	for _, k := range templateKinds {
+		if kindInstalled(dest, k.id) {
+			out = append(out, k.id)
 		}
 	}
 	return out
@@ -90,7 +151,7 @@ func installTemplates(ver string, mono bool, platforms []string) error {
 	dest := filepath.Join(templatesBase, name)
 	var missing []string
 	for _, p := range platforms {
-		if !platformInstalled(dest, p) {
+		if !kindInstalled(dest, p) {
 			missing = append(missing, p)
 		}
 	}
@@ -108,13 +169,11 @@ func installTemplates(ver string, mono bool, platforms []string) error {
 	defer os.RemoveAll(tmp)
 
 	out.step("Export templates (%s) desde %s", strings.Join(missing, " "), url)
-	prefixes := []string{"templates/version.txt", "templates/icudt_godot.dat"}
-	for _, p := range missing {
-		for _, f := range platformFilePrefixes(p) {
-			prefixes = append(prefixes, "templates/"+f)
-		}
+	keep := func(name string) bool {
+		dir, base := path.Split(name)
+		return dir == "templates/" && (base == "version.txt" || base == "icudt_godot.dat" || kindMatches(base, missing))
 	}
-	if err := remoteUnzip(url, tmp, prefixes); err != nil {
+	if err := remoteUnzip(url, tmp, keep); err != nil {
 		return err
 	}
 
@@ -129,7 +188,7 @@ func installTemplates(ver string, mono bool, platforms []string) error {
 		return err
 	}
 	for _, p := range missing {
-		if !platformInstalled(dest, p) {
+		if !kindInstalled(dest, p) {
 			out.warn("'%s' no trae templates de %s", ver, p)
 		}
 	}
@@ -195,9 +254,9 @@ func installTemplateSymbols(ver string, mono bool, spec []string) error {
 		switch {
 		case item == "all":
 			ids = append(ids, available...)
-		case slices.Contains(templatePlatforms, item):
+		case isTemplateKind(item):
 			for _, id := range available {
-				if strings.HasPrefix(id, item+"_") {
+				if kindMatches(id, []string{item}) {
 					ids = append(ids, id)
 				}
 			}
@@ -323,7 +382,7 @@ func cmdTemplates(args []string) (map[string]any, error) {
 	if !only {
 		p := platforms
 		if len(p) == 0 {
-			p = templatePlatforms
+			p = templatePlatforms()
 		}
 		if err := installTemplates(ver, mono, p); err != nil {
 			return nil, err
@@ -335,7 +394,7 @@ func cmdTemplates(args []string) (map[string]any, error) {
 		}
 	}
 	dest := filepath.Join(templatesBase, templatesName(ver, mono))
-	return map[string]any{"version": ver, "templates_dir": dest, "platforms": installedPlatforms(dest)}, nil
+	return map[string]any{"version": ver, "templates_dir": dest, "platforms": installedPlatforms(dest), "kinds": installedTemplateKinds(dest)}, nil
 }
 
 // Carpeta de export templates que usa un binario. Godot la nombra con
