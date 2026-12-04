@@ -3,10 +3,10 @@
 [ext_resource type="Script" uid="uid://bi80gemwrbjpe" path="res://dialogs/delete_version_dialog.gd" id="1_we2xa"]
 
 [node name="DeleteVersionDialog" type="ConfirmationDialog" unique_id=1588215784]
-title = "Borrar versión"
+title = "Desinstalar versión"
 size = Vector2i(480, 220)
 min_size = Vector2i(440, 200)
-ok_button_text = "Borrar"
+ok_button_text = "Desinstalar"
 cancel_button_text = "Cancelar"
 script = ExtResource("1_we2xa")
 
@@ -15,7 +15,7 @@ theme_override_constants/separation = 8
 
 [node name="Question" type="Label" parent="Content" unique_id=1015182153]
 layout_mode = 2
-text = "¿Borrar esta versión?"
+text = "¿Desinstalar esta versión?"
 
 [node name="VersionName" type="Label" parent="Content" unique_id=1085824990]
 unique_name_in_owner = true
@@ -57,4 +57,4 @@ autowrap_mode = 3
 [node name="RemoveTemplates" type="CheckBox" parent="Content" unique_id=1871329957]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Borrar también sus export templates"
+text = "Desinstalar también sus export templates"

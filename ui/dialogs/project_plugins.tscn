@@ -22,7 +22,7 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Vuelve a leer los plugins del proyecto"
-text = "Recargar"
+text = "Refrescar"
 
 [node name="PluginActions" type="HFlowContainer" parent="."]
 layout_mode = 2

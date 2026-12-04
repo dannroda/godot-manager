@@ -215,7 +215,7 @@ func _rebuild() -> void:
 	if shown.is_empty() and versions.is_empty():
 		_show_placeholder(tr("No hay versiones instaladas."), ListState.Kind.INFO, [
 			[tr("Ir a Descargar"), func() -> void: tab_requested.emit(&"remote")],
-			[tr("Agregar build propio"), func() -> void: %AddBuild.pressed.emit()]])
+			[tr("Agregar build propio…"), func() -> void: %AddBuild.pressed.emit()]])
 	elif shown.is_empty():
 		_show_placeholder(tr("Ninguna versión coincide con la búsqueda."), ListState.Kind.INFO,
 			[[tr("Mostrar todas"), _clear_filters]])

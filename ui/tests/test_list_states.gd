@@ -57,7 +57,7 @@ func test_loading_then_empty_with_actions() -> void:
 	await _wait_loaded()
 	assert_eq(state.kind, ListState.Kind.INFO)
 	assert_eq(state.text, "No hay versiones instaladas.")
-	assert_eq(state.action_labels(), PackedStringArray(["Ir a Descargar", "Agregar build propio"]))
+	assert_eq(state.action_labels(), PackedStringArray(["Ir a Descargar", "Agregar build propio…"]))
 	var asked: Array[StringName] = []
 	screen.tab_requested.connect(func(t: StringName) -> void: asked.append(t))
 	state.first_action().pressed.emit()

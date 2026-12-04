@@ -15,15 +15,18 @@ var version: InstalledVersion
 
 
 func _ready() -> void:
+	_confirm.get_ok_button().theme_type_variation = &"DangerButton"
 	_tree.item_edited.connect(func() -> void:
 		var item := _tree.get_edited()
 		item.propagate_check(0, false)
 		_remove.disabled = checked().is_empty())
 	_remove.pressed.connect(func() -> void:
-		_confirm.dialog_text = tr("¿Borrar estos export templates de %s?\n%s") % [version.name, ", ".join(checked())]
-		_confirm.popup_centered())
+		_confirm.dialog_text = tr("¿Desinstalar estos export templates de %s?\n%s") % [version.name, ", ".join(checked())]
+		_confirm.reset_size()
+		_confirm.popup_centered()
+		_confirm.get_cancel_button().grab_focus())
 	_confirm.confirmed.connect(func() -> void:
-		remove_requested.emit(command(), tr("Borrando templates de %s") % version.name))
+		remove_requested.emit(command(), tr("Desinstalando templates de %s") % version.name))
 
 
 ## Muestra los templates de `v` (todos sin tildar); se oculta si no tiene.

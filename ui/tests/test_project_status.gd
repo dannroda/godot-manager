@@ -175,7 +175,7 @@ func test_screen_three_projects() -> void:
 	assert_eq(screen.statuses[pinned].text(), "4.2-fake · fijada")
 	assert_eq(screen.statuses[plain].text(), "4.3-fake · por defecto")
 	assert_eq(screen.statuses[missing].text(), "9.9-nope no instalada")
-	assert_eq(ProjectStatus.names_using("4.2-fake", screen.entries, screen.statuses).size(), 1, "Borrar avisa con los proyectos que usan la versión")
+	assert_eq(ProjectStatus.names_using("4.2-fake", screen.entries, screen.statuses).size(), 1, "Desinstalar avisa con los proyectos que usan la versión")
 	assert_eq(ProjectStatus.names_using("9.9-nope", screen.entries, screen.statuses).size(), 0, "la que no está instalada no la usa nadie")
 	assert_false(screen.statuses.has(fx.root.path_join("borrado")), "a los que faltan no se les pregunta")
 	var row := _row(screen, missing)

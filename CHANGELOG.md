@@ -18,7 +18,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
   - Download preselects the newest version, so the panel isn't empty.
   - Version rows show "Templates (5)" with the platforms in the tooltip.
   - Plugin actions sit in one row under the plugin's info, so the folder isn't cut off; "Pin" becomes "Pin version"/"Unpin".
-  - "Open editor" in Versions is now "Open Project Manager", which is what it does; destructive buttons (Delete…, Uninstall…) use a danger style.
+  - "Open editor" in Versions is now "Open Project Manager", which is what it does; destructive buttons and the confirm buttons of dialogs that delete files use a danger style.
+  - Consistent wording: removing a version or its templates says "Uninstall" everywhere (Versions, Download, Free up space, templates), "Refresh" replaces "Reload" in plugins, "Choose…" replaces "Browse…", and buttons that open a dialog end in "…" ("New project…", "Add custom build…"). "Debug symbols" in Versions is now "Add debug symbols", since it installs right away.
   - Export templates to install use the same tree as the installed ones (platform with its variants inside) in the install dialog, the templates dialog, and Download.
   - The command preview in install/change-version dialogs is folded behind "Show command" and omits `--json`.
   - Status colors come from the theme, and "not installed" also shows ⚠ (not just red).
@@ -26,6 +27,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Fixed
 
+- **Spanish UI showed "Cancel" in the dialog to delete templates**, which also didn't focus Cancel like the other delete confirmations; removing a plugin that isn't installed asked to "Uninstall" it instead of "Remove".
 - **Plugin toggle looked like a checkbox when off:** the previous fix for empty checkboxes also replaced the switch's "off" icon.
 - **Projects without an icon showed Godot Manager's logo:** they now show Godot's icon.
 - **Sidebar title cut off:** the godot-manager version moved below, next to the default version.

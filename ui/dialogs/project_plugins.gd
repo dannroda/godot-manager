@@ -291,6 +291,10 @@ func ask_remove(p: ProjectPlugin) -> void:
 	else:
 		_remove_dialog.dialog_text = tr("¿Desinstalar «%s»?\nSe desactiva y se borra la carpeta:\n%s\n\nNo se puede deshacer.") % [
 			p.display_name(), p.path]
+	# El botón dice lo que hace: Quitar solo saca la entrada; Desinstalar borra.
+	var deletes := p.asset or not (p.pending or p.missing)
+	_remove_dialog.ok_button_text = tr("Desinstalar") if deletes else tr("Quitar")
+	_remove_dialog.get_ok_button().theme_type_variation = &"DangerButton" if deletes else &""
 	_remove_dialog.reset_size()
 	_remove_dialog.popup_centered()
 	_remove_dialog.get_cancel_button().grab_focus()

@@ -17,6 +17,7 @@ var _loading: CliJob
 
 
 func _ready() -> void:
+	get_ok_button().theme_type_variation = &"DangerButton"
 	confirmed.connect(func() -> void:
 		if report != null and not report.candidates.is_empty():
 			prune_requested.emit(GmCommands.prune(projects, false)))
@@ -67,4 +68,4 @@ func fill(r: PruneReport) -> void:
 func _update_ok() -> void:
 	var n := 0 if report == null else report.candidates.size()
 	get_ok_button().disabled = n == 0
-	ok_button_text = tr("Borrar (%d)") % n if n > 0 else tr("Borrar")
+	ok_button_text = tr("Desinstalar (%d)") % n if n > 0 else tr("Desinstalar")

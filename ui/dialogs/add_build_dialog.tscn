@@ -39,7 +39,7 @@ placeholder_text = "Ruta al binario"
 [node name="Browse" type="Button" parent="Content/PathRow" unique_id=1659309481]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Examinar…"
+text = "Elegir…"
 
 [node name="Symlink" type="CheckBox" parent="Content" unique_id=1266609525]
 unique_name_in_owner = true

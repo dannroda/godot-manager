@@ -157,7 +157,7 @@ func test_remove_from_installed_list() -> void:
 	item.set_checked(0, true)
 	(dialog.installed.get_node("%ConfirmRemove") as ConfirmationDialog).confirmed.emit()
 	assert_eq(got[0][0], PackedStringArray(["--json", "templates", "4.8-rc2", "--remove=android", "--yes"]))
-	assert_eq(got[0][1], "Borrando templates de 4.8-rc2")
+	assert_eq(got[0][1], "Desinstalando templates de 4.8-rc2")
 	assert_false(dialog.visible, "borrar cierra el diálogo")
 
 

@@ -42,7 +42,7 @@ func test_lists_versions_and_total() -> void:
 	assert_false(list.get_item_text(1).contains("templates"))
 	assert_has((dialog.get_node("%Summary") as Label).text, String.humanize_size(1200 << 20))
 	assert_false(dialog.get_ok_button().disabled)
-	assert_eq(dialog.ok_button_text, "Borrar (2)")
+	assert_eq(dialog.ok_button_text, "Desinstalar (2)")
 
 
 func test_nothing_to_prune() -> void:

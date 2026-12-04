@@ -99,10 +99,6 @@ msgid "Ruta al binario"
 msgstr "Path to the binary"
 
 #: dialogs/add_build_dialog.tscn
-msgid "Examinar…"
-msgstr "Browse…"
-
-#: dialogs/add_build_dialog.tscn
 msgid "Crea un enlace al binario en vez de copiarlo (--symlink): si recompilás, la versión se actualiza sola."
 msgstr "Links to the binary instead of copying it (--symlink): when you rebuild, the version updates itself."
 
@@ -159,28 +155,12 @@ msgid "Abrir con:"
 msgstr "Open with:"
 
 #: dialogs/delete_version_dialog.tscn
-msgid "Borrar versión"
-msgstr "Delete version"
-
-#: dialogs/delete_version_dialog.tscn
-msgid "Borrar"
-msgstr "Delete"
-
-#: dialogs/delete_version_dialog.tscn
-msgid "¿Borrar esta versión?"
-msgstr "Delete this version?"
-
-#: dialogs/delete_version_dialog.tscn
 msgid "Se borra la carpeta"
 msgstr "This deletes the folder"
 
 #: dialogs/delete_version_dialog.tscn
 msgid "Es la versión por defecto: después de borrarla no va a quedar ninguna por defecto."
 msgstr "This is the default version: after deleting it there will be no default."
-
-#: dialogs/delete_version_dialog.tscn
-msgid "Borrar también sus export templates"
-msgstr "Also delete its export templates"
 
 #: dialogs/install_dialog.gd
 msgid "Instalar %s"
@@ -845,9 +825,6 @@ msgstr "Opens with:"
 msgid "Vuelve a leer los plugins del proyecto"
 msgstr "Reads the project's plugins again"
 
-msgid "Recargar"
-msgstr "Reload"
-
 msgid "Cerrá el proyecto en el editor antes de cambiar plugins: Godot puede volver a escribir la lista al guardar."
 msgstr "Close the project in the editor before changing plugins: Godot may write the list again when it saves."
 
@@ -1023,10 +1000,6 @@ msgstr "No unused versions: each one is the default or a project uses it."
 #: dialogs/prune_dialog.gd
 msgid "Estas versiones no son la versión por defecto ni las usa ningún proyecto de la lista o del Project Manager de Godot. Se liberan %s."
 msgstr "These versions are not the default, and no project in the list or in Godot's Project Manager uses them. This frees %s."
-
-#: dialogs/prune_dialog.gd
-msgid "Borrar (%d)"
-msgstr "Delete (%d)"
 
 #: dialogs/prune_dialog.tscn
 msgid "Liberar espacio"
@@ -1315,9 +1288,6 @@ msgstr "Creating %s"
 msgid "Crea un proyecto vacío con la versión de Godot y los plugins (un preset) que elijas"
 msgstr "Creates an empty project with the Godot version and the plugins (a preset) you choose"
 
-msgid "Nuevo proyecto"
-msgstr "New project"
-
 msgid "Godot %s a %s"
 msgstr "Godot %s to %s"
 
@@ -1579,23 +1549,11 @@ msgstr "GitHub returned no releases."
 msgid "el gestor de paquetes"
 msgstr "the package manager"
 
-msgid "¿Borrar estos export templates de %s?\n%s"
-msgstr "Delete these export templates from %s?\n%s"
-
-msgid "Borrando templates de %s"
-msgstr "Deleting templates from %s"
-
 msgid "Export templates para instalar"
 msgstr "Export templates to install"
 
 msgid "Export templates instalados"
 msgstr "Installed export templates"
-
-msgid "Borrar seleccionados"
-msgstr "Delete selected"
-
-msgid "Borrar export templates"
-msgstr "Delete export templates"
 
 #: dialogs/delete_version_dialog.gd
 msgid "La usan %d proyectos de la lista (%s): van a quedar con la versión sin instalar."
@@ -1604,10 +1562,6 @@ msgstr "Used by %d projects in the list (%s): their version will no longer be in
 #: screens/installed_screen.tscn
 msgid "Borra la carpeta de esta versión (pide confirmación)"
 msgstr "Deletes this version's folder (asks first)"
-
-#: screens/installed_screen.tscn
-msgid "Borrar…"
-msgstr "Delete…"
 
 #: screens/installed_screen.tscn
 msgid "Abre el Project Manager de Godot de esta versión"
@@ -1660,3 +1614,47 @@ msgstr "Show command"
 #: dialogs/install_form.tscn dialogs/change_version_dialog.tscn
 msgid "Lo que corre godot-manager, para hacerlo desde una terminal"
 msgstr "What godot-manager runs, to do it from a terminal"
+
+#: dialogs/prune_dialog.gd
+msgid "Desinstalar (%d)"
+msgstr "Uninstall (%d)"
+
+#: screens/installed_screen.tscn
+msgid "Agregar build propio…"
+msgstr "Add custom build…"
+
+#: screens/projects_screen.tscn
+msgid "Nuevo proyecto…"
+msgstr "New project…"
+
+#: screens/installed_screen.tscn
+msgid "Agregar símbolos de debug"
+msgstr "Add debug symbols"
+
+#: dialogs/delete_version_dialog.tscn
+msgid "Desinstalar versión"
+msgstr "Uninstall version"
+
+#: dialogs/delete_version_dialog.tscn
+msgid "¿Desinstalar esta versión?"
+msgstr "Uninstall this version?"
+
+#: dialogs/delete_version_dialog.tscn
+msgid "Desinstalar también sus export templates"
+msgstr "Also uninstall its export templates"
+
+#: panels/template_list.gd
+msgid "¿Desinstalar estos export templates de %s?\n%s"
+msgstr "Uninstall these export templates from %s?\n%s"
+
+#: panels/template_list.gd
+msgid "Desinstalando templates de %s"
+msgstr "Uninstalling templates of %s"
+
+#: panels/template_list.tscn
+msgid "Desinstalar seleccionados"
+msgstr "Uninstall selected"
+
+#: panels/template_list.tscn
+msgid "Desinstalar export templates"
+msgstr "Uninstall export templates"

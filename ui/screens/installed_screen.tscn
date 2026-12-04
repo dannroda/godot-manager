@@ -33,7 +33,7 @@ text = "Versiones instaladas"
 [node name="AddBuild" type="Button" parent="Layout/Header" unique_id=2073527464]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Agregar build propio"
+text = "Agregar build propio…"
 
 [node name="Prune" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
@@ -162,7 +162,7 @@ text = "Export templates…"
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Agrega los símbolos de debug del editor de esta versión"
-text = "Símbolos de debug"
+text = "Agregar símbolos de debug"
 
 [node name="ShowFolder" type="Button" parent="Layout/Body/Inspector/Actions" unique_id=138188554]
 unique_name_in_owner = true
@@ -181,7 +181,7 @@ layout_mode = 2
 tooltip_text = "Borra la carpeta de esta versión (pide confirmación)"
 theme_type_variation = &"DangerButton"
 disabled = true
-text = "Borrar…"
+text = "Desinstalar…"
 
 [node name="DeleteDialog" parent="." unique_id=1588215784 instance=ExtResource("2_1xri8")]
 unique_name_in_owner = true

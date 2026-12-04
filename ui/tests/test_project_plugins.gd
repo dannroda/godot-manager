@@ -59,6 +59,14 @@ func test_rows_and_status() -> void:
 	var c := _rows()[2]
 	assert_false((c.find_child("Enabled", true, false) as CheckButton).disabled)
 	assert_eq((c.find_child("Remove", true, false) as Button).text, "Quitar")
+	# El diálogo dice lo mismo que el botón: Quitar o Desinstalar.
+	var ask: ConfirmationDialog = dialog.get_node("%RemoveDialog")
+	dialog.ask_remove(list[2])
+	assert_eq(ask.ok_button_text, "Quitar")
+	ask.hide()
+	dialog.ask_remove(list[0])
+	assert_eq(ask.ok_button_text, "Desinstalar")
+	ask.hide()
 
 
 func test_empty() -> void:
