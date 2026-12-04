@@ -2,19 +2,19 @@
     "architecture": {
         "64bit": {
             "extract_dir": "godot-manager-windows-amd64",
-            "hash": "c7ee52921c9ac819021aeaccdecb4fbe593dc32531cb415ea12c232b5d87f091",
+            "hash": "8a00b0f6a8ccfb05d482734a50db891d8ee87cb61c591bd928c08f9db6ba1477",
             "shortcuts": [
                 [
                     "godot-manager-ui.exe",
                     "Godot Manager"
                 ]
             ],
-            "url": "https://github.com/dannroda/godot-manager/releases/download/v2.6.1/godot-manager-windows-amd64.zip"
+            "url": "https://github.com/dannroda/godot-manager/releases/download/v2.6.2/godot-manager-windows-amd64.zip"
         },
         "arm64": {
             "extract_dir": "godot-manager-windows-arm64",
-            "hash": "de0e6832bd2cbe892290e8cadeb15b5af7177a2290b8a606b29be8454f3fdb35",
-            "url": "https://github.com/dannroda/godot-manager/releases/download/v2.6.1/godot-manager-windows-arm64.zip"
+            "hash": "2690dc302ef89dcd09131c4112de5701204a7d4c8523918a89e05c3310f1eec5",
+            "url": "https://github.com/dannroda/godot-manager/releases/download/v2.6.2/godot-manager-windows-arm64.zip"
         }
     },
     "autoupdate": {
@@ -42,5 +42,5 @@
     "description": "Godot version manager: installs official builds, export templates and debug symbols, and picks the version per project.",
     "homepage": "https://github.com/dannroda/godot-manager",
     "license": "MIT",
-    "version": "2.6.1"
+    "version": "2.6.2"
 }
