@@ -1,9 +1,11 @@
 name: Release
 
-# A mano, desde Actions → Release → Run workflow (sobre main): corre los tests, calcula la versión
-# a partir del último tag vX.Y.Z, compila los binarios y la interfaz, pasa la sección Unreleased de
-# CHANGELOG.md (en inglés) a la versión nueva, la commitea en main con el tag vX.Y.Z y publica la
-# release con los archivos y esa sección como notas. Si es estable, después actualiza los paquetes.
+# A mano, desde Actions → Release → Run workflow (sobre main): calcula la versión a partir del
+# último tag vX.Y.Z, compila los binarios y la interfaz y los sube a una release en borrador, en
+# paralelo con los tests. Cuando pasan los tests, pasa la sección Unreleased de CHANGELOG.md (en
+# inglés) a la versión nueva, la commitea en main con el tag vX.Y.Z y publica el borrador. Si algo
+# falla, borra el borrador (y si no llega a borrarse, la próxima corrida lo reemplaza). Si es
+# estable, después actualiza los paquetes.
 # Los nombres de los assets no llevan versión: la landing enlaza releases/latest/download/<asset>.
 on:
   workflow_dispatch:
@@ -28,8 +30,8 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
-  release:
-    needs: test
+  # No espera a los tests (macOS puede tardar en conseguir runner): deja todo listo en un borrador.
+  build:
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions:
@@ -37,6 +39,7 @@ jobs:
     outputs:
       tag: ${{ steps.version.outputs.tag }}
       prerelease: ${{ steps.version.outputs.prerelease }}
+      sha: ${{ steps.version.outputs.sha }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,6 +61,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
           echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           echo "v$VERSION (prerelease: $PRERELEASE)"
 
       # Las notas salen de CHANGELOG.md (en inglés), no de los commits (en español). Si la sección
@@ -110,11 +114,38 @@ jobs:
           ls -l "$out"
           cat "$out/SHA256SUMS"
 
-      # Recién con todo compilado: si algo falla antes, no queda un tag sin release.
+      # Un borrador no crea el tag: eso pasa al publicarlo, después del commit del CHANGELOG.
+      - name: Borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+        run: |
+          # El de una corrida anterior que falló sin limpiar (el tag no existe, así que no es una publicada).
+          if [ "$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "$TAG" --yes
+          fi
+          flag=""
+          if [ "$PRERELEASE" = true ]; then flag="--prerelease"; fi
+          gh release create "$TAG" "$RUNNER_TEMP"/out/* --draft $flag \
+            --title "godot-manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+
+  publish:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      # El mismo commit que se compiló: si main avanzó entretanto, el push falla en vez de taguear otro.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+
       - name: Commit y tag
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
+          python3 .github/scripts/changelog.py release "${TAG#v}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Release $TAG" -- CHANGELOG.md
@@ -124,21 +155,36 @@ jobs:
       - name: Publicar
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: gh release edit "$TAG" --draft=false
+
+  # Si fallan los tests, el build o el commit, no queda un borrador colgado. Si el tag ya se pusheó
+  # (falló solo el último paso) se deja, para publicarlo a mano.
+  cleanup:
+    needs: [test, build, publish]
+    if: ${{ always() && needs.build.outputs.tag != '' && needs.publish.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
         run: |
-          flag=""
-          if [ "$PRERELEASE" = true ]; then flag="--prerelease"; fi
-          gh release create "$TAG" "$RUNNER_TEMP"/out/* $flag \
-            --title "godot-manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          if git ls-remote --exit-code --tags "https://github.com/$GH_REPO" "refs/tags/$TAG" >/dev/null; then
+            echo "$TAG ya está pusheado: el borrador queda para publicarlo a mano"
+            exit 0
+          fi
+          gh release delete "$TAG" --yes
 
   # Una release creada con el GITHUB_TOKEN no dispara el evento release de packaging.yml, así que
   # se llama acá, en un job aparte para poder reintentarlo solo ("Re-run failed jobs").
   packages:
-    needs: release
-    if: ${{ needs.release.outputs.prerelease != 'true' }}
+    needs: [build, publish]
+    if: ${{ needs.build.outputs.prerelease != 'true' }}
     uses: ./.github/workflows/packaging.yml
     permissions:
       contents: write
     with:
-      tag: ${{ needs.release.outputs.tag }}
+      tag: ${{ needs.build.outputs.tag }}
