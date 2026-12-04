@@ -7,8 +7,11 @@ extends AcceptDialog
 ## También se puede escribir una fuente a mano (github:owner/repo, una URL…).
 ## No instala: emite `add_requested` y el diálogo de detalles corre
 ## `plugins add`. `open_for(dir)` lo muestra para el proyecto de `dir`.
+## `open_for(dir, nombre)` lo abre para vincular un plugin instalado a mano:
+## busca su nombre y emite `link_requested`.
 
 signal add_requested(source: String, pin: bool)
+signal link_requested(source: String, name: String)
 
 ## Los nuestros: van primero entre los sugeridos, como una tarjeta más.
 const FEATURED: Array[Dictionary] = [
@@ -30,6 +33,8 @@ var page := 1
 var pages := 0
 ## Lo que se está mostrando: "" son los sugeridos.
 var query := ""
+## El plugin instalado a mano que se está vinculando; "" es agregar.
+var linking := ""
 var _search_job: CliJob
 
 @onready var thumbnails: ThumbnailLoader = %Thumbnails
@@ -59,17 +64,21 @@ func _ready() -> void:
 	_add_source.disabled = true
 
 
-func open_for(dir: String) -> void:
-	var changed := dir != project_dir
+func open_for(dir: String, link := "") -> void:
+	var changed := dir != project_dir or link != linking or not link.is_empty()
 	project_dir = dir
+	linking = link
+	title = tr("Agregar plugin") if link.is_empty() else tr("¿De dónde salió «%s»?") % link
+	_add_source.text = tr("Agregar") if link.is_empty() else tr("Vincular")
+	_pin.visible = link.is_empty()
 	_source.text = ""
 	_add_source.disabled = true
 	_pin.button_pressed = false
 	popup_centered_clamped(Vector2i(860, 680))
 	_query_edit.grab_focus()
 	if changed or _results.get_child_count() == 0:
-		_query_edit.text = ""
-		search("")
+		_query_edit.text = link
+		search(link)
 
 
 ## Los nuestros como StoreAsset; con `text`, solo los que coinciden.
@@ -222,9 +231,10 @@ func make_card(a: StoreAsset) -> Control:
 	box.add_child(actions)
 	var add := Button.new()
 	add.name = "Add"
-	add.text = tr("Agregar")
+	add.text = tr("Agregar") if linking.is_empty() else tr("Vincular")
 	add.theme_type_variation = &"AccentButton"
-	add.tooltip_text = tr("Lo instala en el proyecto (%s)") % a.source
+	add.tooltip_text = (tr("Lo instala en el proyecto (%s)") if linking.is_empty()
+		else tr("Es este: lo actualiza desde %s")) % a.source
 	add.pressed.connect(func() -> void: _request(a.source))
 	actions.add_child(add)
 	if not a.page_url.is_empty():
@@ -309,4 +319,7 @@ func _badge(node_name: String, text: String, tooltip: String) -> Control:
 
 func _request(source: String) -> void:
 	hide()
-	add_requested.emit(source, _pin.button_pressed)
+	if linking.is_empty():
+		add_requested.emit(source, _pin.button_pressed)
+	else:
+		link_requested.emit(source, linking)

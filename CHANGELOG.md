@@ -8,6 +8,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 - **Remove individual export templates:** `templates <ver> --remove=<platform|variant>,...` deletes just those templates and their debug symbols (and the whole folder once none are left). The "Export templates…" dialog now works like the editor's template manager: on top, only the templates still missing (to install); below, the installed ones grouped by platform with checkboxes and "Delete selected".
 
+- **Update plugins installed by hand:** plugins copied into `addons/` outside godot-manager get a "Link…" button that searches the Asset Store for them by name (or takes a `github:`/`store:` source). Linking installs the newest compatible version over the plugin and records it in `plugins.json`/`plugins.lock`, so it shows up in "Check for updates" and "Update" from then on. In the CLI: `plugins add <source> --force --no-enable`.
+
 ### Changed
 
 - **GUI usability pass:**

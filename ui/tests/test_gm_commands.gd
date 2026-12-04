@@ -95,6 +95,7 @@ func test_plugin_store_commands() -> void:
 	assert_eq(GmCommands.plugin_search(d, " ", 1), base + PackedStringArray(["search", "--page", "1"]), "sin texto: los populares")
 	assert_eq(GmCommands.plugin_add(d, "github:a/b@v1"), base + PackedStringArray(["add", "github:a/b@v1"]))
 	assert_eq(GmCommands.plugin_add(d, "a/b", true), base + PackedStringArray(["add", "a/b", "--pin"]))
+	assert_eq(GmCommands.plugin_adopt(d, "store:a/b"), base + PackedStringArray(["add", "store:a/b", "--force", "--no-enable"]), "vincular: pisa y no cambia si está activo")
 	assert_eq(GmCommands.plugin_install(d), base + PackedStringArray(["install"]))
 	assert_eq(GmCommands.plugin_outdated(d), base + PackedStringArray(["outdated"]))
 	assert_eq(GmCommands.plugin_update(d), base + PackedStringArray(["update"]))

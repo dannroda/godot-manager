@@ -193,7 +193,7 @@ func cmdPluginsOutdated(proj string, args []string) (map[string]any, error) {
 	}
 	plugins := anySlice(res["plugins"])
 	if len(plugins) == 0 {
-		fmt.Println("No hay plugins instalados con plugins.json.")
+		fmt.Println("No hay plugins instalados con plugins.json. Uno instalado a mano se vincula a su fuente con: godot-manager plugins add <fuente> --force --no-enable")
 		return nil, nil
 	}
 	for _, it := range plugins {

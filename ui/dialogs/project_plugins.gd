@@ -62,6 +62,7 @@ func _ready() -> void:
 		if project != null:
 			_add_dialog.open_for(project.path))
 	_add_dialog.add_requested.connect(func(source: String, pin: bool) -> void: add_plugin(source, pin))
+	_add_dialog.link_requested.connect(ask_link)
 	_check.pressed.connect(func() -> void: check_updates())
 	_update_all.pressed.connect(func() -> void: update_plugins([]))
 	_install.pressed.connect(func() -> void:
@@ -213,6 +214,29 @@ func add_plugin(source: String, pin := false) -> CliJob:
 	return await _write(GmCommands.plugin_add(project.path, source, pin), tr("Se instaló «%s».") % source)
 
 
+## Pide confirmación para vincular a `source` el plugin instalado a mano `name`:
+## se instala encima la más nueva, sin hashes para saber qué se cambió a mano.
+func ask_link(source: String, name: String) -> ConfirmationDialog:
+	var ask := ConfirmationDialog.new()
+	ask.name = "LinkDialog"
+	ask.title = tr("Vincular plugin")
+	ask.dialog_text = tr("¿Vincular «%s» a %s?\nSe instala encima la versión más nueva que ande con este Godot: se pierden los cambios hechos a mano en sus archivos.") % [name, source]
+	ask.ok_button_text = tr("Vincular e instalar")
+	ask.get_ok_button().theme_type_variation = &"DangerButton"
+	add_child(ask)
+	ask.confirmed.connect(func() -> void: link_plugin(source, name))
+	ask.visibility_changed.connect(func() -> void:
+		if not ask.visible:
+			ask.queue_free())
+	ask.popup_centered()
+	ask.get_cancel_button().grab_focus()
+	return ask
+
+
+func link_plugin(source: String, name: String) -> CliJob:
+	return await _write(GmCommands.plugin_adopt(project.path, source), tr("«%s» quedó vinculado a %s.") % [name, source])
+
+
 func update_plugins(names: PackedStringArray) -> CliJob:
 	if project == null or busy:
 		return null
@@ -271,7 +295,7 @@ func show_updates(list: Array) -> void:
 			newer += 1
 	show_plugins(plugins)
 	if list.is_empty():
-		_set_status(tr("No hay plugins instalados con «Agregar plugin»: solo esos se pueden actualizar."))
+		_set_status(tr("Ningún plugin tiene una fuente conocida: los instalados a mano se actualizan después de «Vincular…»."))
 	elif newer == 0:
 		_set_status(tr("Los plugins están al día para este Godot."))
 	else:
@@ -443,6 +467,13 @@ func _make_row(p: ProjectPlugin) -> Control:
 		update.tooltip_text = tr("Instala %s (no pisa archivos cambiados a mano)") % u.latest
 		update.pressed.connect(func() -> void: update_plugins(PackedStringArray([p.managed_name])))
 		actions.add_child(update)
+	if not p.is_managed() and not p.missing:
+		var link := Button.new()
+		link.name = "Link"
+		link.text = tr("Vincular…")
+		link.tooltip_text = tr("Se instaló a mano: decí de dónde salió (Asset Store o GitHub) para poder actualizarlo")
+		link.pressed.connect(func() -> void: _add_dialog.open_for(project.path, p.display_name()))
+		actions.add_child(link)
 	if p.is_managed() and not p.pending:
 		var pin := Button.new()
 		pin.name = "Pin"

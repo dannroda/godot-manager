@@ -186,6 +186,12 @@ func test_managed_and_pending_rows() -> void:
 	assert_has((a.find_child("Meta", true, false) as Label).text, "store:pub/a · fijado")
 	assert_eq((a.find_child("Pin", true, false) as Button).text, "Dejar de fijar")
 	assert_true(_rows()[1].find_child("Pin", true, false) == null, "instalado a mano: no se fija")
+	assert_true(_rows()[1].find_child("Link", true, false) != null, "instalado a mano: se vincula")
+	assert_true(a.find_child("Link", true, false) == null, "con fuente: no")
+	assert_true(_rows()[2].find_child("Link", true, false) == null, "sin instalar: no")
+	var ask := dialog.ask_link("store:pub/b", "B")
+	assert_has(ask.dialog_text, "¿Vincular «B» a store:pub/b?")
+	ask.hide()
 	var later := _rows()[2]
 	assert_true(later.find_child("Enabled", true, false) == null, "sin instalar no se activa")
 	assert_has((later.find_child("Meta", true, false) as Label).text, "sin instalar")

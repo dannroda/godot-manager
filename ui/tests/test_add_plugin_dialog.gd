@@ -101,6 +101,26 @@ func test_add_emits_source() -> void:
 	assert_eq(got, [["store:pub/camera", true]])
 
 
+func test_link_mode_searches_name_and_emits_link() -> void:
+	var added: Array = []
+	var linked: Array = []
+	dialog.add_requested.connect(func(source: String, _pin: bool) -> void: added.append(source))
+	dialog.link_requested.connect(func(source: String, name: String) -> void: linked.append([source, name]))
+	dialog.open_for("/p", "Camera")
+	assert_eq((dialog.get_node("%Query") as LineEdit).text, "Camera", "busca por su nombre")
+	assert_false((dialog.get_node("%Pin") as CheckBox).visible)
+	dialog.show_results([_asset("Camera", StoreAsset.Kind.PLUGIN)])
+	var add := _cards()[0].find_child("Add", true, false) as Button
+	assert_eq(add.text, "Vincular")
+	add.pressed.emit()
+	assert_eq(linked, [["store:pub/camera", "Camera"]])
+	assert_true(added.is_empty())
+	dialog.open_for("/p")
+	assert_true((dialog.get_node("%Pin") as CheckBox).visible, "al agregar vuelve a ser agregar")
+	assert_eq((dialog.get_node("%AddSource") as Button).text, "Agregar")
+	dialog.hide()
+
+
 func test_initials() -> void:
 	assert_eq(dialog.initials_of("Phantom Camera"), "PC")
 	assert_eq(dialog.initials_of("@icons — Custom node icons"), "IC")

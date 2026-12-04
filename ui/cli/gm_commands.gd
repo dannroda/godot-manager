@@ -164,6 +164,12 @@ static func plugin_add(dir: String, source: String, pin := false) -> PackedStrin
 	return args
 
 
+## Vincula un plugin instalado a mano a `source`: instala encima la más nueva
+## (pisa sus archivos) sin tocar si está activo (eventos).
+static func plugin_adopt(dir: String, source: String) -> PackedStringArray:
+	return _with_dir(dir, ["plugins", "add", source, "--force", "--no-enable"])
+
+
 ## Instala lo que pide plugins.json en las versiones de plugins.lock (eventos).
 static func plugin_install(dir: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins", "install"])

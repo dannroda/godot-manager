@@ -1198,8 +1198,35 @@ msgstr "Saved the “%s” preset."
 msgid "Buscando versiones nuevas…"
 msgstr "Looking for new versions…"
 
-msgid "No hay plugins instalados con «Agregar plugin»: solo esos se pueden actualizar."
-msgstr "No plugins were installed with “Add plugin”: only those can be updated."
+msgid "Ningún plugin tiene una fuente conocida: los instalados a mano se actualizan después de «Vincular…»."
+msgstr "No plugin has a known source: manually installed ones can be updated after “Link…”."
+
+msgid "Vincular…"
+msgstr "Link…"
+
+msgid "Se instaló a mano: decí de dónde salió (Asset Store o GitHub) para poder actualizarlo"
+msgstr "Installed by hand: tell where it came from (Asset Store or GitHub) so it can be updated"
+
+msgid "¿De dónde salió «%s»?"
+msgstr "Where did “%s” come from?"
+
+msgid "Vincular"
+msgstr "Link"
+
+msgid "Es este: lo actualiza desde %s"
+msgstr "This is it: update it from %s"
+
+msgid "Vincular plugin"
+msgstr "Link plugin"
+
+msgid "¿Vincular «%s» a %s?\nSe instala encima la versión más nueva que ande con este Godot: se pierden los cambios hechos a mano en sus archivos."
+msgstr "Link “%s” to %s?\nThe newest version that works with this Godot is installed over it: any changes made by hand to its files are lost."
+
+msgid "Vincular e instalar"
+msgstr "Link and install"
+
+msgid "«%s» quedó vinculado a %s."
+msgstr "“%s” is now linked to %s."
 
 msgid "Los plugins están al día para este Godot."
 msgstr "The plugins are up to date for this Godot."
