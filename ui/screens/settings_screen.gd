@@ -215,6 +215,9 @@ func show_update_result(r: GmResult) -> void:
 	var label: Label = %UpdateResult
 	if not r.ok:
 		label.text = tr("No se pudo consultar: %s") % r.error.message
+	elif (r.value as UpdateInfo).latest.is_empty():
+		# Instalado por un gestor de paquetes: el CLI no consulta GitHub.
+		label.text = tr("No se buscan versiones nuevas: %s.") % (r.value as UpdateInfo).reason
 	elif (r.value as UpdateInfo).update_available:
 		var u: UpdateInfo = r.value
 		label.text = tr("Hay una versión nueva: %s (tenés %s). Aparece arriba, en la ventana principal.") % [u.latest, u.current]

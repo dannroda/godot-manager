@@ -1393,6 +1393,9 @@ msgstr "Couldn't check: %s"
 msgid "Hay una versión nueva: %s (tenés %s). Aparece arriba, en la ventana principal."
 msgstr "There is a new version: %s (you have %s). It shows at the top of the main window."
 
+msgid "No se buscan versiones nuevas: %s."
+msgstr "Not checking for new versions: %s."
+
 msgid "Tenés la última versión (%s)."
 msgstr "You have the latest version (%s)."
 

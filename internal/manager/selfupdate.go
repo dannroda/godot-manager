@@ -72,6 +72,8 @@ func cmdSelfUpdate(args []string) (map[string]any, error) {
 			return nil, printJSON(info)
 		}
 		switch {
+		case info.Latest == "":
+			fmt.Printf("godot-manager %s: no se buscan versiones nuevas porque %s.\n", info.Current, info.Reason)
 		case !info.UpdateAvailable:
 			fmt.Printf("godot-manager %s es la ultima version (%s).\n", info.Current, info.Latest)
 		case info.CanUpdate:
@@ -80,6 +82,9 @@ func cmdSelfUpdate(args []string) (map[string]any, error) {
 			fmt.Printf("Hay una version nueva: %s (tenes %s), pero %s.\n", info.Latest, info.Current, info.Reason)
 		}
 		return nil, nil
+	}
+	if info.Latest == "" {
+		return nil, errf(codeCannotSelfUpdate, "no se puede actualizar solo: %s", info.Reason)
 	}
 	if !info.UpdateAvailable {
 		out.step("godot-manager %s es la ultima version", info.Current)
@@ -105,8 +110,19 @@ func cmdSelfUpdate(args []string) (map[string]any, error) {
 	return map[string]any{"updated": true, "from": info.Current, "version": info.Latest, "replaced": replaced}, nil
 }
 
+// Si lo instalo un gestor de paquetes no consulta GitHub: las versiones
+// nuevas llegan por ese gestor (Latest queda vacio).
 func checkUpdate() (*updateInfo, error) {
-	info := &updateInfo{Current: Version}
+	info := &updateInfo{Current: Version, Asset: selfAssetName(runtime.GOOS, runtime.GOARCH)}
+	exe, exeErr := selfExecutable()
+	if exeErr == nil {
+		info.Dir = filepath.Dir(exe)
+		if pm := packageManager(runtime.GOOS, info.Dir); pm != "" {
+			info.Reason = fmt.Sprintf("lo instalo %s en %s: actualizalo por ahi", packageManagerLabel(pm), info.Dir)
+			return info, nil
+		}
+	}
+
 	var rel release
 	_, err := getJSON(selfAPI+"/releases/latest", &rel)
 	if errors.Is(err, errNotFound) {
@@ -124,19 +140,11 @@ func checkUpdate() (*updateInfo, error) {
 	info.URL = rel.HTMLURL
 	info.UpdateAvailable = isNewerVersion(info.Latest, info.Current)
 
-	info.Asset = selfAssetName(runtime.GOOS, runtime.GOARCH)
-	exe, err := selfExecutable()
-	if err != nil {
-		info.Reason = fmt.Sprintf("no se encontro el ejecutable (%v)", err)
-		return info, nil
-	}
-	info.Dir = filepath.Dir(exe)
-	pm := packageManager(runtime.GOOS, info.Dir)
 	switch {
+	case exeErr != nil:
+		info.Reason = fmt.Sprintf("no se encontro el ejecutable (%v)", exeErr)
 	case !versionCore.MatchString(strings.TrimPrefix(info.Current, "v")):
 		info.Reason = fmt.Sprintf("esta es una version de desarrollo (%s)", info.Current)
-	case pm != "":
-		info.Reason = fmt.Sprintf("lo instalo %s en %s: actualizalo por ahi", packageManagerLabel(pm), info.Dir)
 	case rel.asset(info.Asset) == nil:
 		info.Reason = fmt.Sprintf("la release %s no trae %s", rel.TagName, info.Asset)
 	case !dirWritable(info.Dir):

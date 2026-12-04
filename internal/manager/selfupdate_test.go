@@ -227,8 +227,9 @@ func TestSelfUpdateCannot(t *testing.T) {
 	Version = "2.2.0"
 	if runtime.GOOS != "windows" {
 		selfExecutable = func() (string, error) { return "/usr/bin/godot-manager", nil }
-		info, _ = checkUpdate()
-		if info.CanUpdate || !strings.Contains(info.Reason, "gestor de paquetes") {
+		f.srv.Close() // con gestor de paquetes no se consulta GitHub
+		info, err = checkUpdate()
+		if err != nil || info.CanUpdate || info.Latest != "" || !strings.Contains(info.Reason, "gestor de paquetes") {
 			t.Errorf("/usr/bin: %+v", info)
 		}
 		_, err = cmdSelfUpdate(nil)

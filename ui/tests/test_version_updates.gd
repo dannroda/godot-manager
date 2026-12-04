@@ -146,3 +146,8 @@ func test_settings_update_result() -> void:
 	assert_has(label.text, "tenés 2.4.1")
 	settings.show_update_result(GmResult.failure(CliError.make("network", "sin conexión")))
 	assert_eq(label.text, "No se pudo consultar: sin conexión")
+	var managed := UpdateInfo.new()
+	managed.current = "2.4.1"
+	managed.reason = "lo instalo el gestor de paquetes en /usr/bin: actualizalo por ahi"
+	settings.show_update_result(GmResult.success(managed))
+	assert_eq(label.text, "No se buscan versiones nuevas: %s." % managed.reason)
