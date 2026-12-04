@@ -215,7 +215,7 @@ godot --headless --path ui -s res://tests/run_tests.gd   # GUI tests
 godot --headless --path pluginkit -s res://tests/run_tests.gd   # plugin library tests
 ```
 
-Pushes and pull requests run the three test suites on GitHub Actions (the CLI on Linux, Windows and macOS, plus a real Godot install on macOS). Write each change in the **Unreleased** section of [`CHANGELOG.md`](CHANGELOG.md) as it lands. To release, run **Actions → Release → Run workflow** on `main` with `patch`, `minor`, `major` or an exact version. The workflow runs the tests, builds every archive, moves the Unreleased section under the new version, commits it with the `vX.Y.Z` tag and publishes the release with that section as its notes. A stable release then updates the Arch PKGBUILD and the Scoop manifest (`tools/packaging.go`).
+Pushes and pull requests run the three test suites on GitHub Actions (the CLI on Linux, Windows and macOS, plus a real Godot install on macOS). Write each change in the **Unreleased** section of [`CHANGELOG.md`](CHANGELOG.md) as it lands. To release, run **Actions → Release → Run workflow** on `main` with `patch`, `minor`, `major` or an exact version. The workflow builds every archive into a draft release while the tests run (so a slow macOS runner only delays publishing). Once the tests pass, it moves the Unreleased section under the new version, commits it with the `vX.Y.Z` tag and publishes the draft with that section as its notes. If anything fails, the draft is deleted; a later run replaces any draft left behind. A stable release then updates the Arch PKGBUILD and the Scoop manifest (`tools/packaging.go`).
 
 ```sh
 gh workflow run release.yml -f bump=patch
