@@ -46,6 +46,16 @@ static func install(version: String, mono := false, debug_symbols := false,
 	return args
 
 
+## Borra esos export templates (plataformas o variantes) de una versión
+## instalada. La UI confirma antes, así que va con --yes.
+static func remove_templates(version: String, mono: bool, kinds: PackedStringArray) -> PackedStringArray:
+	var args: PackedStringArray = ["--json", "templates", version]
+	if mono:
+		args.append("--mono")
+	args.append_array(["--remove=" + ",".join(kinds), "--yes"])
+	return args
+
+
 ## Export templates de una versión instalada. `debug_symbols_only`: solo los
 ## símbolos de los templates ya instalados.
 static func templates(version: String, mono := false, platforms: PackedStringArray = [],

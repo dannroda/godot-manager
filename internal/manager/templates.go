@@ -333,16 +333,66 @@ func installTemplateSymbols(ver string, mono bool, spec []string) error {
 	return nil
 }
 
+// Borra de los templates instalados los archivos de esos tipos, con sus
+// simbolos de debug. Si no queda ningun template, borra la carpeta entera.
+func removeTemplates(ver string, mono bool, kinds []string) (map[string]any, error) {
+	dest := filepath.Join(templatesBase, templatesName(ver, mono))
+	ents, err := os.ReadDir(dest)
+	if err != nil {
+		return nil, errf(codeNotInstalled, "los export templates de '%s' no estan instalados en %s", ver, dest)
+	}
+	var names []string
+	var size int64
+	for _, e := range ents {
+		// los simbolos: <id>.debugsymbols (archivo, o carpeta en android) y godot_<id>.dSYM
+		id := strings.TrimSuffix(strings.TrimSuffix(strings.TrimPrefix(e.Name(), "godot_"), ".dSYM"), ".debugsymbols")
+		if kindMatches(id, kinds) {
+			names = append(names, e.Name())
+			size += dirSize(filepath.Join(dest, e.Name()))
+		}
+	}
+	if len(names) == 0 {
+		out.step("No hay templates de %s instalados en %s", strings.Join(kinds, " "), dest)
+	} else {
+		out.step("Se borran de %s: %s (%s)", dest, strings.Join(names, " "), humanSize(size))
+		ok, err := confirm("¿Borrar?")
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			out.step("Cancelado.")
+			return nil, nil
+		}
+		for _, n := range names {
+			if err := os.RemoveAll(filepath.Join(dest, n)); err != nil {
+				return nil, err
+			}
+		}
+	}
+	if len(installedPlatforms(dest)) == 0 {
+		if err := os.RemoveAll(dest); err != nil {
+			return nil, err
+		}
+		out.step("No quedan templates: se borro %s", dest)
+	}
+	removed := names
+	if removed == nil {
+		removed = []string{}
+	}
+	return map[string]any{"version": ver, "templates_dir": dest, "removed": removed,
+		"platforms": installedPlatforms(dest), "kinds": installedTemplateKinds(dest)}, nil
+}
+
 func cmdTemplates(args []string) (map[string]any, error) {
 	if len(args) == 0 {
-		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--yes]")
+		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--remove=<p>,...] [--yes]")
 	}
-	pos, set, err := parseFlags(args, []string{"--mono", "--debugsymbolsonly"}, []string{"--platforms"}, []string{"--debugsymbols"})
+	pos, set, err := parseFlags(args, []string{"--mono", "--debugsymbolsonly"}, []string{"--platforms", "--remove"}, []string{"--debugsymbols"})
 	if err != nil {
 		return nil, err
 	}
 	if len(pos) != 1 {
-		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--yes]")
+		return nil, errf(codeInvalidArgs, "uso: godot-manager templates <version> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]] [--debugsymbolsonly] [--remove=<p>,...] [--yes]")
 	}
 	ver := pos[0]
 	if !validName(ver) {
@@ -350,6 +400,18 @@ func cmdTemplates(args []string) (map[string]any, error) {
 	}
 	_, mono := set["--mono"]
 	_, only := set["--debugsymbolsonly"]
+	if rStr, ok := set["--remove"]; ok {
+		for k := range set {
+			if k != "--remove" && k != "--mono" {
+				return nil, errf(codeInvalidArgs, "--remove no se combina con %s", k)
+			}
+		}
+		kinds, err := parsePlatforms(rStr)
+		if err != nil {
+			return nil, err
+		}
+		return removeTemplates(ver, mono, kinds)
+	}
 	var platforms, symbols []string
 	if pStr, ok := set["--platforms"]; ok {
 		p, err := parsePlatforms(pStr)

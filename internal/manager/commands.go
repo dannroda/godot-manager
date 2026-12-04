@@ -30,7 +30,7 @@ var commandSpecs = []commandSpec{
 	{name: "list-remote", jsonAfter: true, options: []string{"stable", "dev", "latest"}},
 	{name: "install", events: true, yes: true, options: []string{"--mono", "--debugsymbols", "--templates", "--platforms=", "--no-verify", "--yes"}},
 	{name: "symbols", events: true, yes: true, versionArg: true},
-	{name: "templates", events: true, yes: true, options: []string{"--mono", "--platforms=", "--debugsymbols", "--debugsymbolsonly", "--yes"}},
+	{name: "templates", events: true, yes: true, options: []string{"--mono", "--platforms=", "--debugsymbols", "--debugsymbolsonly", "--remove=", "--yes"}},
 	{name: "add", options: []string{"--symlink", "--force"}},
 	{name: "remove", yes: true, versionArg: true, options: []string{"--yes", "--templates"}},
 	{name: "set", versionArg: true},
@@ -518,7 +518,7 @@ Comandos:
   symbols <ver>                     Agrega los simbolos de debug a una version oficial instalada
                                     (>= 4.8-beta1, linux y windows)
   templates <ver> [--mono] [--platforms=<p>,...] [--debugsymbols[=<id|plataforma>,...|all]]
-            [--debugsymbolsonly] [--yes]
+            [--debugsymbolsonly] [--remove=<p>,...] [--yes]
                                     Instala los export templates oficiales de una version y,
                                     opcionalmente, sus simbolos de debug (>= 4.8-beta1).
                                     --platforms: %s
@@ -532,6 +532,8 @@ Comandos:
                                       macos_debug.arm64, android_release...
                                     --debugsymbolsonly: no toca los templates, solo baja los
                                       simbolos de los ya instalados (todos, o los filtrados)
+                                    --remove=<p>,...: borra esos templates (plataformas o
+                                      variantes) y sus simbolos; sin ninguno, la carpeta
   add <nombre> <path> [--symlink] [--force]
                                     Agrega un binario custom (build propio). Si el nombre
                                     ya existe falla, salvo con --force (lo reemplaza)

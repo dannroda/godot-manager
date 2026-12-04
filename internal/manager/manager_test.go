@@ -348,3 +348,31 @@ func TestTemplateKinds(t *testing.T) {
 		t.Errorf("parsePlatforms: %v %v", ps, err)
 	}
 }
+
+func TestRemoveTemplates(t *testing.T) {
+	pt, py := templatesBase, assumeYes
+	t.Cleanup(func() { templatesBase, assumeYes = pt, py })
+	templatesBase, assumeYes = t.TempDir(), true
+	dest := filepath.Join(templatesBase, "4.8.stable")
+	os.MkdirAll(filepath.Join(dest, "android_release.debugsymbols"), 0o755)
+	for _, f := range []string{"version.txt", "icudt_godot.dat", "linux_debug.x86_64", "linux_debug.x86_64.debugsymbols",
+		"linux_debug.arm64", "android_release.apk", "web_dlink_debug.zip", "web_debug.zip"} {
+		os.WriteFile(filepath.Join(dest, f), nil, 0o644)
+	}
+	res, err := removeTemplates("4.8-stable", false, []string{"linux.x86_64", "android", "web.threads"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(installedTemplateKinds(dest), ","); got != "linux,linux.arm64,web,web.dlink" {
+		t.Errorf("quedaron %s (borro %v)", got, res["removed"])
+	}
+	if exists(filepath.Join(dest, "linux_debug.x86_64.debugsymbols")) || exists(filepath.Join(dest, "android_release.debugsymbols")) {
+		t.Error("no borro los simbolos")
+	}
+	if _, err := removeTemplates("4.8-stable", false, []string{"linux", "web"}); err != nil || exists(dest) {
+		t.Errorf("sin templates tiene que borrar la carpeta: %v", err)
+	}
+	if _, err := removeTemplates("4.8-stable", false, []string{"linux"}); err == nil {
+		t.Error("sin carpeta tiene que fallar")
+	}
+}

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://panels/template_list.gd" id="1_tl"]
+
+[node name="TemplateList" type="VBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("1_tl")
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "Export templates instalados"
+
+[node name="TemplateTree" type="Tree" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 160)
+layout_mode = 2
+size_flags_vertical = 3
+hide_root = true
+
+[node name="RemoveTemplates" type="Button" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+text = "Borrar seleccionados"
+
+[node name="ConfirmRemove" type="ConfirmationDialog" parent="."]
+unique_name_in_owner = true
+title = "Borrar export templates"
+ok_button_text = "Borrar"

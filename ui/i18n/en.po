@@ -1596,3 +1596,18 @@ msgstr "GitHub returned no releases."
 #: screens/settings_screen.gd
 msgid "el gestor de paquetes"
 msgstr "the package manager"
+
+msgid "¿Borrar estos export templates de %s?\n%s"
+msgstr "Delete these export templates from %s?\n%s"
+
+msgid "Borrando templates de %s"
+msgstr "Deleting templates from %s"
+
+msgid "Export templates instalados"
+msgstr "Installed export templates"
+
+msgid "Borrar seleccionados"
+msgstr "Delete selected"
+
+msgid "Borrar export templates"
+msgstr "Delete export templates"

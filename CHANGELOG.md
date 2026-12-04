@@ -4,6 +4,10 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **Remove individual export templates:** `templates <ver> --remove=<platform|variant>,...` deletes just those templates and their debug symbols (and the whole folder once none are left). In Versions, the inspector lists the installed templates grouped by platform with checkboxes, and "Delete selected" removes the checked ones.
+
 ## [2.6.2] - 2026-12-04
 
 ### Added
