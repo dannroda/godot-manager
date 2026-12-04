@@ -27,7 +27,7 @@ func test_pinned() -> void:
 func test_default() -> void:
 	var s := ProjectStatus.from_job(_job(0, '{"path":"/v/4.7/godot","version":"4.7.2-stable","source":"default"}'))
 	assert_eq(s.state, ProjectStatus.State.DEFAULT)
-	assert_eq(s.text(), "4.7.2-stable · default")
+	assert_eq(s.text(), "4.7.2-stable · por defecto")
 
 
 func test_not_installed_uses_version_field() -> void:
@@ -173,8 +173,10 @@ func test_screen_three_projects() -> void:
 	assert_eq(output.plain_text(), "", "un which con not_installed no ensucia Salida (la fila ya lo muestra)")
 	output.queue_free()
 	assert_eq(screen.statuses[pinned].text(), "4.2-fake · fijada")
-	assert_eq(screen.statuses[plain].text(), "4.3-fake · default")
+	assert_eq(screen.statuses[plain].text(), "4.3-fake · por defecto")
 	assert_eq(screen.statuses[missing].text(), "9.9-nope no instalada")
+	assert_eq(ProjectStatus.names_using("4.2-fake", screen.entries, screen.statuses).size(), 1, "Borrar avisa con los proyectos que usan la versión")
+	assert_eq(ProjectStatus.names_using("9.9-nope", screen.entries, screen.statuses).size(), 0, "la que no está instalada no la usa nadie")
 	assert_false(screen.statuses.has(fx.root.path_join("borrado")), "a los que faltan no se les pregunta")
 	var row := _row(screen, missing)
 	assert_true((row.get_node("%Install") as Button).visible)
@@ -199,12 +201,12 @@ func test_screen_three_projects() -> void:
 	var job := GmCli.write(GmCommands.set_default("4.2-fake"))
 	await job.finished
 	await wait_frames(1)  # versions_changed sale después de finished.
-	assert_true(screen.is_resolving(), "cambiar la default vuelve a preguntar")
+	assert_true(screen.is_resolving(), "cambiar la versión por defecto vuelve a preguntar")
 	for i in 300:
 		if not screen.is_resolving():
 			break
 		await wait_frames(1)
-	assert_eq(screen.statuses[plain].text(), "4.2-fake · default")
+	assert_eq(screen.statuses[plain].text(), "4.2-fake · por defecto")
 	screen.queue_free()
 	await wait_frames(1)
 	_teardown_cli()

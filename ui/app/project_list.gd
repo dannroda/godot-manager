@@ -11,12 +11,14 @@ const SCAN_DEPTH := 5
 ## como .godot y .git).
 const SKIP_DIRS: PackedStringArray = ["node_modules", "__pycache__"]
 
-enum Sort { NAME, MODIFIED, PATH }
+## STATUS: primero los que no se pueden abrir (versión sin instalar o error).
+enum Sort { NAME, MODIFIED, PATH, STATUS }
 
 const SORT_LABELS := {
 	Sort.MODIFIED: "Última modificación",
 	Sort.NAME: "Nombre",
 	Sort.PATH: "Ruta",
+	Sort.STATUS: "Estado",
 }
 
 var paths := PackedStringArray()
@@ -150,7 +152,8 @@ static func read_pm_list(path: String) -> Dictionary:
 
 
 ## Las que coinciden con `query` (nombre o ruta, sin mayúsculas), ordenadas.
-static func apply(entries: Array[ProjectEntry], query: String, by: Sort) -> Array[ProjectEntry]:
+## `problems`: rutas con problemas (las pone primero Sort.STATUS).
+static func apply(entries: Array[ProjectEntry], query: String, by: Sort, problems := {}) -> Array[ProjectEntry]:
 	var q := query.strip_edges().to_lower()
 	var out: Array[ProjectEntry] = []
 	for e in entries:
@@ -163,6 +166,13 @@ static func apply(entries: Array[ProjectEntry], query: String, by: Sort) -> Arra
 		Sort.PATH:
 			out.sort_custom(func(a: ProjectEntry, b: ProjectEntry) -> bool:
 				return a.path.naturalnocasecmp_to(b.path) < 0)
+		Sort.STATUS:
+			out.sort_custom(func(a: ProjectEntry, b: ProjectEntry) -> bool:
+				var pa := problems.has(a.path) or a.missing
+				var pb := problems.has(b.path) or b.missing
+				if pa != pb:
+					return pa
+				return _by_name(a, b))
 		_:
 			out.sort_custom(func(a: ProjectEntry, b: ProjectEntry) -> bool:
 				if a.modified != b.modified:

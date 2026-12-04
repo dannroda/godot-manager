@@ -57,7 +57,7 @@ func test_validation_and_command() -> void:
 	dialog.show_versions([_version("4.5.1-stable", "4.5.1-stable", true), _version("3.6-stable", "3.6-stable"),
 		_version("mio", "", false, true)])
 	var version: OptionButton = dialog.get_node("%Version")
-	assert_eq(version.get_item_text(0), "La default (4.5.1-stable)")
+	assert_eq(version.get_item_text(0), "La versión por defecto (4.5.1-stable)")
 	assert_eq(version.item_count, 3, "sin la 3.6")
 	assert_false(dialog._validate(), "sin nombre")
 	assert_eq(_target(), "Poné un nombre.")
@@ -120,11 +120,11 @@ func test_dir_naming() -> void:
 func test_read_convention() -> void:
 	var dir := root.path_join("config")
 	DirAccess.make_dir_recursive_absolute(dir)
-	assert_eq(DirNaming.read_convention(dir), DirNaming.Convention.KEBAB, "sin ajustes: la default de Godot")
+	assert_eq(DirNaming.read_convention(dir), DirNaming.Convention.KEBAB, "sin ajustes: la versión por defecto de Godot")
 	var write := func(file: String, text: String) -> void:
 		FileAccess.open(dir.path_join(file), FileAccess.WRITE).store_string(text)
 	write.call("editor_settings-4.7.tres", "[resource]\nproject_manager/directory_naming_convention = 4\n")
 	write.call("editor_settings-4.10.tres", "[gd_resource type=\"EditorSettings\" format=3]\n\n[resource]\nproject_manager/directory_naming_convention = 2\n")
 	assert_eq(DirNaming.read_convention(dir), DirNaming.Convention.SNAKE, "el de la versión más nueva (4.10 > 4.7)")
 	write.call("editor_settings-4.10.tres", "[resource]\ninterface/editor/x = 1\n")
-	assert_eq(DirNaming.read_convention(dir), DirNaming.Convention.KEBAB, "sin el ajuste: la default")
+	assert_eq(DirNaming.read_convention(dir), DirNaming.Convention.KEBAB, "sin el ajuste: la versión por defecto")

@@ -151,7 +151,7 @@ text = "Ver en GitHub"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-flat = true
+theme_type_variation = &"DangerButton"
 disabled = true
 text = "Desinstalar…"
 

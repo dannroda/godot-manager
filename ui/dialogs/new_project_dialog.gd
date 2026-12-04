@@ -89,7 +89,7 @@ func show_versions(list: Array) -> void:
 	for v: InstalledVersion in list:
 		if v.is_default:
 			default_name = v.name
-	_version.add_item(tr("La default (%s)") % default_name if not default_name.is_empty() else tr("La default"))
+	_version.add_item(tr("La versión por defecto (%s)") % default_name if not default_name.is_empty() else tr("La versión por defecto"))
 	_version.set_item_metadata(0, "")
 	for v: InstalledVersion in list:
 		if not v.custom and GmParse.version_numbers(v.tag)[0] < 4:

@@ -49,21 +49,26 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Path" type="Label" parent="HBox/Info" unique_id=1986223474]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(100, 0)
+[node name="Bottom" type="HBoxContainer" parent="HBox/Info" unique_id=1986223475]
 layout_mode = 2
-size_flags_horizontal = 3
-theme_type_variation = &"DimLabel"
-text_overrun_behavior = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
 
-[node name="Uses" type="Label" parent="HBox" unique_id=1040550350]
+[node name="Uses" type="Label" parent="HBox/Info/Bottom" unique_id=1040550350]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 1
 theme_type_variation = &"DimLabel"
-horizontal_alignment = 2
+
+[node name="Path" type="Label" parent="HBox/Info/Bottom" unique_id=1986223474]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_type_variation = &"DimLabel"
+text_overrun_behavior = 3
 
 [node name="Install" type="Button" parent="HBox" unique_id=21927818]
 unique_name_in_owner = true

@@ -123,11 +123,11 @@ msgid "Elegir el ejecutable de Godot"
 msgstr "Choose the Godot executable"
 
 #: dialogs/change_version_dialog.gd
-msgid "Usar la default (%s)"
+msgid "Usar la versión por defecto (%s)"
 msgstr "Use the default (%s)"
 
 #: dialogs/change_version_dialog.gd
-msgid "Usar la default"
+msgid "Usar la versión por defecto"
 msgstr "Use the default"
 
 #: dialogs/change_version_dialog.gd
@@ -157,10 +157,6 @@ msgstr "Change"
 #: dialogs/change_version_dialog.tscn
 msgid "Abrir con:"
 msgstr "Open with:"
-
-#: dialogs/change_version_dialog.tscn
-msgid "Se va a correr:"
-msgstr "Will run:"
 
 #: dialogs/delete_version_dialog.tscn
 msgid "Borrar versión"
@@ -343,10 +339,6 @@ msgid "Refrescar"
 msgstr "Refresh"
 
 #: screens/installed_screen.tscn
-msgid "Abrir editor"
-msgstr "Open editor"
-
-#: screens/installed_screen.tscn
 msgid "Usar por defecto"
 msgstr "Set as default"
 
@@ -399,7 +391,7 @@ msgid "Listo: «%s» %s."
 msgstr "Done: “%s” %s."
 
 #: screens/projects_screen.gd
-msgid "usa la default"
+msgid "usa la versión por defecto"
 msgstr "uses the default"
 
 #: screens/projects_screen.gd
@@ -727,7 +719,7 @@ msgid "%s · fijada"
 msgstr "%s · pinned"
 
 #: app/project_status.gd
-msgid "%s · default"
+msgid "%s · por defecto"
 msgstr "%s · default"
 
 #: app/project_status.gd
@@ -926,7 +918,7 @@ msgstr "Use %s"
 msgid "Fija el proyecto a %s"
 msgstr "Pins the project to %s"
 
-msgid "«%s» usa la versión default, %s, que no está instalada."
+msgid "«%s» usa la versión por defecto, %s, que no está instalada."
 msgstr "“%s” uses the default version, %s, which is not installed."
 
 msgid "«%s» está fijado a %s, que no está instalada."
@@ -938,10 +930,10 @@ msgstr "There are no other installed versions."
 msgid "Fija el proyecto a una de las versiones instaladas"
 msgstr "Pins the project to one of the installed versions"
 
-msgid "No hay una versión default instalada."
+msgid "No hay una versión por defecto instalada."
 msgstr "There is no installed default version."
 
-msgid "El proyecto pasa a abrirse con la default"
+msgid "El proyecto pasa a abrirse con la versión por defecto"
 msgstr "The project will open with the default"
 
 msgid "Como mucho una vez por día, pregunta a GitHub si hay una release nueva de godot-manager"
@@ -1009,7 +1001,7 @@ msgid "Liberar espacio…"
 msgstr "Free up space…"
 
 #: screens/installed_screen.tscn
-msgid "Borra las versiones que no usa la default ni ningún proyecto"
+msgid "Borra las versiones que no son la versión por defecto ni las usa ningún proyecto"
 msgstr "Deletes the versions that are not the default and that no project uses"
 
 #: dialogs/prune_dialog.gd
@@ -1025,11 +1017,11 @@ msgid "%s — %s + export templates (%s)"
 msgstr "%s — %s + export templates (%s)"
 
 #: dialogs/prune_dialog.gd
-msgid "No hay versiones sin usar: todas son la default o las usa algún proyecto."
+msgid "No hay versiones sin usar: todas son la versión por defecto o las usa algún proyecto."
 msgstr "No unused versions: each one is the default or a project uses it."
 
 #: dialogs/prune_dialog.gd
-msgid "Estas versiones no las usa la default ni ningún proyecto de la lista o del Project Manager de Godot. Se liberan %s."
+msgid "Estas versiones no son la versión por defecto ni las usa ningún proyecto de la lista o del Project Manager de Godot. Se liberan %s."
 msgstr "These versions are not the default, and no project in the list or in Godot's Project Manager uses them. This frees %s."
 
 #: dialogs/prune_dialog.gd
@@ -1128,10 +1120,10 @@ msgstr "It stays on that version: Update leaves it alone (useful if the project 
 msgid "Fijar la versión que se instale"
 msgstr "Pin the installed version"
 
-msgid "La default (%s)"
+msgid "La versión por defecto (%s)"
 msgstr "The default (%s)"
 
-msgid "La default"
+msgid "La versión por defecto"
 msgstr "The default"
 
 msgid "Ninguno"
@@ -1176,7 +1168,7 @@ msgstr "In folder:"
 msgid "Versión de Godot:"
 msgstr "Godot version:"
 
-msgid "Con una versión puntual, el proyecto la fija en su .godot-version; con la default, sigue a la default"
+msgid "Con una versión puntual, el proyecto la fija en su .godot-version; si no, sigue a la versión por defecto"
 msgstr "With a specific version, the project pins it in its .godot-version; with the default, it follows the default"
 
 msgid "Renderer:"
@@ -1259,12 +1251,6 @@ msgstr "the installed version doesn't work with the project's Godot"
 
 msgid "Instala %s (no pisa archivos cambiados a mano)"
 msgstr "Installs %s (files changed by hand are not overwritten)"
-
-msgid "Soltar"
-msgstr "Unpin"
-
-msgid "Fijar"
-msgstr "Pin"
 
 msgid "Vuelve a seguir la versión más nueva que ande"
 msgstr "Goes back to following the newest version that works"
@@ -1522,7 +1508,7 @@ msgid "Export templates: %s"
 msgstr "Export templates: %s"
 
 #: main.gd
-msgid "Default: %s"
+msgid "Por defecto: %s"
 msgstr "Default: %s"
 
 #: screens/settings_screen.gd
@@ -1610,3 +1596,67 @@ msgstr "Delete selected"
 
 msgid "Borrar export templates"
 msgstr "Delete export templates"
+
+#: dialogs/delete_version_dialog.gd
+msgid "La usan %d proyectos de la lista (%s): van a quedar con la versión sin instalar."
+msgstr "Used by %d projects in the list (%s): their version will no longer be installed."
+
+#: screens/installed_screen.tscn
+msgid "Borra la carpeta de esta versión (pide confirmación)"
+msgstr "Deletes this version's folder (asks first)"
+
+#: screens/installed_screen.tscn
+msgid "Borrar…"
+msgstr "Delete…"
+
+#: screens/installed_screen.tscn
+msgid "Abre el Project Manager de Godot de esta versión"
+msgstr "Opens this version's Godot Project Manager"
+
+#: screens/installed_screen.tscn
+msgid "Abrir Project Manager"
+msgstr "Open Project Manager"
+
+#: rows/version_row.gd
+msgid "Templates (%d)"
+msgstr "Templates (%d)"
+
+#: app/project_list.gd
+msgid "Estado"
+msgstr "Status"
+
+#: screens/settings_screen.tscn
+msgid "El idioma nuevo se ve al volver a abrir Godot Manager."
+msgstr "The new language shows after reopening Godot Manager."
+
+#: main.tscn
+msgid "Ajustes sin guardar"
+msgstr "Unsaved settings"
+
+#: main.tscn
+msgid "Seguir editando"
+msgstr "Keep editing"
+
+#: main.tscn
+msgid "Hay cambios en Ajustes que no se guardaron."
+msgstr "Settings has changes that were not saved."
+
+#: main.gd
+msgid "Descartar"
+msgstr "Discard"
+
+#: dialogs/project_plugins.gd
+msgid "Dejar de fijar"
+msgstr "Unpin"
+
+#: dialogs/project_plugins.gd
+msgid "Fijar versión"
+msgstr "Pin version"
+
+#: dialogs/install_form.tscn dialogs/change_version_dialog.tscn
+msgid "Ver el comando"
+msgstr "Show command"
+
+#: dialogs/install_form.tscn dialogs/change_version_dialog.tscn
+msgid "Lo que corre godot-manager, para hacerlo desde una terminal"
+msgstr "What godot-manager runs, to do it from a terminal"

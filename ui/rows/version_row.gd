@@ -41,7 +41,9 @@ func _fill() -> void:
 	if version.custom:
 		_add_tag(tr("Build propio"))
 	if not version.template_platforms.is_empty():
-		_add_tag(tr("Templates: %s") % ", ".join(version.template_platforms))
+		# Corta en la fila; la lista entera va en el tooltip y en el panel.
+		var templates := _add_tag(tr("Templates (%d)") % version.template_platforms.size())
+		templates.tooltip_text = tr("Templates: %s") % ", ".join(version.template_platforms)
 	if update != null:
 		var tag := _add_tag(tr("Nueva: %s") % update.latest)
 		tag.tooltip_text = tr("Ya está instalada") if update.installed \
@@ -51,5 +53,7 @@ func _fill() -> void:
 func _add_tag(text: String) -> Control:
 	var tag: Control = TAG_SCENE.instantiate()
 	(tag.get_node("Text") as Label).text = text
+	# Para que se vea el tooltip; el clic sigue llegando a la fila.
+	tag.mouse_filter = Control.MOUSE_FILTER_PASS
 	_tags.add_child(tag)
 	return tag

@@ -16,7 +16,6 @@ signal count_changed(count: int)
 
 const ROW_SCENE := preload("res://rows/project_row.tscn")
 const MissingVersionDialog := preload("res://dialogs/missing_version_dialog.gd")
-const ERROR_COLOR := preload("res://rows/project_row.gd").ERROR_COLOR
 ## Cuántos `which` corren a la vez.
 const WHICH_PARALLEL := 4
 
@@ -191,6 +190,9 @@ func _which_worker() -> void:
 			statuses[p] = ProjectStatus.from_job(job)
 			_update_row(p)
 	_which_running -= 1
+	# Ordenado por estado: se reordena una vez, cuando están todos.
+	if list.sort == ProjectList.Sort.STATUS and not is_resolving() and is_instance_valid(self):
+		_rebuild()
 
 
 func _update_row(path: String) -> void:
@@ -284,7 +286,7 @@ func change_version(args: PackedStringArray, path := "", then_open := OpenAfter.
 		return job
 	var project := _entry(target_path)
 	_set_status(tr("Listo: «%s» %s.") % [project.name if project != null else target_path,
-		tr("usa la default") if args.has("--unset") else tr("usa %s") % args[-1]])
+		tr("usa la versión por defecto") if args.has("--unset") else tr("usa %s") % args[-1]])
 	if not target_path.is_empty():
 		resolve_versions(PackedStringArray([target_path]))
 	if then_open != OpenAfter.NONE and project != null:
@@ -487,7 +489,7 @@ func is_scanning() -> bool:
 
 ## Los proyectos que se ven ahora, en orden.
 func visible_projects() -> Array[ProjectEntry]:
-	return ProjectList.apply(entries, _search.text, list.sort)
+	return ProjectList.apply(entries, _search.text, list.sort, ProjectStatus.problem_paths(statuses))
 
 
 func _rebuild() -> void:
@@ -606,11 +608,8 @@ func _update_inspector() -> void:
 	%InspUses.visible = st != null
 	if st != null:
 		# Sin versión resuelta (buscando, no instalada, error) va el estado solo.
-		%InspUses.text = tr("Abre con %s") % st.text() if has_version else st.text()
-		if st.is_error():
-			%InspUses.add_theme_color_override(&"font_color", ERROR_COLOR)
-		else:
-			%InspUses.remove_theme_color_override(&"font_color")
+		%InspUses.text = tr("Abre con %s") % st.text() if has_version else ("⚠ " + st.text() if st.is_error() else st.text())
+		%InspUses.theme_type_variation = &"ErrorLabel" if st.is_error() else &""
 	%Open.text = tr("Abrir en %s") % st.resolution.version if has_version else tr("Abrir")
 
 

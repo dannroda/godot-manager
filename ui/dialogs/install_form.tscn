@@ -62,12 +62,18 @@ columns = 4
 [node name="Separator" type="HSeparator" parent="." unique_id=884871674]
 layout_mode = 2
 
-[node name="CommandLabel" type="Label" parent="." unique_id=1486064959]
+[node name="CommandLabel" type="Button" parent="." unique_id=1486064959]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
-text = "Se va a correr:"
+size_flags_horizontal = 0
+tooltip_text = "Lo que corre godot-manager, para hacerlo desde una terminal"
+toggle_mode = true
+flat = true
+text = "Ver el comando"
 
 [node name="CommandPanel" type="PanelContainer" parent="." unique_id=2097269038]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"ListPanel"
 
@@ -87,4 +93,4 @@ theme_type_variation = &"DimLabel"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.7058824, 0.3019608, 1)
+theme_type_variation = &"WarningLabel"

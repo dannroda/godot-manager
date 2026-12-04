@@ -21,6 +21,10 @@ const TEXT_DIM := Color("#b8bec7")
 const TEXT_MUTED := Color("#767d87")
 const ACCENT := Color("#70bafa")
 const ON_ACCENT := Color("#0f1a24")
+## Colores de estado: errores y acciones que borran, avisos, resultados bien.
+const DANGER := Color("#ff8a80")
+const WARNING := Color("#ffb44d")
+const SUCCESS := Color("#8fd18f")
 
 
 func _init() -> void:
@@ -165,6 +169,18 @@ func _init() -> void:
 	banner.border_width_bottom = 1
 	banner.border_color = Color("#a8474f")
 	t.set_stylebox("panel", "ErrorBanner", banner)
+	# Textos de estado y botones que borran.
+	for v: Array in [["ErrorLabel", DANGER], ["WarningLabel", WARNING], ["SuccessLabel", SUCCESS],
+			["InfoLabel", ACCENT]]:
+		_variant(t, v[0], "Label")
+		t.set_color("font_color", v[0], v[1])
+	_variant(t, "DangerButton", "Button")
+	for c: String in ["font_color", "font_focus_color", "icon_normal_color", "icon_focus_color"]:
+		t.set_color(c, "DangerButton", DANGER)
+	for c: String in ["font_hover_color", "font_pressed_color", "font_hover_pressed_color",
+			"icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color"]:
+		t.set_color(c, "DangerButton", DANGER.lightened(0.2))
+	t.set_stylebox("hover", "DangerButton", _bordered(Color("#3a2226"), DANGER.darkened(0.3), RADIUS + 2, 10, 6))
 	_variant(t, "Tag", "PanelContainer")
 	t.set_stylebox("panel", "Tag", _box(Color(1, 1, 1, 0.1), RADIUS, 6, 1))
 
@@ -197,25 +213,29 @@ func _style_base_controls(t: Theme) -> void:
 	t.set_color("font_disabled_color", "Button", TEXT_MUTED)
 	t.set_color("icon_disabled_color", "Button", TEXT_MUTED)
 
-	# CheckBox sin caja de botón de fondo.
+	# CheckBox y CheckButton (interruptor) sin caja de botón de fondo.
 	var cb_empty := _empty(4, 4)
-	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		t.set_stylebox(st, "CheckBox", cb_empty)
-	t.set_stylebox("focus", "CheckBox", _focus_ring(RADIUS + 1, ACCENT))
-	t.set_color("font_color", "CheckBox", TEXT)
-	t.set_color("font_hover_color", "CheckBox", Color.WHITE)
-	t.set_color("font_pressed_color", "CheckBox", TEXT)
-	t.set_color("font_hover_pressed_color", "CheckBox", Color.WHITE)
-	t.set_color("font_focus_color", "CheckBox", Color.WHITE)
-	t.set_color("font_disabled_color", "CheckBox", TEXT_MUTED)
-	# El icono "sin tildar" por defecto no se ve sobre el fondo oscuro.
+	for type: String in ["CheckBox", "CheckButton"]:
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+			t.set_stylebox(st, type, cb_empty)
+		t.set_stylebox("focus", type, _focus_ring(RADIUS + 1, ACCENT))
+		t.set_color("font_color", type, TEXT)
+		t.set_color("font_hover_color", type, Color.WHITE)
+		t.set_color("font_pressed_color", type, TEXT)
+		t.set_color("font_hover_pressed_color", type, Color.WHITE)
+		t.set_color("font_focus_color", type, Color.WHITE)
+		t.set_color("font_disabled_color", type, TEXT_MUTED)
+	# El icono "sin tildar" por defecto no se ve sobre el fondo oscuro. El del
+	# CheckButton es el interruptor apagado: uno propio con la pista visible.
+	var switch_off := _switch_off_icon()
+	t.set_icon("unchecked", "CheckButton", switch_off)
+	t.set_icon("unchecked_disabled", "CheckButton", switch_off)
 	var box := _unchecked_icon(false)
 	var radio := _unchecked_icon(true)
-	for type: String in ["CheckBox", "CheckButton"]:
-		t.set_icon("unchecked", type, box)
-		t.set_icon("unchecked_disabled", type, box)
-		t.set_icon("radio_unchecked", type, radio)
-		t.set_icon("radio_unchecked_disabled", type, radio)
+	t.set_icon("unchecked", "CheckBox", box)
+	t.set_icon("unchecked_disabled", "CheckBox", box)
+	t.set_icon("radio_unchecked", "CheckBox", radio)
+	t.set_icon("radio_unchecked_disabled", "CheckBox", radio)
 	t.set_icon("unchecked", "Tree", box)
 	t.set_icon("unchecked_disabled", "Tree", box)
 	t.set_icon("unchecked", "PopupMenu", box)
@@ -280,6 +300,27 @@ func _style_base_controls(t: Theme) -> void:
 	t.set_stylebox("split_bar_background", "HSplitContainer", StyleBoxEmpty.new())
 	t.set_stylebox("panel", "Panel", _box(BG, 0))
 	t.set_stylebox("panel", "PanelContainer", _bordered(SIDEBAR, LINE, RADIUS + 2, 10, 10))
+
+
+## Interruptor apagado de 32×16 (como el de Godot): pista gris y perilla a la izquierda.
+func _switch_off_icon() -> ImageTexture:
+	var img := Image.create_empty(32, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 32:
+			var p := Vector2(x + 0.5, y + 0.5)
+			# Distancia a la cápsula de la pista y al círculo de la perilla.
+			var track := 7.5 - p.distance_to(Vector2(clampf(p.x, 8.0, 24.0), 8.0))
+			var knob := 5.0 - p.distance_to(Vector2(8.0, 8.0))
+			var c := Color.TRANSPARENT
+			if track >= 0.0:
+				c = LINE_STRONG.lerp(TEXT_MUTED, clampf(1.0 - track, 0.0, 1.0) * 0.6)
+				c.a = clampf(track + 0.5, 0.0, 1.0)
+			if knob >= -0.5:
+				var k := TEXT_DIM
+				k.a = clampf(knob + 0.5, 0.0, 1.0)
+				c = c.blend(k)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
 
 
 ## Casilla (o círculo) vacía de 16 px: fondo de campo y borde visible.

@@ -34,6 +34,7 @@ var _platform_boxes := {}
 
 
 func _ready() -> void:
+	%CommandLabel.toggled.connect(func(on: bool) -> void: %CommandPanel.visible = on)
 	_grid.columns = platform_columns
 	_version.visible = show_title
 	var group := ButtonGroup.new()
@@ -135,7 +136,7 @@ func _read_ui() -> void:
 			chosen.append(p)
 	options.platforms = chosen
 	_grid.visible = options.wants_templates()
-	_command.text = CliJob.format_command(options.command())
+	_command.text = CliJob.preview_command(options.command())
 	var bytes := options.download_size(release)
 	var size_fmt := tr("Descarga: %s + símbolos") if options.debug_symbols else tr("Descarga: %s")
 	_size.text = size_fmt % String.humanize_size(bytes) if bytes > 0 else ""

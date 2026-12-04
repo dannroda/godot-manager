@@ -22,6 +22,9 @@ var check_cli_on_ready := true
 @onready var _output_panel: PanelContainer = %OutputPanel
 @onready var _error_dialog: AcceptDialog = %ErrorDialog
 @onready var _error_text: Label = %ErrorText
+@onready var _unsaved_dialog: ConfirmationDialog = %UnsavedDialog
+## La sección a la que se quería ir cuando se preguntó por Ajustes sin guardar.
+var _leave_to := -1
 
 
 ## El idioma de Ajustes o, si no se eligió, inglés salvo que el sistema esté
@@ -60,6 +63,8 @@ func _ready() -> void:
 	# La lista ya se cargó en el _ready de la pantalla, antes de conectar.
 	show_count.call(%ProjectsScreen.entries.size())
 	%InstalledScreen.summary_changed.connect(_on_versions_summary)
+	%InstalledScreen.projects_using = func(version: String) -> PackedStringArray:
+		return ProjectStatus.names_using(version, %ProjectsScreen.entries, %ProjectsScreen.statuses)
 	%ProjectsScreen.error_reported.connect(show_cli_error)
 	%ProjectsScreen.job_started.connect(func(job: CliJob, title: String) -> void:
 		%JobPanel.track(job, title))
@@ -69,6 +74,16 @@ func _ready() -> void:
 			&"remote": %RemoteScreen}.get(tab)
 		if target != null:
 			_show_screen(_screens.find(target)))
+	_unsaved_dialog.add_button(tr("Descartar"), true, "discard")
+	_unsaved_dialog.confirmed.connect(func() -> void:
+		_settings_screen.save()
+		_show_screen(_leave_to))
+	_unsaved_dialog.custom_action.connect(func(_a: StringName) -> void:
+		_unsaved_dialog.hide()
+		_settings_screen.open_with(settings)
+		_show_screen(_leave_to))
+	_unsaved_dialog.canceled.connect(func() -> void:
+		_nav[_screens.find(_settings_screen)].button_pressed = true)
 	_error_dialog.add_button(tr("Ver salida"), true, "show_output")
 	_error_dialog.custom_action.connect(func(action: StringName) -> void:
 		if action == &"show_output":
@@ -128,6 +143,13 @@ func current_screen() -> int:
 
 
 func _show_screen(index: int) -> void:
+	# Salir de Ajustes con cambios: pregunta antes (guardar, descartar o seguir).
+	var leaving_settings := _settings_screen.visible and _screens[index] != _settings_screen
+	if leaving_settings and _settings_screen.has_changes():
+		_leave_to = index
+		_unsaved_dialog.popup_centered()
+		_unsaved_dialog.get_cancel_button().grab_focus()
+		return
 	# button_pressed suelta las otras del grupo (set_pressed_no_signal no) y no
 	# emite `pressed`, así que no vuelve a entrar acá.
 	_nav[index].button_pressed = true
@@ -205,8 +227,10 @@ func show_cli_error(message: String) -> void:
 
 func _on_availability_changed(ok: bool, message: String) -> void:
 	_banner.visible = not ok
-	%AppVersion.text = GmCli.cli_version
-	%AppVersion.tooltip_text = tr("godot-manager %s") % GmCli.cli_version
+	# Abajo, con la default: arriba le cortaba el título a la barra lateral.
+	%AppVersion.visible = not GmCli.cli_version.is_empty()
+	%AppVersion.text = tr("godot-manager %s") % GmCli.cli_version
+	%AppVersion.tooltip_text = %AppVersion.text
 	_banner_text.text = message
 	# Versiones carga sola al mostrarse; acá se pide antes para que la barra
 	# lateral tenga la default y las actualizaciones desde el arranque.
@@ -220,7 +244,7 @@ func _on_availability_changed(ok: bool, message: String) -> void:
 ## una más nueva de su serie.
 func _on_versions_summary(default_name: String, updates: int) -> void:
 	%DefaultVersion.visible = not default_name.is_empty()
-	%DefaultVersion.text = tr("Default: %s") % default_name
+	%DefaultVersion.text = tr("Por defecto: %s") % default_name
 	%DefaultVersion.tooltip_text = %DefaultVersion.text
 	%UpdatesBadge.visible = updates > 0
 	%UpdatesBadge.text = str(updates)

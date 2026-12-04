@@ -57,9 +57,9 @@ func fill(r: PruneReport) -> void:
 				String.humanize_size(c.templates_size)])
 		_list.set_item_tooltip(_list.item_count - 1, c.templates_dir)
 	if r.candidates.is_empty():
-		_summary.text = tr("No hay versiones sin usar: todas son la default o las usa algún proyecto.")
+		_summary.text = tr("No hay versiones sin usar: todas son la versión por defecto o las usa algún proyecto.")
 	else:
-		_summary.text = tr("Estas versiones no las usa la default ni ningún proyecto de la lista o del Project Manager de Godot. Se liberan %s.") \
+		_summary.text = tr("Estas versiones no son la versión por defecto ni las usa ningún proyecto de la lista o del Project Manager de Godot. Se liberan %s.") \
 			% String.humanize_size(r.total)
 	_update_ok()
 

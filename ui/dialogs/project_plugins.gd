@@ -352,8 +352,10 @@ func _write(args: PackedStringArray, done_text: String, reload := true) -> CliJo
 func _make_row(p: ProjectPlugin) -> Control:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"RowPanel"
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	# Datos arriba con todo el ancho y los botones en una fila abajo: al lado
+	# cortaban la carpeta y, apilados, alargaban mucho el panel.
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 
 	var info := VBoxContainer.new()
@@ -407,18 +409,17 @@ func _make_row(p: ProjectPlugin) -> Control:
 			note.name = "UpdateNote"
 			note.text = " · ".join(notes)
 			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			note.add_theme_color_override("font_color", Color(0.4392157, 0.7294118, 0.9803922))
+			note.theme_type_variation = &"InfoLabel"
 			info.add_child(note)
 	for problem in p.problems:
 		var warn := Label.new()
 		warn.name = "Problem"
 		warn.text = "⚠ " + problem
 		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		warn.add_theme_color_override("font_color", Color(1, 0.7058824, 0.3019608))
+		warn.theme_type_variation = &"WarningLabel"
 		info.add_child(warn)
 
-	var actions := VBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	var actions := HFlowContainer.new()
 	box.add_child(actions)
 	if not p.pending and not p.asset:
 		var toggle := CheckButton.new()
@@ -441,7 +442,7 @@ func _make_row(p: ProjectPlugin) -> Control:
 	if p.is_managed() and not p.pending:
 		var pin := Button.new()
 		pin.name = "Pin"
-		pin.text = tr("Soltar") if p.pinned else tr("Fijar")
+		pin.text = tr("Dejar de fijar") if p.pinned else tr("Fijar versión")
 		pin.tooltip_text = tr("Vuelve a seguir la versión más nueva que ande") if p.pinned \
 			else tr("Queda en %s: Actualizar no lo toca") % p.locked_version
 		pin.pressed.connect(func() -> void: set_pinned(p, not p.pinned))
@@ -457,6 +458,9 @@ func _make_row(p: ProjectPlugin) -> Control:
 	else:
 		remove.text = tr("Quitar") if p.missing else tr("Desinstalar…")
 		remove.tooltip_text = tr("Lo saca de project.godot") if p.missing else tr("Lo desactiva y borra su carpeta")
+	# Desinstalar borra carpetas; Quitar solo saca la entrada.
+	if p.asset or not (p.pending or p.missing):
+		remove.theme_type_variation = &"DangerButton"
 	remove.pressed.connect(func() -> void: ask_remove(p))
 	actions.add_child(remove)
 	return panel

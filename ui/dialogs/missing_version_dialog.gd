@@ -21,7 +21,7 @@ var _suggested_name := ""
 
 func _ready() -> void:
 	_other = add_button(tr("Elegir otra versión…"), false, OTHER)
-	_default = add_button(tr("Usar la default"), false, DEFAULT)
+	_default = add_button(tr("Usar la versión por defecto"), false, DEFAULT)
 	_install_alt = add_button(tr("Instalar"), false, INSTALL)
 	_install_alt.visible = false
 	add_cancel_button(tr("Cancelar"))
@@ -39,7 +39,7 @@ func fill(project_name: String, missing: String, default_name: String, installed
 		missing_is_default := false, suggested_name := "") -> void:
 	_suggested_name = suggested_name
 	if missing_is_default:
-		_message.text = tr("«%s» usa la versión default, %s, que no está instalada.") % [project_name, missing]
+		_message.text = tr("«%s» usa la versión por defecto, %s, que no está instalada.") % [project_name, missing]
 	else:
 		_message.text = tr("«%s» está fijado a %s, que no está instalada.") % [project_name, missing]
 	if not suggested_name.is_empty():
@@ -56,9 +56,9 @@ func fill(project_name: String, missing: String, default_name: String, installed
 		else tr("Fija el proyecto a una de las versiones instaladas")
 	_default.visible = not missing_is_default
 	_default.disabled = default_name.is_empty()
-	_default.text = (tr("Usar la default (%s)") % default_name) if not default_name.is_empty() else tr("Usar la default")
-	_default.tooltip_text = tr("No hay una versión default instalada.") if default_name.is_empty() \
-		else tr("El proyecto pasa a abrirse con la default")
+	_default.text = (tr("Usar la versión por defecto (%s)") % default_name) if not default_name.is_empty() else tr("Usar la versión por defecto")
+	_default.tooltip_text = tr("No hay una versión por defecto instalada.") if default_name.is_empty() \
+		else tr("El proyecto pasa a abrirse con la versión por defecto")
 
 
 func open_for(project_name: String, missing: String, default_name: String, installed: int,

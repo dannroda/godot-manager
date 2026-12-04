@@ -4,8 +4,8 @@ extends PanelContainer
 ## carpeta de proyectos; y si
 ## godot-manager está en el PATH (eso se aplica enseguida, no al Guardar).
 ## `open_with(settings)` la llena con lo guardado (main lo hace cada vez que se
-## muestra: lo que no se guardó se descarta); Guardar escribe settings.cfg,
-## aplica a GmCli y emite `saved`.
+## muestra; si al salir `has_changes()`, main pregunta si guardar); Guardar
+## escribe settings.cfg, aplica a GmCli y emite `saved`.
 
 signal saved(settings: AppSettings)
 
@@ -81,7 +81,7 @@ func _ready() -> void:
 		_language.set_item_metadata(_language.item_count - 1, lang[1])
 	_path_button.pressed.connect(_toggle_path)
 	%CheckNow.pressed.connect(check_updates_now)
-	%Save.pressed.connect(_save)
+	%Save.pressed.connect(save)
 
 
 func open_with(settings: AppSettings) -> void:
@@ -235,7 +235,7 @@ func _update_enabled() -> void:
 func _clear_test() -> void:
 	_test_serial += 1
 	_test_result.text = ""
-	_test_result.remove_theme_color_override("font_color")
+	_test_result.theme_type_variation = &""
 
 
 func _run_test() -> void:
@@ -244,17 +244,17 @@ func _run_test() -> void:
 	var binary := current_settings().binary()
 	_test_binary.disabled = true
 	_test_result.text = tr("Probando…")
-	_test_result.remove_theme_color_override("font_color")
+	_test_result.theme_type_variation = &""
 	var r: GmResult = await GmCli.probe(binary)
 	if not is_instance_valid(self) or serial != _test_serial:
 		return
 	_test_binary.disabled = false
 	if r.ok:
 		_test_result.text = "godot-manager %s" % r.value
-		_test_result.add_theme_color_override("font_color", Color("#8fd18f"))
+		_test_result.theme_type_variation = &"SuccessLabel"
 	else:
 		_test_result.text = r.error.message
-		_test_result.add_theme_color_override("font_color", Color("#ff8a80"))
+		_test_result.theme_type_variation = &"ErrorLabel"
 
 
 ## Pregunta `path` y muestra si godot-manager está en el PATH.
@@ -307,7 +307,19 @@ func _toggle_path() -> void:
 		refresh_path()
 
 
-func _save() -> void:
+## Si el formulario tiene algo distinto de lo guardado.
+func has_changes() -> bool:
+	if _opened_with == null:
+		return false
+	var s := current_settings()
+	for field: String in ["binary_mode", "binary_path", "github_token", "godot_dir", "projects_dir",
+			"language", "check_updates"]:
+		if s.get(field) != _opened_with.get(field):
+			return true
+	return false
+
+
+func save() -> void:
 	var s := current_settings()
 	var err := s.save(settings_path)
 	if err != OK:

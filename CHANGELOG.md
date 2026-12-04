@@ -8,8 +8,26 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 - **Remove individual export templates:** `templates <ver> --remove=<platform|variant>,...` deletes just those templates and their debug symbols (and the whole folder once none are left). The "Export templates…" dialog now works like the editor's template manager: on top, only the templates still missing (to install); below, the installed ones grouped by platform with checkboxes and "Delete selected".
 
+### Changed
+
+- **GUI usability pass:**
+  - Project rows give the name the full width: the version a project opens with moves to the second line next to the path (shortened with `~`), and ▶/Open only show on the selected or hovered row.
+  - Deleting a version lists the projects in your list that use it.
+  - Leaving Settings with unsaved changes asks whether to save, discard, or keep editing; the language hint (needs a restart) sits under the selector.
+  - New "Status" sort in Projects puts projects whose version isn't installed first.
+  - Download preselects the newest version, so the panel isn't empty.
+  - Version rows show "Templates (5)" with the platforms in the tooltip.
+  - Plugin actions sit in one row under the plugin's info, so the folder isn't cut off; "Pin" becomes "Pin version"/"Unpin".
+  - "Open editor" in Versions is now "Open Project Manager", which is what it does; destructive buttons (Delete…, Uninstall…) use a danger style.
+  - The command preview in install/change-version dialogs is folded behind "Show command" and omits `--json`.
+  - Status colors come from the theme, and "not installed" also shows ⚠ (not just red).
+  - Spanish texts consistently say "versión por defecto".
+
 ### Fixed
 
+- **Plugin toggle looked like a checkbox when off:** the previous fix for empty checkboxes also replaced the switch's "off" icon.
+- **Projects without an icon showed Godot Manager's logo:** they now show Godot's icon.
+- **Sidebar title cut off:** the godot-manager version moved below, next to the default version.
 - **Unchecked boxes were invisible:** the theme now draws empty check boxes and radio buttons (and those of trees and menus), which were nearly invisible on the dark palette.
 
 ## [2.6.2] - 2026-12-04

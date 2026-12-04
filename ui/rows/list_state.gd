@@ -6,8 +6,6 @@ extends CenterContainer
 
 enum Kind { INFO, LOADING, ERROR }
 
-const ERROR_COLOR := Color(1.0, 0.54, 0.5)
-
 var kind := Kind.INFO
 ## El mensaje que se ve (lo leen los tests y game_ui).
 var text: String:
@@ -25,10 +23,7 @@ func show_state(message: String, p_kind := Kind.INFO, actions: Array = []) -> vo
 	kind = p_kind
 	_message.text = message
 	_progress.visible = p_kind == Kind.LOADING
-	if p_kind == Kind.ERROR:
-		_message.add_theme_color_override(&"font_color", ERROR_COLOR)
-	else:
-		_message.remove_theme_color_override(&"font_color")
+	_message.theme_type_variation = &"ErrorLabel" if p_kind == Kind.ERROR else &"DimLabel"
 	for child in _actions.get_children():
 		_actions.remove_child(child)
 		child.queue_free()

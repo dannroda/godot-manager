@@ -47,7 +47,7 @@ func test_dialog_pinned() -> void:
 	assert_eq((dialog.get_node("%Message") as Label).text, "«Mi Juego» está fijado a 4.3-stable, que no está instalada.")
 	assert_eq(dialog.get_ok_button().text, "Instalar 4.3-stable")
 	var b := _buttons()
-	assert_has(b, "Usar la default (4.7.2-stable)")
+	assert_has(b, "Usar la versión por defecto (4.7.2-stable)")
 	assert_false((b["Elegir otra versión…"] as Button).disabled)
 
 
@@ -55,15 +55,15 @@ func test_dialog_without_others_or_default() -> void:
 	dialog.fill("Mi Juego", "4.3-stable", "", 0)
 	var b := _buttons()
 	assert_true((b["Elegir otra versión…"] as Button).disabled)
-	assert_true((b["Usar la default"] as Button).disabled)
+	assert_true((b["Usar la versión por defecto"] as Button).disabled)
 
 
 func test_dialog_missing_default_hides_default() -> void:
 	dialog.fill("Mi Juego", "4.5-stable", "", 1, true)
-	assert_eq((dialog.get_node("%Message") as Label).text, "«Mi Juego» usa la versión default, 4.5-stable, que no está instalada.")
+	assert_eq((dialog.get_node("%Message") as Label).text, "«Mi Juego» usa la versión por defecto, 4.5-stable, que no está instalada.")
 	var hidden := false
 	for b in dialog.find_children("*", "Button", true, false):
-		if (b as Button).text.begins_with("Usar la default"):
+		if (b as Button).text.begins_with("Usar la versión por defecto"):
 			hidden = not (b as Button).visible
 	assert_true(hidden)
 
@@ -160,7 +160,7 @@ func test_default_args() -> void:
 	assert_eq(ProjectsScreen.default_args(e, _status("/home/u/juego/.godot-version"), "4.7"),
 		GmCommands.unset_local("/home/u/juego"), "su propio .godot-version se borra")
 	assert_eq(ProjectsScreen.default_args(e, _status("/home/u/.godot-version"), "4.7"),
-		GmCommands.set_local("/home/u/juego", "4.7"), "si viene de más arriba, se fija la default")
+		GmCommands.set_local("/home/u/juego", "4.7"), "si viene de más arriba, se fija la versión por defecto")
 
 
 func test_use_default_with_cli() -> void:

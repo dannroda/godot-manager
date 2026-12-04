@@ -23,6 +23,7 @@ var current := ""
 
 
 func _ready() -> void:
+	%CommandLabel.toggled.connect(func(on: bool) -> void: %CommandPanel.visible = on)
 	_list.item_selected.connect(func(_i: int) -> void: _update())
 	_list.item_activated.connect(func(_i: int) -> void:
 		if not get_ok_button().disabled:
@@ -49,7 +50,7 @@ func fill(p: ProjectEntry, installed: Array[InstalledVersion], status: ProjectSt
 	_project_name.text = p.name
 	_project_name.tooltip_text = p.path
 	_list.clear()
-	var default_label := (tr("Usar la default (%s)") % default_name) if not default_name.is_empty() else tr("Usar la default")
+	var default_label := (tr("Usar la versión por defecto (%s)") % default_name) if not default_name.is_empty() else tr("Usar la versión por defecto")
 	_list.add_item((tr("%s · actual") % default_label) if _uses_default(status) else default_label)
 	_list.set_item_tooltip(USE_DEFAULT, tr("Quita el .godot-version del proyecto"))
 	var select := USE_DEFAULT
@@ -112,7 +113,7 @@ func _update() -> void:
 		[project.created_with(), v.name]) if older else ""
 	_warning.visible = older
 	var args := command()
-	_command.text = CliJob.format_command(args) if not args.is_empty() else tr("(sin cambios)")
+	_command.text = CliJob.preview_command(args) if not args.is_empty() else tr("(sin cambios)")
 	# Sin reset_size(): si el aviso aparece el diálogo crece solo, y al
 	# desaparecer no se achica (así los botones no saltan bajo el mouse).
 	get_ok_button().disabled = args.is_empty()

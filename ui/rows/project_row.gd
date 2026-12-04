@@ -1,11 +1,12 @@
 extends SelectableRow
-## Fila de un proyecto: ícono, nombre, ruta y la versión de Godot con que se
-## creó. La versión que usa (3.2) la pone la pantalla con `set_uses`.
+## Fila de un proyecto: ícono, nombre y la versión de Godot con que se creó;
+## abajo, la versión que usa (la pone la pantalla con `set_status`) y la ruta.
+## Abrir y Correr se ven solo en la fila elegida o con el mouse encima, para
+## dejarle el ancho al nombre.
 
 const TAG_SCENE := preload("res://rows/tag.tscn")
-const DEFAULT_ICON := preload("res://icon.svg")
+const DEFAULT_ICON := preload("res://theme/icons/godot.svg")
 const ICON_SIZE := 48
-const ERROR_COLOR := Color(1.0, 0.47, 0.42)
 
 ## Pide instalar la versión fijada que falta.
 signal install_requested(version: String)
@@ -52,22 +53,27 @@ func set_status(s: ProjectStatus) -> void:
 	_install.visible = s != null and not s.missing_version().is_empty()
 	# Abrir y Correr directo solo cuando ya se sabe con qué versión.
 	var can_open := s != null and s.resolution != null and project != null and not project.missing
-	_open_now.visible = can_open
-	_run_now.visible = can_open
+	var show_buttons := is_selected or _hovered
+	_open_now.visible = can_open and show_buttons
+	_run_now.visible = can_open and show_buttons
 	if s == null:
 		return
-	_uses.text = s.text()
+	# Con ⚠ además del color, para quien no distingue el rojo.
+	_uses.text = "⚠ " + s.text() if s.is_error() else s.text()
 	_uses.tooltip_text = s.tooltip()
-	if s.is_error():
-		_uses.add_theme_color_override(&"font_color", ERROR_COLOR)
-	else:
-		_uses.remove_theme_color_override(&"font_color")
+	_uses.theme_type_variation = &"ErrorLabel" if s.is_error() else &"DimLabel"
 	_install.tooltip_text = tr("Instalar %s") % s.missing_version()
+
+
+func _update_style() -> void:
+	super()
+	if is_node_ready():
+		set_status(status)
 
 
 func _fill() -> void:
 	_name.text = project.name
-	_path.text = project.path
+	_path.text = short_path(project.path, OS.get_environment("HOME"))
 	_path.tooltip_text = project.path
 	_icon.texture = load_icon(project.icon_path)
 	for child in _tags.get_children():
@@ -90,6 +96,16 @@ func _add_tag(text: String, tooltip: String) -> void:
 	# Para que se vea el tooltip; el clic sigue llegando a la fila.
 	tag.mouse_filter = Control.MOUSE_FILTER_PASS
 	_tags.add_child(tag)
+
+
+## La ruta con la carpeta personal como `~` (no en Windows, donde no se usa).
+static func short_path(path: String, home: String) -> String:
+	if home.is_empty() or OS.get_name() == "Windows":
+		return path
+	home = home.trim_suffix("/")
+	if path == home or path.begins_with(home + "/"):
+		return "~" + path.substr(home.length())
+	return path
 
 
 ## El ícono del proyecto achicado a ICON_SIZE, o el de Godot si no tiene o no

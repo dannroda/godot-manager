@@ -199,6 +199,12 @@ auto_translate_mode = 2
 layout_mode = 2
 size_flags_horizontal = 0
 
+[node name="LanguageHelp" type="Label" parent="Layout/Scroll/Content/LanguageSection/VBox"]
+layout_mode = 2
+theme_type_variation = &"DimLabel"
+text = "El idioma nuevo se ve al volver a abrir Godot Manager."
+autowrap_mode = 3
+
 [node name="TokenSection" type="PanelContainer" parent="Layout/Scroll/Content"]
 layout_mode = 2
 theme_type_variation = &"SettingsSection"

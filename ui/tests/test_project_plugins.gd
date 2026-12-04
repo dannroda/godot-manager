@@ -176,7 +176,7 @@ func test_managed_and_pending_rows() -> void:
 	assert_eq(_status(), "Plugins: 2 · activos: 2 · sin instalar: 1")
 	var a := _rows()[0]
 	assert_has((a.find_child("Meta", true, false) as Label).text, "store:pub/a · fijado")
-	assert_eq((a.find_child("Pin", true, false) as Button).text, "Soltar")
+	assert_eq((a.find_child("Pin", true, false) as Button).text, "Dejar de fijar")
 	assert_true(_rows()[1].find_child("Pin", true, false) == null, "instalado a mano: no se fija")
 	var later := _rows()[2]
 	assert_true(later.find_child("Enabled", true, false) == null, "sin instalar no se activa")

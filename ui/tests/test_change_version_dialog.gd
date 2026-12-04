@@ -68,7 +68,7 @@ func _pick(i: int) -> void:
 
 func test_current_pinned_is_marked_and_selected() -> void:
 	dialog.fill(_project(), _versions(), _status(ProjectStatus.State.PINNED, "4.8-beta3"))
-	assert_eq(_texts(), PackedStringArray(["Usar la default (4.7.2-stable)", "4.8-beta3 · actual",
+	assert_eq(_texts(), PackedStringArray(["Usar la versión por defecto (4.7.2-stable)", "4.8-beta3 · actual",
 		"4.7.2-stable", "mi-build"]), "más nueva arriba; la actual marcada")
 	assert_eq(dialog.chosen().name, "4.8-beta3")
 	assert_true(dialog.get_ok_button().disabled, "sin cambios no hay nada que correr")
@@ -79,15 +79,15 @@ func test_current_pinned_is_marked_and_selected() -> void:
 
 func test_default_project() -> void:
 	dialog.fill(_project(), _versions(), _status(ProjectStatus.State.DEFAULT, "4.7.2-stable"))
-	assert_eq(_texts()[0], "Usar la default (4.7.2-stable) · actual")
+	assert_eq(_texts()[0], "Usar la versión por defecto (4.7.2-stable) · actual")
 	assert_eq(dialog.chosen(), null)
-	assert_eq(dialog.command(), PackedStringArray(), "ya usa la default: --unset no cambia nada")
+	assert_eq(dialog.command(), PackedStringArray(), "ya usa la versión por defecto: --unset no cambia nada")
 	_pick(1)
 	assert_eq(dialog.command(), PackedStringArray(["--json", "--dir", "/home/u/mi juego", "set-local", "4.8-beta3"]))
 	# En Windows con comillas dobles, para pegarlo en cmd o PowerShell.
 	var quoted := "\"/home/u/mi juego\"" if OS.get_name() == "Windows" else "'/home/u/mi juego'"
 	assert_eq((dialog.get_node("%Command") as Label).text,
-		"godot-manager --json --dir %s set-local 4.8-beta3" % quoted)
+		"godot-manager --dir %s set-local 4.8-beta3" % quoted)
 
 
 func test_older_than_project_warns() -> void:
@@ -111,7 +111,7 @@ func test_not_installed_pinned_counts_as_current() -> void:
 	dialog.fill(_project(), _versions(), s)
 	assert_eq(dialog.chosen(), null, "la fijada no está en la lista")
 	assert_eq(dialog.command(), PackedStringArray(["--json", "--dir", "/home/u/mi juego", "set-local", "--unset"]),
-		"usar la default quita el archivo que apunta a la que falta")
+		"usar la versión por defecto quita el archivo que apunta a la que falta")
 
 
 func test_confirm_emits() -> void:
@@ -150,7 +150,7 @@ func test_set_local_through_screen() -> void:
 	tree.root.add_child(screen)
 	screen.add_project(dir)
 	await _settle(screen)
-	assert_eq(screen.statuses[dir].text(), "4.3-fake · default")
+	assert_eq(screen.statuses[dir].text(), "4.3-fake · por defecto")
 
 	var job: CliJob = await screen.change_version(GmCommands.set_local(dir, "4.2-fake"))
 	assert_true(job.succeeded(), job.stdout)
@@ -161,9 +161,9 @@ func test_set_local_through_screen() -> void:
 
 	job = await screen.change_version(GmCommands.unset_local(dir))
 	assert_true(job.succeeded(), job.stdout)
-	assert_false(FileAccess.file_exists(dir.path_join(".godot-version")), "usar la default lo quita")
+	assert_false(FileAccess.file_exists(dir.path_join(".godot-version")), "usar la versión por defecto lo quita")
 	await _settle(screen)
-	assert_eq(screen.statuses[dir].text(), "4.3-fake · default")
+	assert_eq(screen.statuses[dir].text(), "4.3-fake · por defecto")
 
 	screen.queue_free()
 	await wait_frames(1)

@@ -37,6 +37,16 @@ func test_shows_name_folder_and_no_warning() -> void:
 	assert_eq(dialog.command(), GmCommands.remove("4.3-stable"))
 
 
+func test_warns_projects_that_use_it() -> void:
+	dialog.fill(_version("4.3-stable"), PackedStringArray(["Uno", "Dos", "Tres", "Cuatro"]))
+	var used: Label = dialog.get_node("%UsedBy")
+	assert_true(used.visible)
+	assert_true(used.text.contains("4 proyectos"), used.text)
+	assert_true(used.text.contains("Uno, Dos y 2 más"), used.text)
+	dialog.fill(_version("4.3-stable"))
+	assert_false(used.visible, "sin proyectos que la usen no avisa")
+
+
 func test_default_warning_and_templates() -> void:
 	dialog.fill(_version("4.4-stable", true))
 	assert_true((dialog.get_node("%DefaultWarning") as Label).visible)

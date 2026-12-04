@@ -15,6 +15,9 @@ signal summary_changed(default_name: String, updates: int)
 const ROW_SCENE := preload("res://rows/version_row.tscn")
 
 var versions: Array[InstalledVersion] = []
+## Nombre de versión → nombres de los proyectos que la usan (lo pone main con
+## los de Proyectos); para avisar al borrar.
+var projects_using := func(_version: String) -> PackedStringArray: return PackedStringArray()
 var selected: InstalledVersion
 
 var _loading: CliJob
@@ -50,7 +53,7 @@ func _ready() -> void:
 			OS.shell_show_in_file_manager(selected.path))
 	%Delete.pressed.connect(func() -> void:
 		if selected != null:
-			%DeleteDialog.open_for(selected))
+			%DeleteDialog.open_for(selected, projects_using.call(selected.name)))
 	%DeleteDialog.delete_requested.connect(_write_and_refresh)
 	%AddBuild.pressed.connect(func() -> void:
 		var names := PackedStringArray()

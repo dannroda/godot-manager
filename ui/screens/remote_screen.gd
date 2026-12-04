@@ -112,6 +112,17 @@ func refresh() -> void:
 		_load_state = LoadState.READY
 	if not _is_running(_loading_installed):
 		_rebuild()
+	if _load_state == LoadState.READY:
+		select_newest()
+
+
+## Sin nada elegido, elige la primera que se ve (la más nueva): el panel no
+## queda vacío al entrar.
+func select_newest() -> void:
+	var shown := visible_releases()
+	if selected == null and not shown.is_empty():
+		_select(shown[0])
+		_apply_filter()
 
 
 ## Vuelve a pedir `list` (local) para actualizar las marcas de instalada.
@@ -187,8 +198,8 @@ func _apply_filter() -> void:
 		if is_it:
 			keep = row.release
 	if shown.is_empty():
-		_show_placeholder("Ninguna versión coincide con la búsqueda.", ListState.Kind.INFO,
-			[["Mostrar todas", _clear_filters]])
+		_show_placeholder(tr("Ninguna versión coincide con la búsqueda."), ListState.Kind.INFO,
+			[[tr("Mostrar todas"), _clear_filters]])
 	else:
 		_placeholder.visible = false
 		_rows.get_parent().visible = true

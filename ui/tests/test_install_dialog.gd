@@ -42,17 +42,17 @@ func _preview() -> String:
 
 func test_task_example_preview() -> void:
 	dialog.fill(_release("4.8-beta3"))
-	assert_eq(_preview(), "godot-manager --json install 4.8-beta3")
+	assert_eq(_preview(), "godot-manager install 4.8-beta3")
 	_box("Mono").button_pressed = true
 	_box("Symbols").button_pressed = true
 	_box("Templates").button_pressed = true
 	assert_true((dialog.form.get_node("%PlatformGrid") as Control).visible)
-	assert_eq(_preview(), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --templates",
+	assert_eq(_preview(), "godot-manager install 4.8-beta3 --mono --debugsymbols --templates",
 		"al activar templates arrancan todas")
 	for p in GmCommands.PLATFORMS:
 		if p != "linux.x86_64" and p != "web.dlink":
 			_platform(p).button_pressed = false
-	assert_eq(_preview(), "godot-manager --json install 4.8-beta3 --mono --debugsymbols --platforms=linux.x86_64,web.dlink")
+	assert_eq(_preview(), "godot-manager install 4.8-beta3 --mono --debugsymbols --platforms=linux.x86_64,web.dlink")
 	assert_eq(dialog.options.command(), PackedStringArray(["--json", "install", "4.8-beta3", "--mono",
 		"--debugsymbols", "--platforms=linux.x86_64,web.dlink"]), "lo que se corre es lo que se ve")
 
@@ -83,7 +83,7 @@ func test_fill_resets_and_size() -> void:
 	dialog.fill(_release("4.8-beta2"))
 	assert_false(_box("Mono").button_pressed)
 	assert_false(_box("Templates").button_pressed)
-	assert_eq(_preview(), "godot-manager --json install 4.8-beta2")
+	assert_eq(_preview(), "godot-manager install 4.8-beta2")
 
 
 func test_unknown_fields_leave_everything_enabled() -> void:
@@ -126,7 +126,7 @@ func test_templates_mode() -> void:
 		if p != "linux.x86_64":
 			_platform(p).button_pressed = p == "windows.arm64"
 	_box("Symbols").button_pressed = true
-	assert_eq(_preview(), "godot-manager --json templates 4.7.2-stable --mono --platforms=windows.arm64 --debugsymbols")
+	assert_eq(_preview(), "godot-manager templates 4.7.2-stable --mono --platforms=windows.arm64 --debugsymbols")
 	dialog.confirmed.emit()
 	assert_eq(got[0][1], "Instalando templates de 4.7.2-stable (mono)")
 	dialog.fill(_release("4.8-beta3"))

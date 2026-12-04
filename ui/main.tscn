@@ -70,12 +70,6 @@ theme_type_variation = &"BrandLabel"
 text = "Godot Manager"
 text_overrun_behavior = 3
 
-[node name="AppVersion" type="Label" parent="Layout/Sidebar/Nav/Brand"]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 1
-theme_type_variation = &"NavCount"
-
 [node name="NavProjects" type="Button" parent="Layout/Sidebar/Nav" unique_id=1071522647]
 unique_name_in_owner = true
 layout_mode = 2
@@ -162,6 +156,13 @@ mouse_filter = 1
 theme_type_variation = &"NavCount"
 text_overrun_behavior = 3
 
+[node name="AppVersion" type="Label" parent="Layout/Sidebar/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 1
+theme_type_variation = &"NavCount"
+text_overrun_behavior = 3
+
 [node name="Settings" type="Button" parent="Layout/Sidebar/Nav" unique_id=267605361]
 unique_name_in_owner = true
 layout_mode = 2
@@ -241,6 +242,13 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 
+
+[node name="UnsavedDialog" type="ConfirmationDialog" parent="." unique_id=510327875]
+unique_name_in_owner = true
+title = "Ajustes sin guardar"
+ok_button_text = "Guardar"
+cancel_button_text = "Seguir editando"
+dialog_text = "Hay cambios en Ajustes que no se guardaron."
 
 [node name="ErrorDialog" type="AcceptDialog" parent="." unique_id=510327874]
 unique_name_in_owner = true

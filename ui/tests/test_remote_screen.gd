@@ -262,3 +262,14 @@ func test_after_installing_an_edition_the_panel_offers_the_other() -> void:
 	assert_true(screen.get_node("%InstallForm").options.mono, "pasa a la Mono, que es la que falta")
 	(screen.get_node("%Install") as Button).pressed.emit()
 	assert_eq(asked, [PackedStringArray(["--json", "install", "4.7.1-stable", "--mono"])])
+
+
+func test_select_newest_fills_panel_once() -> void:
+	_populate([_release("4.7.2-stable"), _release("4.7.1-stable")], [])
+	assert_eq(screen.selected, null)
+	screen.select_newest()
+	assert_eq(screen.selected.tag, "4.7.2-stable")
+	assert_true(_row_for("4.7.2-stable").is_selected)
+	screen._on_row_selected(_row_for("4.7.1-stable"))
+	screen.select_newest()
+	assert_eq(screen.selected.tag, "4.7.1-stable", "no pisa lo que eligió la persona")

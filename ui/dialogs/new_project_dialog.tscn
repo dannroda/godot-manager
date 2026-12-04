@@ -52,7 +52,7 @@ text = "Versión de Godot:"
 [node name="Version" type="OptionButton" parent="Content/Grid"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Con una versión puntual, el proyecto la fija en su .godot-version; con la default, sigue a la default"
+tooltip_text = "Con una versión puntual, el proyecto la fija en su .godot-version; si no, sigue a la versión por defecto"
 
 [node name="RendererLabel" type="Label" parent="Content/Grid"]
 layout_mode = 2

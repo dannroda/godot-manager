@@ -170,6 +170,8 @@ func test_filter_and_sort() -> void:
 		PackedStringArray(["Alfa", "juego 2", "juego 10", "beta"]), "más reciente arriba; empate por nombre")
 	assert_eq(names.call(ProjectList.apply(list, "", ProjectList.Sort.PATH)),
 		PackedStringArray(["juego 2", "juego 10", "Alfa", "beta"]))
+	assert_eq(names.call(ProjectList.apply(list, "", ProjectList.Sort.STATUS, {"/x/j2": true})),
+		PackedStringArray(["juego 2", "Alfa", "beta", "juego 10"]), "por estado, primero los que tienen problemas")
 	assert_eq(names.call(ProjectList.apply(list, "JUEGO", ProjectList.Sort.NAME)),
 		PackedStringArray(["juego 2", "juego 10"]))
 	assert_eq(names.call(ProjectList.apply(list, "/y/", ProjectList.Sort.NAME)), PackedStringArray(["Alfa"]),

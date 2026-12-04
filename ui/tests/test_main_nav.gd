@@ -67,3 +67,25 @@ func test_theme_applies_project_wide_and_styles_base_controls() -> void:
 		assert_true(theme.has_stylebox(&"panel", type_name) or theme.has_stylebox(&"normal", type_name)
 				or theme.has_stylebox(&"split_bar_background", type_name),
 			"el tema tiene que estilizar %s" % type_name)
+
+
+func test_leaving_settings_with_changes_asks() -> void:
+	main._show_screen(3)
+	var settings_screen: Control = main.get_node("%SettingsScreen")
+	(settings_screen.get_node("%Token") as LineEdit).text = "ghp_nuevo"
+	assert_true(settings_screen.has_changes())
+	var ask: ConfirmationDialog = main.get_node("%UnsavedDialog")
+	main._show_screen(0)
+	assert_true(ask.visible, "pregunta antes de salir")
+	assert_true(settings_screen.visible, "sigue en Ajustes mientras pregunta")
+	ask.hide()
+	ask.canceled.emit()
+	assert_eq(main.current_screen(), 3, "Seguir editando deja marcada Ajustes")
+	main._show_screen(0)
+	ask.custom_action.emit(&"discard")
+	assert_eq(main.current_screen(), 0, "Descartar sale")
+	assert_false(settings_screen.has_changes(), "y vuelve a lo guardado")
+	main._show_screen(3)
+	main._show_screen(1)
+	assert_false(ask.visible, "sin cambios no pregunta")
+	assert_eq(main.current_screen(), 1)

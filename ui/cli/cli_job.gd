@@ -65,6 +65,14 @@ func command_line() -> String:
 	return format_command(args, binary.get_file() if not binary.is_empty() else "godot-manager")
 
 
+## Lo que se muestra en los diálogos antes de correr: sin `--json`, que es
+## para la GUI; así, pegado en una terminal, sale el texto para personas.
+static func preview_command(p_args: PackedStringArray) -> String:
+	var shown := p_args.duplicate()
+	shown.erase("--json")
+	return format_command(shown)
+
+
 ## `args` como se verían en una terminal, con comillas donde hace falta: en
 ## Windows dobles (para pegarlo en cmd o PowerShell), si no simples de sh.
 static func format_command(p_args: PackedStringArray, program := "godot-manager",

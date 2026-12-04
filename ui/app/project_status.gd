@@ -55,7 +55,7 @@ func text() -> String:
 		State.PINNED:
 			return tr("%s · fijada") % resolution.version
 		State.DEFAULT:
-			return tr("%s · default") % resolution.version
+			return tr("%s · por defecto") % resolution.version
 		State.NOT_INSTALLED:
 			var v := missing_version()
 			return (tr("%s no instalada") % v) if not v.is_empty() else tr("Versión no instalada")
@@ -76,3 +76,22 @@ func tooltip() -> String:
 		State.NOT_INSTALLED, State.ERROR:
 			return error.message
 	return tr("Buscando la versión…")
+
+
+## Las rutas (de `statuses`, ruta → ProjectStatus) que no se pueden abrir.
+static func problem_paths(statuses: Dictionary) -> Dictionary:
+	var out := {}
+	for p: String in statuses:
+		if (statuses[p] as ProjectStatus).is_error():
+			out[p] = true
+	return out
+
+
+## Los nombres de los proyectos que abren con `version` según su último `which`.
+static func names_using(version: String, entries: Array[ProjectEntry], statuses: Dictionary) -> PackedStringArray:
+	var names := PackedStringArray()
+	for e in entries:
+		var st: ProjectStatus = statuses.get(e.path)
+		if st != null and st.resolution != null and st.resolution.version == version:
+			names.append(e.name)
+	return names

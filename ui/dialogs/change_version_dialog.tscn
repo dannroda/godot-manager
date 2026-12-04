@@ -35,15 +35,21 @@ unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.7058824, 0.3019608, 1)
+theme_type_variation = &"WarningLabel"
 autowrap_mode = 3
 
-[node name="CommandLabel" type="Label" parent="Content" unique_id=1097833988]
+[node name="CommandLabel" type="Button" parent="Content" unique_id=1097833988]
+unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"DimLabel"
-text = "Se va a correr:"
+size_flags_horizontal = 0
+tooltip_text = "Lo que corre godot-manager, para hacerlo desde una terminal"
+toggle_mode = true
+flat = true
+text = "Ver el comando"
 
 [node name="CommandPanel" type="PanelContainer" parent="Content" unique_id=2043132808]
+unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_type_variation = &"ListPanel"
 

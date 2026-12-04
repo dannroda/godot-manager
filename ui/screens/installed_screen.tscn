@@ -38,7 +38,7 @@ text = "Agregar build propio"
 [node name="Prune" type="Button" parent="Layout/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-tooltip_text = "Borra las versiones que no usa la default ni ningún proyecto"
+tooltip_text = "Borra las versiones que no son la versión por defecto ni las usa ningún proyecto"
 text = "Liberar espacio…"
 
 [node name="Toolbar" type="HBoxContainer" parent="Layout" unique_id=1550014353]
@@ -134,7 +134,8 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"AccentButton"
 disabled = true
-text = "Abrir editor"
+tooltip_text = "Abre el Project Manager de Godot de esta versión"
+text = "Abrir Project Manager"
 
 [node name="Upgrade" type="Button" parent="Layout/Body/Inspector/Actions"]
 unique_name_in_owner = true
@@ -177,9 +178,10 @@ size_flags_vertical = 3
 [node name="Delete" type="Button" parent="Layout/Body/Inspector/Actions" unique_id=2092234764]
 unique_name_in_owner = true
 layout_mode = 2
-flat = true
+tooltip_text = "Borra la carpeta de esta versión (pide confirmación)"
+theme_type_variation = &"DangerButton"
 disabled = true
-text = "Borrar"
+text = "Borrar…"
 
 [node name="DeleteDialog" parent="." unique_id=1588215784 instance=ExtResource("2_1xri8")]
 unique_name_in_owner = true
