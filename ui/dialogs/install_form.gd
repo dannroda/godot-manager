@@ -12,22 +12,19 @@ signal changed
 
 const NOT_IN_RELEASE := "Esta versión no lo trae para este sistema."
 
-## Columnas de la grilla de plataformas (el panel de Descargar es angosto).
-@export var platform_columns := 4
 ## El nombre de la versión arriba (el panel de Descargar ya lo muestra).
 @export var show_title := true
 
 var options := InstallOptions.new()
 var release: RemoteVersion
 
-var _platform_boxes := {}
 
 @onready var _version: Label = %VersionName
 @onready var _normal: CheckBox = %Normal
 @onready var _mono: CheckBox = %Mono
 @onready var _symbols: CheckBox = %Symbols
 @onready var _templates: CheckBox = %Templates
-@onready var _grid: GridContainer = %PlatformGrid
+@onready var _tree: Tree = %PlatformTree
 @onready var _command: Label = %Command
 @onready var _size: Label = %Size
 @onready var _hint: Label = %Hint
@@ -35,24 +32,18 @@ var _platform_boxes := {}
 
 func _ready() -> void:
 	%CommandLabel.toggled.connect(func(on: bool) -> void: %CommandPanel.visible = on)
-	_grid.columns = platform_columns
 	_version.visible = show_title
 	var group := ButtonGroup.new()
 	_normal.button_group = group
 	_mono.button_group = group
-	for p in GmCommands.PLATFORMS:
-		var box := CheckBox.new()
-		box.text = p
-		box.toggled.connect(func(_on: bool) -> void: _read_ui())
-		_grid.add_child(box)
-		_platform_boxes[p] = box
+	_tree.item_edited.connect(func() -> void: _on_check(_tree.get_edited()))
+	_show_platforms([])
 	_mono.toggled.connect(func(_on: bool) -> void: _read_ui())
 	_symbols.toggled.connect(func(_on: bool) -> void: _read_ui())
 	_templates.toggled.connect(func(on: bool) -> void:
 		# Al activar templates arrancan todas tildadas.
 		if on:
-			for box: CheckBox in _platform_boxes.values():
-				box.set_pressed_no_signal(true)
+			_check_only(GmCommands.PLATFORMS)
 		_read_ui())
 
 
@@ -87,9 +78,8 @@ func fill_templates(v: InstalledVersion) -> void:
 	_symbols.set_pressed_no_signal(false)
 	_set_available(_symbols, true)
 	_templates.set_pressed_no_signal(true)
-	for p: String in _platform_boxes:
-		(_platform_boxes[p] as CheckBox).set_pressed_no_signal(p in options.platforms)
 	_show_platforms(v.template_kinds)
+	_check_only(options.platforms)
 	_read_ui()
 
 
@@ -114,10 +104,55 @@ func _set_install_mode(install: bool) -> void:
 	_symbols.text = tr("Símbolos de debug") if install else tr("Símbolos de debug de los templates")
 
 
-## Solo las que faltan: las instaladas se ven (y se borran) en TemplateList.
+## Arma el árbol como el de TemplateList (plataforma y sus variantes), con
+## solo las que faltan: las instaladas se ven (y se borran) en TemplateList.
 func _show_platforms(installed: PackedStringArray) -> void:
-	for p: String in _platform_boxes:
-		(_platform_boxes[p] as CheckBox).visible = not p in installed
+	_tree.clear()
+	var root := _tree.create_item()
+	var groups := {}
+	for p in GmCommands.PLATFORMS:
+		if p in installed:
+			continue
+		var platform := p.get_slice(".", 0)
+		if platform == p:
+			_add(root, p)
+			continue
+		if not groups.has(platform):
+			groups[platform] = _add(root, platform)
+		_add(groups[platform], p)
+
+
+func _add(parent: TreeItem, kind: String) -> TreeItem:
+	var item := _tree.create_item(parent)
+	item.set_cell_mode(0, TreeItem.CELL_MODE_CHECK)
+	item.set_editable(0, true)
+	item.set_text(0, kind)
+	item.set_metadata(0, kind)
+	return item
+
+
+## Las hojas del árbol: las plataformas sin variantes y cada variante.
+func _leaves() -> Array[TreeItem]:
+	var out: Array[TreeItem] = []
+	for item in _tree.get_root().get_children():
+		if item.get_child_count() == 0:
+			out.append(item)
+		else:
+			out.append_array(item.get_children())
+	return out
+
+
+## Tilda exactamente `kinds` y deja cada plataforma tildada, a medias o no.
+func _check_only(kinds: PackedStringArray) -> void:
+	for leaf in _leaves():
+		leaf.set_checked(0, leaf.get_metadata(0) in kinds)
+		leaf.propagate_check(0, false)
+
+
+## Una casilla del árbol cambió (con el mouse, o desde los tests).
+func _on_check(item: TreeItem) -> void:
+	item.propagate_check(0, false)
+	_read_ui()
 
 
 ## Pasa lo que hay en pantalla a `options` y actualiza lo que depende de eso.
@@ -131,11 +166,11 @@ func _read_ui() -> void:
 		_templates.set_pressed_no_signal(false)
 	options.with_templates = _templates.button_pressed
 	var chosen: PackedStringArray = []
-	for p: String in _platform_boxes:
-		if (_platform_boxes[p] as CheckBox).button_pressed:
-			chosen.append(p)
+	for leaf in _leaves():
+		if leaf.is_checked(0):
+			chosen.append(leaf.get_metadata(0))
 	options.platforms = chosen
-	_grid.visible = options.wants_templates()
+	_tree.visible = options.wants_templates()
 	_command.text = CliJob.preview_command(options.command())
 	var bytes := options.download_size(release)
 	var size_fmt := tr("Descarga: %s + símbolos") if options.debug_symbols else tr("Descarga: %s")

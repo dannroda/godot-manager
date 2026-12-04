@@ -19,6 +19,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
   - Version rows show "Templates (5)" with the platforms in the tooltip.
   - Plugin actions sit in one row under the plugin's info, so the folder isn't cut off; "Pin" becomes "Pin version"/"Unpin".
   - "Open editor" in Versions is now "Open Project Manager", which is what it does; destructive buttons (Delete…, Uninstall…) use a danger style.
+  - Export templates to install use the same tree as the installed ones (platform with its variants inside) in the install dialog, the templates dialog, and Download.
   - The command preview in install/change-version dialogs is folded behind "Show command" and omits `--json`.
   - Status colors come from the theme, and "not installed" also shows ⚠ (not just red).
   - Spanish texts consistently say "versión por defecto".

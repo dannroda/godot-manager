@@ -49,15 +49,13 @@ layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "Export templates para instalar"
 
-[node name="PlatformMargin" type="MarginContainer" parent="." unique_id=722392039]
-layout_mode = 2
-theme_override_constants/margin_left = 24
-
-[node name="PlatformGrid" type="GridContainer" parent="PlatformMargin" unique_id=206633688]
+[node name="PlatformTree" type="Tree" parent="." unique_id=206633688]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(0, 160)
 layout_mode = 2
-columns = 4
+size_flags_vertical = 3
+hide_root = true
 
 [node name="Separator" type="HSeparator" parent="." unique_id=884871674]
 layout_mode = 2

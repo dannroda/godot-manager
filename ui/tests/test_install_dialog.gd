@@ -29,11 +29,21 @@ func _box(name: String) -> CheckBox:
 	return dialog.form.get_node("%" + name)
 
 
-func _platform(p: String) -> CheckBox:
-	for box: CheckBox in dialog.form.get_node("%PlatformGrid").get_children():
-		if box.text == p:
-			return box
+## El ítem de `p` en el árbol de plataformas (null si no se ofrece).
+func _platform(p: String) -> TreeItem:
+	var root := (dialog.form.get_node("%PlatformTree") as Tree).get_root()
+	for item in root.get_children():
+		for it: TreeItem in [item] + item.get_children():
+			if it.get_metadata(0) == p:
+				return it
 	return null
+
+
+## Tilda o destilda `p` como un clic en el árbol.
+func _check(p: String, on: bool) -> void:
+	var item := _platform(p)
+	item.set_checked(0, on)
+	dialog.form._on_check(item)
 
 
 func _preview() -> String:
@@ -46,12 +56,12 @@ func test_task_example_preview() -> void:
 	_box("Mono").button_pressed = true
 	_box("Symbols").button_pressed = true
 	_box("Templates").button_pressed = true
-	assert_true((dialog.form.get_node("%PlatformGrid") as Control).visible)
+	assert_true((dialog.form.get_node("%PlatformTree") as Control).visible)
 	assert_eq(_preview(), "godot-manager install 4.8-beta3 --mono --debugsymbols --templates",
 		"al activar templates arrancan todas")
 	for p in GmCommands.PLATFORMS:
 		if p != "linux.x86_64" and p != "web.dlink":
-			_platform(p).button_pressed = false
+			_check(p, false)
 	assert_eq(_preview(), "godot-manager install 4.8-beta3 --mono --debugsymbols --platforms=linux.x86_64,web.dlink")
 	assert_eq(dialog.options.command(), PackedStringArray(["--json", "install", "4.8-beta3", "--mono",
 		"--debugsymbols", "--platforms=linux.x86_64,web.dlink"]), "lo que se corre es lo que se ve")
@@ -61,10 +71,10 @@ func test_no_platform_disables_ok() -> void:
 	dialog.fill(_release("4.8-beta3"))
 	_box("Templates").button_pressed = true
 	for p in GmCommands.PLATFORMS:
-		_platform(p).button_pressed = false
+		_check(p, false)
 	assert_true(dialog.get_ok_button().disabled)
 	assert_true((dialog.form.get_node("%Hint") as Label).visible)
-	_platform("web.threads").button_pressed = true
+	_check("web.threads", true)
 	assert_false(dialog.get_ok_button().disabled)
 
 
@@ -117,14 +127,14 @@ func test_templates_mode() -> void:
 	dialog.fill_templates(v)
 	assert_false((dialog.form.get_node("%EditionRow") as Control).visible, "la edición sale de la versión")
 	assert_false(_box("Templates").visible)
-	assert_true((dialog.form.get_node("%PlatformGrid") as Control).visible)
-	assert_false(_platform("linux.x86_64").visible, "la que ya tiene no se ofrece: está abajo, en instaladas")
+	assert_true((dialog.form.get_node("%PlatformTree") as Control).visible)
+	assert_eq(_platform("linux.x86_64"), null, "la que ya tiene no se ofrece: está abajo, en instaladas")
 	assert_true(dialog.installed.visible)
 	assert_eq(dialog.installed.version, v)
-	assert_true(_platform("linux.arm64").button_pressed, "las otras variantes de linux siguen tildadas")
+	assert_true(_platform("linux.arm64").is_checked(0), "las otras variantes de linux siguen tildadas")
 	for p in GmCommands.PLATFORMS:
 		if p != "linux.x86_64":
-			_platform(p).button_pressed = p == "windows.arm64"
+			_check(p, p == "windows.arm64")
 	_box("Symbols").button_pressed = true
 	assert_eq(_preview(), "godot-manager templates 4.7.2-stable --mono --platforms=windows.arm64 --debugsymbols")
 	dialog.confirmed.emit()
@@ -158,3 +168,18 @@ func test_confirm_emits_command_and_title() -> void:
 	_box("Mono").button_pressed = true
 	dialog.confirmed.emit()
 	assert_eq(got, [[PackedStringArray(["--json", "install", "4.8-beta3", "--mono"]), "Instalando 4.8-beta3 (mono)"]])
+
+
+func test_platform_tree_like_installed_list() -> void:
+	dialog.fill(_release("4.8-beta3"))
+	_box("Templates").button_pressed = true
+	var linux := _platform("linux")
+	assert_eq(linux.get_child_count(), 4, "linux agrupa sus variantes, como en instalados")
+	assert_eq(_platform("android").get_child_count(), 0, "sin variantes: una sola casilla")
+	assert_true(linux.is_checked(0))
+	_check("linux", false)
+	assert_false(_platform("linux.arm64").is_checked(0), "destildar la plataforma destilda sus variantes")
+	assert_false(_preview().contains("linux"), _preview())
+	_check("linux.arm64", true)
+	assert_true(linux.is_indeterminate(0), "con algunas variantes queda a medias")
+	assert_true(_preview().contains("linux.arm64"), _preview())
