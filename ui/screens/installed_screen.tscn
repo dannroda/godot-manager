@@ -7,7 +7,6 @@
 [ext_resource type="PackedScene" uid="uid://8gjfrs1achjg" path="res://dialogs/install_dialog.tscn" id="4_tp014"]
 [ext_resource type="PackedScene" path="res://dialogs/prune_dialog.tscn" id="5_prune"]
 [ext_resource type="Texture2D" path="res://theme/icons/projects.svg" id="6_fold"]
-[ext_resource type="PackedScene" path="res://panels/template_list.tscn" id="7_tlist"]
 
 [node name="InstalledScreen" type="PanelContainer" unique_id=1455426914]
 anchors_preset = 15
@@ -170,11 +169,6 @@ layout_mode = 2
 disabled = true
 text = "Mostrar carpeta"
 icon = ExtResource("6_fold")
-
-[node name="TemplateList" parent="Layout/Body/Inspector/Actions" instance=ExtResource("7_tlist")]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
 
 [node name="Spacer" type="Control" parent="Layout/Body/Inspector/Actions" unique_id=91225024]
 layout_mode = 2

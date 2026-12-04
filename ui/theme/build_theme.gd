@@ -208,6 +208,18 @@ func _style_base_controls(t: Theme) -> void:
 	t.set_color("font_hover_pressed_color", "CheckBox", Color.WHITE)
 	t.set_color("font_focus_color", "CheckBox", Color.WHITE)
 	t.set_color("font_disabled_color", "CheckBox", TEXT_MUTED)
+	# El icono "sin tildar" por defecto no se ve sobre el fondo oscuro.
+	var box := _unchecked_icon(false)
+	var radio := _unchecked_icon(true)
+	for type: String in ["CheckBox", "CheckButton"]:
+		t.set_icon("unchecked", type, box)
+		t.set_icon("unchecked_disabled", type, box)
+		t.set_icon("radio_unchecked", type, radio)
+		t.set_icon("radio_unchecked_disabled", type, radio)
+	t.set_icon("unchecked", "Tree", box)
+	t.set_icon("unchecked_disabled", "Tree", box)
+	t.set_icon("unchecked", "PopupMenu", box)
+	t.set_icon("radio_unchecked", "PopupMenu", radio)
 
 	# Campos de texto.
 	t.set_stylebox("normal", "LineEdit", _bordered(INPUT_BG, LINE_STRONG, RADIUS + 2, 8, 5))
@@ -268,6 +280,25 @@ func _style_base_controls(t: Theme) -> void:
 	t.set_stylebox("split_bar_background", "HSplitContainer", StyleBoxEmpty.new())
 	t.set_stylebox("panel", "Panel", _box(BG, 0))
 	t.set_stylebox("panel", "PanelContainer", _bordered(SIDEBAR, LINE, RADIUS + 2, 10, 10))
+
+
+## Casilla (o círculo) vacía de 16 px: fondo de campo y borde visible.
+func _unchecked_icon(round: bool) -> ImageTexture:
+	const SIZE := 16
+	var img := Image.create_empty(SIZE, SIZE, false, Image.FORMAT_RGBA8)
+	var c := Vector2(SIZE, SIZE) / 2.0
+	for y in SIZE:
+		for x in SIZE:
+			var p := Vector2(x + 0.5, y + 0.5)
+			var edge: float
+			if round:
+				edge = 7.0 - p.distance_to(c)
+			else:
+				edge = minf(minf(p.x - 1.0, SIZE - 1.0 - p.x), minf(p.y - 1.0, SIZE - 1.0 - p.y))
+			if edge < 0.0:
+				continue
+			img.set_pixel(x, y, TEXT_MUTED if edge < 1.0 else INPUT_BG)
+	return ImageTexture.create_from_image(img)
 
 
 func _variant(t: Theme, name: StringName, base: StringName) -> void:

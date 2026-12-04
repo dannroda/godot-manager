@@ -6,7 +6,11 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Added
 
-- **Remove individual export templates:** `templates <ver> --remove=<platform|variant>,...` deletes just those templates and their debug symbols (and the whole folder once none are left). In Versions, the inspector lists the installed templates grouped by platform with checkboxes, and "Delete selected" removes the checked ones.
+- **Remove individual export templates:** `templates <ver> --remove=<platform|variant>,...` deletes just those templates and their debug symbols (and the whole folder once none are left). The "Export templates…" dialog now works like the editor's template manager: on top, only the templates still missing (to install); below, the installed ones grouped by platform with checkboxes and "Delete selected".
+
+### Fixed
+
+- **Unchecked boxes were invisible:** the theme now draws empty check boxes and radio buttons (and those of trees and menus), which were nearly invisible on the dark palette.
 
 ## [2.6.2] - 2026-12-04
 

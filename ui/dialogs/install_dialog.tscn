@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bxpeg2mxvggyj" path="res://dialogs/install_dialog.gd" id="1_njr7x"]
 [ext_resource type="PackedScene" path="res://dialogs/install_form.tscn" id="2_form"]
+[ext_resource type="PackedScene" path="res://panels/template_list.tscn" id="3_tlist"]
 
 [node name="InstallDialog" type="ConfirmationDialog" unique_id=1165000065]
 title = "Instalar"
@@ -11,5 +12,15 @@ ok_button_text = "Instalar"
 cancel_button_text = "Cancelar"
 script = ExtResource("1_njr7x")
 
-[node name="Form" parent="." unique_id=1033666167 instance=ExtResource("2_form")]
+[node name="Content" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Form" parent="Content" unique_id=1033666167 instance=ExtResource("2_form")]
 unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Installed" parent="Content" instance=ExtResource("3_tlist")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3

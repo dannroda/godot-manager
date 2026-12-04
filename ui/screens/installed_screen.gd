@@ -62,7 +62,6 @@ func _ready() -> void:
 		if selected != null and not selected.custom:
 			%TemplatesDialog.open_templates(selected))
 	%TemplatesDialog.install_requested.connect(install_requested.emit)
-	%TemplateList.remove_requested.connect(install_requested.emit)
 	%Upgrade.pressed.connect(_upgrade)
 	%Prune.pressed.connect(func() -> void:
 		%PruneDialog.open_with(ProjectList.load_from().paths))
@@ -351,7 +350,6 @@ func _update_inspector(u: VersionUpdate) -> void:
 	%Actions.visible = selected != null
 	if selected == null:
 		return
-	%TemplateList.fill(selected)
 	%InspName.text = selected.name
 	%InspPath.text = selected.path
 	var info := PackedStringArray()

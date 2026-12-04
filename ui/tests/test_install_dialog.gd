@@ -118,7 +118,9 @@ func test_templates_mode() -> void:
 	assert_false((dialog.form.get_node("%EditionRow") as Control).visible, "la edición sale de la versión")
 	assert_false(_box("Templates").visible)
 	assert_true((dialog.form.get_node("%PlatformGrid") as Control).visible)
-	assert_eq(_platform("linux.x86_64 (instalado)").button_pressed, false, "la que ya tiene, marcada y sin tildar")
+	assert_false(_platform("linux.x86_64").visible, "la que ya tiene no se ofrece: está abajo, en instaladas")
+	assert_true(dialog.installed.visible)
+	assert_eq(dialog.installed.version, v)
 	assert_true(_platform("linux.arm64").button_pressed, "las otras variantes de linux siguen tildadas")
 	for p in GmCommands.PLATFORMS:
 		if p != "linux.x86_64":
@@ -129,7 +131,24 @@ func test_templates_mode() -> void:
 	assert_eq(got[0][1], "Instalando templates de 4.7.2-stable (mono)")
 	dialog.fill(_release("4.8-beta3"))
 	assert_true((dialog.form.get_node("%EditionRow") as Control).visible, "volver a modo instalar")
-	assert_eq(_platform("linux.x86_64").text, "linux.x86_64")
+	assert_true(_platform("linux.x86_64").visible)
+	assert_false(dialog.installed.visible, "instalando una versión nueva no hay instaladas")
+
+
+func test_remove_from_installed_list() -> void:
+	var v := InstalledVersion.new()
+	v.name = "4.8-rc2"
+	v.tag = "4.8-rc2"
+	v.template_kinds = PackedStringArray(["android", "linux", "linux.x86_64"])
+	var got: Array = []
+	dialog.install_requested.connect(func(args: PackedStringArray, t: String) -> void: got.append([args, t]))
+	dialog.open_templates(v)
+	var item: TreeItem = (dialog.installed.get_node("%TemplateTree") as Tree).get_root().get_first_child()
+	item.set_checked(0, true)
+	(dialog.installed.get_node("%ConfirmRemove") as ConfirmationDialog).confirmed.emit()
+	assert_eq(got[0][0], PackedStringArray(["--json", "templates", "4.8-rc2", "--remove=android", "--yes"]))
+	assert_eq(got[0][1], "Borrando templates de 4.8-rc2")
+	assert_false(dialog.visible, "borrar cierra el diálogo")
 
 
 func test_confirm_emits_command_and_title() -> void:

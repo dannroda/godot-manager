@@ -211,10 +211,6 @@ msgid "Símbolos de debug de los templates"
 msgstr "Template debug symbols"
 
 #: dialogs/install_dialog.gd
-msgid "%s (instalado)"
-msgstr "%s (installed)"
-
-#: dialogs/install_dialog.gd
 msgid "Instalando %s"
 msgstr "Installing %s"
 
@@ -1602,6 +1598,9 @@ msgstr "Delete these export templates from %s?\n%s"
 
 msgid "Borrando templates de %s"
 msgstr "Deleting templates from %s"
+
+msgid "Export templates para instalar"
+msgstr "Export templates to install"
 
 msgid "Export templates instalados"
 msgstr "Installed export templates"

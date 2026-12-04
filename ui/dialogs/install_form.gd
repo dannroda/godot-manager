@@ -70,12 +70,12 @@ func fill(r: RemoteVersion, default_mono := false) -> void:
 	_templates.set_pressed_no_signal(false)
 	_set_available(_mono, r.mono)
 	_set_available(_symbols, r.debug_symbols)
-	_label_platforms([])
+	_show_platforms([])
 	_read_ui()
 
 
 ## Modo templates (2.5): para una versión instalada, sin elegir edición (sale
-## de la versión) y con las plataformas que ya tiene marcadas y sin tildar.
+## de la versión) y ofreciendo solo las plataformas que le faltan.
 func fill_templates(v: InstalledVersion) -> void:
 	release = null
 	options = InstallOptions.for_templates(v)
@@ -88,7 +88,7 @@ func fill_templates(v: InstalledVersion) -> void:
 	_templates.set_pressed_no_signal(true)
 	for p: String in _platform_boxes:
 		(_platform_boxes[p] as CheckBox).set_pressed_no_signal(p in options.platforms)
-	_label_platforms(v.template_kinds)
+	_show_platforms(v.template_kinds)
 	_read_ui()
 
 
@@ -109,13 +109,14 @@ static func title_for(o: InstallOptions) -> String:
 func _set_install_mode(install: bool) -> void:
 	%EditionRow.visible = install
 	_templates.visible = install
+	%AvailableTitle.visible = not install
 	_symbols.text = tr("Símbolos de debug") if install else tr("Símbolos de debug de los templates")
 
 
-## "linux (instalado)" en las que ya están.
-func _label_platforms(installed: PackedStringArray) -> void:
+## Solo las que faltan: las instaladas se ven (y se borran) en TemplateList.
+func _show_platforms(installed: PackedStringArray) -> void:
 	for p: String in _platform_boxes:
-		(_platform_boxes[p] as CheckBox).text = (tr("%s (instalado)") % p) if p in installed else p
+		(_platform_boxes[p] as CheckBox).visible = not p in installed
 
 
 ## Pasa lo que hay en pantalla a `options` y actualiza lo que depende de eso.
