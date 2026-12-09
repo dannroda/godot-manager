@@ -43,6 +43,8 @@ func TestKitErrors(t *testing.T) {
 		{"incompatible", map[string]any{"name": "x", "version": "v2", "godot": "4.5", "godot_min": "4.6", "godot_max": "4.7"},
 			codeIncompatible, []string{"Godot 4.6 a 4.7", "Godot 4.5"}},
 		{"rate_limited", map[string]any{"source": "github:a/b"}, codeRateLimited, []string{"github:a/b", "GITHUB_TOKEN"}},
+		{"mixed_versions", map[string]any{"name": "godot-agent", "version": "v0.4.2", "with": "anvil-mcp", "with_version": "v0.5.0"},
+			codePluginConflicts, []string{"godot-agent v0.4.2", "anvil-mcp", "v0.5.0"}},
 		{"algo_nuevo", nil, codeInternal, []string{"algo_nuevo"}},
 	}
 	for _, c := range cases {

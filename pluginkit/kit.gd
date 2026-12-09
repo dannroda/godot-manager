@@ -76,11 +76,13 @@ func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = 
 	var listed := await _releases(source)
 	if listed.has("error"):
 		return listed
-	var release := _choose(listed.releases, parts[1], prerelease)
+	var lock := Lockfile.read_lock(project)
+	var sibling := _sibling(lock, name, source)
+	var requested := parts[1] if not parts[1].is_empty() else str(sibling.get("version", ""))
+	var release := _choose(listed.releases, requested, prerelease)
 	if release.has("error"):
 		release.details["name"] = name
 		return release
-	var lock := Lockfile.read_lock(project)
 	var done := await _install(name, source, release, lock.get(name, {}), "")
 	if done.has("error"):
 		return done
@@ -135,6 +137,8 @@ func install() -> Dictionary:
 			listed = await _releases(source)
 			if listed.has("error"):
 				return _with_name(listed, name)
+			if requested.is_empty():
+				requested = str(_sibling(lock, name, source).get("version", ""))
 			release = _choose(listed.releases, requested, bool(wanted.get("prerelease", false)))
 			if release.has("error"):
 				release.details["name"] = name
@@ -453,6 +457,9 @@ func _choose(list: Array, version: String, prerelease: bool) -> Dictionary:
 
 ## `together`: los que se actualizan junto con este; sus archivos compartidos se pueden pisar.
 func _install(name: String, source: Dictionary, release: Dictionary, previous: Dictionary, expected_sha: String, together: Array = []) -> Dictionary:
+	var sibling := _sibling(Lockfile.read_lock(project), name, source)
+	if not sibling.is_empty() and not sibling.name in together and not Versions.same(sibling.version, release.version) and not force:
+		return _fail("mixed_versions", {"name": name, "version": release.version, "with": sibling.name, "with_version": sibling.version})
 	DirAccess.make_dir_recursive_absolute(temp_dir)
 	var zip := temp_dir.path_join("%s-%d.zip" % [name.validate_filename(), Time.get_ticks_usec()])
 	progress.emit("download", {"name": name, "version": release.version})
@@ -497,6 +504,17 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 		"folders": the_plan.folders, "plugins": the_plan.plugins, "skipped": the_plan.skipped.size(),
 		"overwritten": the_plan.conflicts,
 	}
+
+
+## Otro plugin del lock que sale del mismo repo de GitHub (`{name, version}`, o {}): un repo que
+## publica varios plugins (godot-agent: ForgeAgent y AnvilMcp) los saca del mismo tag. Mezclar
+## tags rompe (comparten forge_anvil_common y, entre 0.4 y 0.5, los .uid de archivos movidos).
+static func _sibling(lock: Dictionary, name: String, source: Dictionary) -> Dictionary:
+	for other: String in lock:
+		var s := Sources.parse(str(lock[other].get("source", "")))
+		if other != name and source.kind == "github" and not s.has("error") and s.kind == "github" and s.id == source.id:
+			return {"name": other, "version": str(lock[other].get("version", ""))}
+	return {}
 
 
 static func _fail(code: String, details: Dictionary = {}) -> Dictionary:

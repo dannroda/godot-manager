@@ -470,7 +470,7 @@ func test_shared_folder_moves_together() -> void:
 	var anvil: Dictionary = await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.0")
 	eq(anvil.plugins, ["addons/anvil_mcp/plugin.cfg"], "AnvilMcp, sin conflicto por la carpeta común")
 	eq(Lockfile.partners(Lockfile.read_lock(project), "anvil-mcp"), ["godot-agent"], "comparten archivos")
-	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.1")).get("error", ""), "conflicts", "no se mezclan versiones")
+	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.1")).get("error", ""), "mixed_versions", "no se mezclan versiones")
 	kit.unpin("godot-agent")
 	var up: Dictionary = await kit.update(PackedStringArray(["godot-agent"]))
 	eq(up.updated, [], "el otro está fijado: ninguno se actualiza")
@@ -484,6 +484,28 @@ func test_shared_folder_moves_together() -> void:
 	check(not DirAccess.dir_exists_absolute(project.path_join("addons/anvil_mcp")), "y borra lo suyo")
 	kit.remove("godot-agent")
 	check(not DirAccess.dir_exists_absolute(project.path_join("addons/forge_anvil_common")), "sin ninguno, se borra")
+
+
+## ludum-60: AnvilMcp (solo en la pre-release 0.5.0) primero; ForgeAgent tiene una 0.4.2 estable
+## con el layout viejo, que no se puede mezclar.
+func test_same_repo_same_tag() -> void:
+	var project := make_project("same-tag")
+	var kit := agent_kit(project)
+	var url := Sources.GITHUB_API + "/repos/dannroda/godot-agent/releases?per_page=100"
+	var list: Array = kit.http.json[url]
+	for r: Dictionary in list:
+		r["prerelease"] = true
+	kit.http.zips["https://gh/old"] = make_zip("old.zip", {"addons/godot_agent/plugin.cfg": "[plugin]\nversion=\"0.4.2\"\n"})
+	list.append({"tag_name": "v0.4.2", "prerelease": false, "assets": [{"name": "godot-agent-harness-v0.4.2.zip", "browser_download_url": "https://gh/old"}]})
+	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.0")).version, "v0.5.0", "AnvilMcp")
+	var forge: Dictionary = await kit.add("github:dannroda/godot-agent")
+	eq(forge.get("version", ""), "v0.5.0", "ForgeAgent sale del mismo tag, no de la estable")
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/godot_agent")), "sin el layout viejo")
+	eq((await kit.pin("godot-agent", "v0.4.2")).get("error", ""), "mixed_versions", "otro tag no")
+	kit.remove("godot-agent")
+	Lockfile.write_manifest(project, {"anvil-mcp": Lockfile.read_manifest(project)["anvil-mcp"], "godot-agent": {"source": "github:dannroda/godot-agent"}})
+	var done: Dictionary = await kit.install()
+	eq(done.installed.map(func(d: Dictionary) -> String: return d.version), ["v0.5.0"], "install también sigue al otro")
 
 
 func test_github_source_keeps_url() -> void:

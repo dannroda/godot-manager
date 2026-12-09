@@ -10,7 +10,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Fixed
 
-- **Plugins that share files:** when two plugins install the same files (ForgeAgent and AnvilMcp both bring `addons/forge_anvil_common`), `plugins update` updates them together to the same version, or neither, and uninstalling one keeps the files the other still uses. The plugin list flags ForgeAgent or AnvilMcp when their version doesn't match `addons/forge_anvil_common`.
+- **Plugins that share files:** when two plugins install the same files (ForgeAgent and AnvilMcp both bring `addons/forge_anvil_common`), `plugins update` updates them together to the same version, or neither, and uninstalling one keeps the files the other still uses. Plugins from the same GitHub repo always come from the same tag: adding ForgeAgent next to AnvilMcp 0.5.0 installs 0.5.0, not the older stable 0.4.2, and installing a different tag is refused. The plugin list flags ForgeAgent or AnvilMcp when their version doesn't match `addons/forge_anvil_common`.
 - **`plugins update` keeps `project.godot` in step:** a plugin that a new version brings is enabled, and one it no longer ships is removed from the enabled list (updating godot-agent 0.4 to 0.5 swaps `godot_agent` for `forge_agent`). Plugins you had turned off stay off.
 
 ## [2.7.0] - 2026-12-04

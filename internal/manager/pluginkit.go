@@ -296,6 +296,9 @@ func kitError(code string, d map[string]any) error {
 		c, msg = codeNoPlugin, fmt.Sprintf("'%s' no está en plugins.json", name)
 	case "not_installed":
 		c, msg = codeNoPlugin, fmt.Sprintf("'%s' no está instalado (godot-manager plugins install)", name)
+	case "mixed_versions":
+		c = codePluginConflicts
+		msg = fmt.Sprintf("%s %s no se puede instalar: sale del mismo repo que %s, que está en %s, y tienen que ir en la misma versión (godot-manager plugins update %s, o con --force se mezclan)", name, version, str(d["with"]), str(d["with_version"]), str(d["with"]))
 	case "name_taken":
 		c, msg = codeInvalidArgs, fmt.Sprintf("ya hay un plugin '%s' en plugins.json (de %s): elegí otro nombre con --name", name, source)
 	case "bad_manifest":

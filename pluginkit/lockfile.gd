@@ -83,14 +83,23 @@ static func owners(lock: Dictionary, except: String = "") -> Dictionary:
 
 
 ## Los otros plugins del lock que comparten archivos con `name` (godot-agent y anvil-mcp traen
-## los dos addons/forge_anvil_common): se actualizan juntos y no se borra lo que el otro usa.
+## los dos addons/forge_anvil_common) o salen del mismo repo de GitHub: se actualizan juntos.
 static func partners(lock: Dictionary, name: String) -> Array:
 	var mine: Dictionary = lock.get(name, {}).get("files", {})
+	var repo := _repo(lock.get(name, {}))
 	var result := []
 	for other: String in lock:
-		if other != name and (lock[other].get("files", {}) as Dictionary).keys().any(func(path: String) -> bool: return mine.has(path)):
+		if other == name:
+			continue
+		if (not repo.is_empty() and _repo(lock[other]) == repo) or (lock[other].get("files", {}) as Dictionary).keys().any(func(path: String) -> bool: return mine.has(path)):
 			result.append(other)
 	return result
+
+
+## "github:owner/repo" de una entrada de GitHub (sin #prefijo); "" si no es de GitHub.
+static func _repo(entry: Dictionary) -> String:
+	var source := str(entry.get("source", ""))
+	return source.get_slice("#", 0) if source.begins_with("github:") else ""
 
 
 static func _plugins(data: Variant) -> Dictionary:
