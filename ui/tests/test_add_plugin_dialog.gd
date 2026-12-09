@@ -54,8 +54,8 @@ func _text(card: Node, name: String) -> String:
 func test_open_shows_ours_as_suggested() -> void:
 	dialog.open_for("/p")
 	var cards := _cards()
-	assert_eq(cards.size(), 2, "sin CLI, solo los nuestros")
-	assert_eq(_text(cards[0], "Title"), "Godot Agent")
+	assert_eq(cards.size(), 3, "sin CLI, solo los nuestros")
+	assert_eq(_text(cards[0], "Title"), "ForgeAgent")
 	assert_true(cards[0].get_meta(&"featured"))
 	assert_eq(_text(cards[0], "Featured"), "Sugerido")
 	assert_eq(_text(cards[0], "Kind"), "Plugin")
@@ -67,9 +67,10 @@ func test_open_shows_ours_as_suggested() -> void:
 
 
 func test_featured_filter() -> void:
-	assert_eq(dialog.featured().size(), 2)
+	assert_eq(dialog.featured().size(), 3)
 	assert_eq(dialog.featured("compass").size(), 1)
-	assert_eq(dialog.featured("MCP")[0].name, "Godot Agent", "también por etiqueta")
+	assert_eq(dialog.featured("MCP")[0].name, "AnvilMcp", "también por etiqueta")
+	assert_eq(dialog.featured("anvil")[0].source, "github:dannroda/godot-agent#anvil-mcp", "su zip de la release")
 	assert_true(dialog.featured("terrain").is_empty())
 
 

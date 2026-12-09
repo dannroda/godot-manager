@@ -80,7 +80,7 @@ static func plan(zip_path: String, project: String, entry: Dictionary = {}, owne
 			result.folders.append(folder)
 	reader.close()
 	for relative: String in owned:
-		if new_paths.has(relative) or not FileAccess.file_exists(project.path_join(relative)):
+		if new_paths.has(relative) or owners.has(relative) or not FileAccess.file_exists(project.path_join(relative)):
 			continue
 		result.stale.append(relative)
 		if FileAccess.get_sha256(project.path_join(relative)) != owned[relative]:

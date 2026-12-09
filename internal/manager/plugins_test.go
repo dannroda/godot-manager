@@ -308,3 +308,52 @@ func TestRemovePluginRejectsTraversalFromProjectGodot(t *testing.T) {
 		t.Fatal("removePlugin borró una carpeta fuera del proyecto")
 	}
 }
+
+// godot-agent 0.4 -> 0.5 con plugins update: addons/godot_agent se fue y llegó addons/forge_agent.
+func TestSyncUpdatedPlugins(t *testing.T) {
+	proj := t.TempDir()
+	cfg := "[plugin]\nname=\"P\"\nscript=\"p.gd\"\n"
+	writeFiles(t, proj, map[string]string{
+		"project.godot":                 "config_version=5\n\n[editor_plugins]\n\nenabled=PackedStringArray(\"res://addons/godot_agent/plugin.cfg\")\n",
+		"addons/forge_agent/plugin.cfg": cfg, "addons/forge_agent/p.gd": "",
+		"addons/off/plugin.cfg": cfg, "addons/off/p.gd": "",
+	})
+	res := map[string]any{"updated": []any{map[string]any{"plugins": []any{"addons/forge_agent/plugin.cfg", "addons/off/plugin.cfg"}}}}
+	if err := syncUpdatedPlugins(proj, []string{"godot_agent", "off"}, res); err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(proj, "project.godot")); !strings.Contains(got, `enabled=PackedStringArray("res://addons/forge_agent/plugin.cfg")`) {
+		t.Errorf("activa el nuevo, saca el que ya no está y deja apagado el que el usuario apagó:\n%s", got)
+	}
+	if d := res["disabled"].([]string); len(d) != 1 || d[0] != "godot_agent" {
+		t.Errorf("disabled: %v", d)
+	}
+}
+
+func TestSharedLibVersion(t *testing.T) {
+	proj := t.TempDir()
+	cfg := func(v string) string { return "[plugin]\nname=\"P\"\nscript=\"p.gd\"\nversion=\"" + v + "\"\n" }
+	writeFiles(t, proj, map[string]string{
+		"project.godot":                 "",
+		"addons/forge_agent/plugin.cfg": cfg("0.5.0"), "addons/forge_agent/p.gd": "",
+		"addons/anvil_mcp/plugin.cfg": cfg("0.5.1"), "addons/anvil_mcp/p.gd": "",
+		"addons/forge_anvil_common/version.cfg": "[plugin]\nversion=\"0.5.0\"\n",
+	})
+	ps, err := projectPlugins(proj)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range ps {
+		bad := len(p.Problems) > 0
+		if want := p.ID == "anvil_mcp"; bad != want {
+			t.Errorf("%s: problemas %v", p.ID, p.Problems)
+		}
+	}
+	os.Remove(filepath.Join(proj, "addons/forge_anvil_common/version.cfg"))
+	ps, _ = projectPlugins(proj)
+	for _, p := range ps {
+		if len(p.Problems) != 1 || !strings.Contains(p.Problems[0], "version.cfg") {
+			t.Errorf("sin version.cfg, %s: %v", p.ID, p.Problems)
+		}
+	}
+}

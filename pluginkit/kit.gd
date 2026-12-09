@@ -193,7 +193,9 @@ func outdated() -> Dictionary:
 
 ## Actualiza a la versión más nueva que anda con este Godot. Sin `names`, todos los que no están
 ## fijados; un plugin fijado no se actualiza (hay que soltarlo con unpin o fijar otra versión).
-## `{updated: [...], skipped: [{name, reason}]}`; reason: pinned, latest, not_installed.
+## Los que comparten archivos (Lockfile.partners) van juntos y a la misma versión: si uno no puede,
+## no se actualiza ninguno. `{updated: [...], skipped: [{name, reason}]}`; reason: pinned, latest,
+## not_installed, shared (con `with`, el que no puede ir a la misma versión).
 func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var bad := _check_files()
 	if not bad.is_empty():
@@ -202,11 +204,16 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 	for name: String in names:
 		if not manifest.has(name):
 			return _fail("not_in_manifest", {"name": name})
-	var updated := []
+	var lock := Lockfile.read_lock(project)
+	var targets: Array = Array(names) if not names.is_empty() else _sorted(manifest)
+	for name: String in targets.duplicate():
+		for other: String in Lockfile.partners(lock, name):
+			if manifest.has(other) and not other in targets:
+				targets.append(other)
 	var skipped := []
-	for name: String in (Array(names) if not names.is_empty() else _sorted(manifest)):
+	var plans := {}
+	for name: String in targets:
 		var wanted: Dictionary = manifest[name]
-		var lock := Lockfile.read_lock(project)
 		var locked: Dictionary = lock.get(name, {})
 		if wanted.has("version"):
 			skipped.append({"name": name, "reason": "pinned", "version": wanted.version})
@@ -226,7 +233,21 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 		if latest.is_empty() or Versions.compare(latest.version, locked_ver) <= 0:
 			skipped.append({"name": name, "reason": "latest", "version": locked_ver})
 			continue
-		var done := await _install(name, source, latest, locked, "")
+		plans[name] = {"source": source, "release": latest, "locked": locked}
+	var blocked := true
+	while blocked:
+		blocked = false
+		for name: String in plans.keys():
+			for other: String in Lockfile.partners(lock, name):
+				if not plans.has(other) or not Versions.same(plans[other].release.version, plans[name].release.version):
+					plans.erase(name)
+					skipped.append({"name": name, "reason": "shared", "with": other})
+					blocked = true
+					break
+	var updated := []
+	for name: String in _sorted(plans):
+		var plan: Dictionary = plans[name]
+		var done := await _install(name, plan.source, plan.release, plan.locked, "", Lockfile.partners(lock, name))
 		if done.has("error"):
 			return done
 		updated.append(done)
@@ -300,7 +321,8 @@ func remove(name: String) -> Dictionary:
 	var files: Array = entry.get("files", {}).keys()
 	progress.emit("remove", {"name": name})
 	var state := Installer.check(project, entry)
-	var removed := Installer.delete_files(project, files)
+	var shared := Lockfile.owners(lock, name)
+	var removed := Installer.delete_files(project, files.filter(func(path: String) -> bool: return not shared.has(path)))
 	Installer.prune_dirs(project, entry.get("folders", []))
 	lock.erase(name)
 	manifest.erase(name)
@@ -311,7 +333,8 @@ func remove(name: String) -> Dictionary:
 	var plugins := files.filter(func(path: String) -> bool: return path.get_file() == "plugin.cfg")
 	var left := []
 	for folder: String in entry.get("folders", []):
-		if DirAccess.dir_exists_absolute(project.path_join(folder)):
+		var used := shared.keys().any(func(path: String) -> bool: return path.begins_with(folder + "/"))
+		if not used and DirAccess.dir_exists_absolute(project.path_join(folder)):
 			left.append(folder)
 	return {"name": name, "removed": removed, "modified": state.modified, "plugins": plugins, "left": left}
 
@@ -428,7 +451,8 @@ func _choose(list: Array, version: String, prerelease: bool) -> Dictionary:
 	return release
 
 
-func _install(name: String, source: Dictionary, release: Dictionary, previous: Dictionary, expected_sha: String) -> Dictionary:
+## `together`: los que se actualizan junto con este; sus archivos compartidos se pueden pisar.
+func _install(name: String, source: Dictionary, release: Dictionary, previous: Dictionary, expected_sha: String, together: Array = []) -> Dictionary:
 	DirAccess.make_dir_recursive_absolute(temp_dir)
 	var zip := temp_dir.path_join("%s-%d.zip" % [name.validate_filename(), Time.get_ticks_usec()])
 	progress.emit("download", {"name": name, "version": release.version})
@@ -441,7 +465,11 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 		DirAccess.remove_absolute(zip)
 		return _fail("checksum_mismatch", {"name": name, "version": release.version, "expected": expected_sha, "got": sha})
 	var lock := Lockfile.read_lock(project)
-	var the_plan := Installer.plan(zip, project, previous, Lockfile.owners(lock, name))
+	var owners := Lockfile.owners(lock, name)
+	for path: String in owners.keys():
+		if owners[path] in together:
+			owners.erase(path)
+	var the_plan := Installer.plan(zip, project, previous, owners)
 	if not the_plan.error.is_empty():
 		DirAccess.remove_absolute(zip)
 		return _fail(the_plan.error, {"name": name, "version": release.version})

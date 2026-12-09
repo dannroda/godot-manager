@@ -237,6 +237,27 @@ func test_github_releases() -> void:
 	check(not list[0].stable, "pre-release")
 
 
+func test_github_asset_prefix() -> void:
+	var anvil := Sources.parse("github:dannroda/godot-agent#anvil-mcp")
+	eq(anvil.name, "anvil-mcp", "con #prefijo se llama como el prefijo")
+	eq(anvil.source, "github:dannroda/godot-agent#anvil-mcp", "la fuente guarda el prefijo")
+	eq(Sources.split_version("github:dannroda/godot-agent#anvil-mcp@v0.5.0")[1], "v0.5.0", "con @versión")
+	check(Sources.parse("store:a/b#x").has("error"), "#prefijo solo en GitHub")
+	check(Sources.parse("github:a/b#").has("error"), "prefijo vacío")
+	check(Sources.parse("github:a/b#../x").has("error"), "prefijo con /")
+	# el orden en que GitHub los lista: el de anvil primero
+	var assets := [
+		{"name": "anvil-mcp-v0.5.0.zip", "browser_download_url": "anvil"},
+		{"name": "godot-agent-harness-v0.5.0.zip", "browser_download_url": "harness"},
+		{"name": "update-from-0.4-v0.5.0.zip", "browser_download_url": "bridge"},
+	]
+	var data := [{"tag_name": "v0.5.0", "assets": assets, "zipball_url": "code"}]
+	eq(Sources.releases(Sources.parse("github:dannroda/godot-agent"), data)[0].url, "harness", "sin prefijo, el que empieza con el nombre del repo")
+	eq(Sources.releases(anvil, data)[0].url, "anvil", "con prefijo, el suyo")
+	eq(Sources.github_releases(data, "nada").size(), 0, "sin el zip pedido no hay release")
+	eq(Sources.github_releases([{"tag_name": "v1", "assets": [assets[2]], "zipball_url": "code"}])[0].url, "code", "update-from-* no se instala nunca")
+
+
 # --- instalación ---------------------------------------------------------------------------------
 
 func test_plan_strips_root_and_keeps_addons() -> void:
@@ -419,6 +440,50 @@ func test_presets() -> void:
 	Lockfile.write_manifest(project, {"thing": {"source": "github:otro/thing"}})
 	eq((await kit.apply(only_thing)).get("error", ""), "name_taken", "mismo nombre, otra fuente")
 	eq((await kit.apply(base.path_join("no-existe.json"))).get("error", ""), "bad_preset", "preset que no existe")
+
+
+## godot-agent 0.5: dos plugins en la misma release que traen los dos addons/forge_anvil_common.
+func agent_kit(project: String) -> Kit:
+	var http := FakeHttp.new()
+	var list := []
+	for v: String in ["0.5.0", "0.5.1"]:
+		var common := {"addons/forge_anvil_common/version.cfg": "[plugin]\nversion=\"%s\"\n" % v}
+		var harness := common.duplicate()
+		harness["addons/forge_agent/plugin.cfg"] = "[plugin]\nversion=\"%s\"\n" % v
+		var anvil := common.duplicate()
+		anvil["addons/anvil_mcp/plugin.cfg"] = "[plugin]\nversion=\"%s\"\n" % v
+		http.zips["https://gh/h-" + v] = make_zip("h-%s.zip" % v, harness)
+		http.zips["https://gh/a-" + v] = make_zip("a-%s.zip" % v, anvil)
+		list.append({"tag_name": "v" + v, "assets": [
+			{"name": "anvil-mcp-v%s.zip" % v, "browser_download_url": "https://gh/a-" + v},
+			{"name": "godot-agent-harness-v%s.zip" % v, "browser_download_url": "https://gh/h-" + v},
+		]})
+	http.json[Sources.GITHUB_API + "/repos/dannroda/godot-agent/releases?per_page=100"] = list
+	return Kit.new(project, http, base.path_join("tmp"))
+
+
+func test_shared_folder_moves_together() -> void:
+	var project := make_project("agent")
+	var kit := agent_kit(project)
+	var common := project.path_join("addons/forge_anvil_common/version.cfg")
+	eq((await kit.add("github:dannroda/godot-agent@v0.5.0")).plugins, ["addons/forge_agent/plugin.cfg"], "ForgeAgent")
+	var anvil: Dictionary = await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.0")
+	eq(anvil.plugins, ["addons/anvil_mcp/plugin.cfg"], "AnvilMcp, sin conflicto por la carpeta común")
+	eq(Lockfile.partners(Lockfile.read_lock(project), "anvil-mcp"), ["godot-agent"], "comparten archivos")
+	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.1")).get("error", ""), "conflicts", "no se mezclan versiones")
+	kit.unpin("godot-agent")
+	var up: Dictionary = await kit.update(PackedStringArray(["godot-agent"]))
+	eq(up.updated, [], "el otro está fijado: ninguno se actualiza")
+	eq(up.skipped.filter(func(s: Dictionary) -> bool: return s.reason == "shared").map(func(s: Dictionary) -> String: return s.name), ["godot-agent"], "dice por qué")
+	kit.unpin("anvil-mcp")
+	up = await kit.update(PackedStringArray(["godot-agent"]))
+	eq(up.updated.map(func(d: Dictionary) -> String: return d.version), ["v0.5.1", "v0.5.1"], "los dos juntos")
+	check(read(common).contains("0.5.1"), "carpeta común nueva")
+	eq(kit.remove("anvil-mcp").left, [], "lo que queda es del otro: sin aviso")
+	check(FileAccess.file_exists(common), "sacar uno deja lo que usa el otro")
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/anvil_mcp")), "y borra lo suyo")
+	kit.remove("godot-agent")
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/forge_anvil_common")), "sin ninguno, se borra")
 
 
 func test_github_source_keeps_url() -> void:

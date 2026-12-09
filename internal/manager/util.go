@@ -263,3 +263,8 @@ func parseFlags(args, bools, values, optValues []string) ([]string, map[string]s
 	}
 	return rest, set, nil
 }
+
+func isDir(path string) bool {
+	fi, err := os.Stat(path)
+	return err == nil && fi.IsDir()
+}

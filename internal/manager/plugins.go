@@ -283,6 +283,7 @@ func projectPlugins(proj string) ([]plugin, error) {
 		}
 		ps = append(ps, p)
 	}
+	checkSharedVersion(proj, ps)
 	sort.Slice(ps, func(i, j int) bool { return ps[i].ID < ps[j].ID })
 	return ps, nil
 }
@@ -445,11 +446,6 @@ func removePlugin(proj, id string) (map[string]any, error) {
 	}
 	out.step("Plugin '%s' desinstalado", id)
 	return map[string]any{"plugin": id, "removed": removed}, nil
-}
-
-func isDir(path string) bool {
-	fi, err := os.Stat(path)
-	return err == nil && fi.IsDir()
 }
 
 // project.godot como lineas, con lo necesario para tocar `enabled`.

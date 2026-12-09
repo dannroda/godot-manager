@@ -6,7 +6,10 @@ extends RefCounted
 ## Fuentes:
 ## - `store:publisher/slug`: el Asset Store de Godot (store.godotengine.org). Cada release dice con
 ##   qué Godot anda; sus links de descarga vencen a los 10 minutos, así que se guarda el id.
-## - `github:owner/repo`: los releases de un repo; el primer .zip adjunto, o el zip del código.
+## - `github:owner/repo`: los releases de un repo; el .zip adjunto que empieza con el nombre del
+##   repo (si no hay, el primero), o el zip del código. `github:owner/repo#prefijo` elige el .zip
+##   que empieza con `prefijo-`, para un repo que publica varios plugins (godot-agent: anvil-mcp);
+##   el plugin se llama como el prefijo.
 
 const Versions := preload("versions.gd")
 
@@ -17,7 +20,15 @@ const GITHUB_API := "https://api.github.com"
 ## `{kind: "store"|"github", id: "a/b", name, source}` o `{error}`. Acepta las URLs de cada sitio
 ## y `a/b` solo (del Store).
 static func parse(text: String) -> Dictionary:
-	var t := text.strip_edges().trim_suffix("/")
+	var t := text.strip_edges()
+	var asset := ""
+	var hash := t.find("#")
+	if hash >= 0:
+		asset = t.substr(hash + 1).to_lower()
+		t = t.left(hash)
+		if not _valid_id("x/" + asset):
+			return {"error": "invalid_source"}
+	t = t.trim_suffix("/")
 	var kind := "store"
 	for prefix: String in ["https://store.godotengine.org/asset/", "store:"]:
 		if t.begins_with(prefix):
@@ -30,8 +41,10 @@ static func parse(text: String) -> Dictionary:
 	if parts.size() < 2:
 		return {"error": "invalid_source"}
 	var id := "%s/%s" % [parts[0], parts[1]]
-	if not _valid_id(id):
+	if not _valid_id(id) or (not asset.is_empty() and kind != "github"):
 		return {"error": "invalid_source"}
+	if not asset.is_empty():
+		return {"kind": kind, "id": id, "name": asset, "asset": asset, "source": "%s:%s#%s" % [kind, id, asset]}
 	return {"kind": kind, "id": id, "name": parts[1].to_lower(), "source": "%s:%s" % [kind, id]}
 
 
@@ -66,7 +79,9 @@ static func releases_url(source: Dictionary) -> String:
 
 ## Las releases que contestó la API de la fuente, normalizadas.
 static func releases(source: Dictionary, data: Variant) -> Array:
-	return github_releases(data) if source.kind == "github" else store_releases(data)
+	if source.kind != "github":
+		return store_releases(data)
+	return github_releases(data, source.get("asset", ""), str(source.id).get_file().to_lower())
 
 
 static func store_releases(data: Variant) -> Array:
@@ -89,21 +104,17 @@ static func store_releases(data: Variant) -> Array:
 	return result
 
 
-static func github_releases(data: Variant) -> Array:
+## `asset`: el prefijo del .zip pedido (sin él, la release se saltea); `repo`: el nombre del repo,
+## el prefijo preferido cuando no se pide ninguno.
+static func github_releases(data: Variant, asset: String = "", repo: String = "") -> Array:
 	var result := []
 	if not data is Array:
 		return result
 	for item: Variant in data:
 		if not item is Dictionary or bool(item.get("draft", false)):
 			continue
-		var url := ""
-		var assets: Variant = item.get("assets")
-		if assets is Array:
-			for a: Variant in assets:
-				if a is Dictionary and str(a.get("name", "")).to_lower().ends_with(".zip"):
-					url = str(a.get("browser_download_url", ""))
-					break
-		if url.is_empty():
+		var url := _zip_asset(item.get("assets"), asset, repo)
+		if url.is_empty() and asset.is_empty():
 			url = _text(item.get("zipball_url"))
 		if url.is_empty():
 			continue
@@ -118,6 +129,28 @@ static func github_releases(data: Variant) -> Array:
 		})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Versions.compare(a.version, b.version) > 0)
 	return result
+
+
+## El link del .zip adjunto que empieza con `asset-` (o, sin `asset`, con `repo-`, si no el
+## primero); "" si no hay.
+static func _zip_asset(assets: Variant, asset: String, repo: String) -> String:
+	if not assets is Array:
+		return ""
+	var prefix := (asset if not asset.is_empty() else repo) + "-"
+	var first := ""
+	for a: Variant in assets:
+		if not a is Dictionary:
+			continue
+		var name := str(a.get("name", "")).to_lower()
+		# update-from-*: el puente de godot-agent 0.4 para su botón Update, no se instala
+		if not name.ends_with(".zip") or name.begins_with("update-from-"):
+			continue
+		var url := str(a.get("browser_download_url", ""))
+		if prefix.length() > 1 and name.begins_with(prefix):
+			return url
+		if first.is_empty():
+			first = url
+	return first if asset.is_empty() else ""
 
 
 ## Las que andan con `godot` ("" = todas).

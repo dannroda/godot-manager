@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -227,6 +228,7 @@ func cmdPluginsUpdate(proj string, args []string) (map[string]any, error) {
 	}
 	k := newKitRun(proj, f)
 	warnUnknownGodot(k)
+	before := findPluginDirs(filepath.Join(proj, "addons"))
 	res, err := k.call(append([]string{"update"}, rest...)...)
 	if err != nil {
 		return nil, err
@@ -235,9 +237,14 @@ func cmdPluginsUpdate(proj string, args []string) (map[string]any, error) {
 	for _, it := range updated {
 		reportInstalled(anyMap(it))
 	}
+	if err := syncUpdatedPlugins(proj, before, res); err != nil {
+		return nil, err
+	}
 	for _, it := range anySlice(res["skipped"]) {
 		s := anyMap(it)
 		switch s["reason"] {
+		case "shared":
+			out.step("%s no se actualiza: comparte archivos con %s, que no puede ir a la misma versión", str(s["name"]), str(s["with"]))
 		case "pinned":
 			out.step("%s está fijado en %s (godot-manager plugins unpin %s para seguir la más nueva)", str(s["name"]), str(s["version"]), str(s["name"]))
 		case "not_installed":
@@ -301,6 +308,42 @@ func reportInstalled(r map[string]any) {
 	if r["pinned"] == true {
 		out.step("Queda fijado en %s (plugins.json)", version)
 	}
+}
+
+// Después de update: activa los plugins que trajo una versión nueva y desactiva los que ya no
+// están (godot-agent 0.4 -> 0.5 cambia addons/godot_agent por addons/forge_agent). Los que ya
+// estaban quedan como el usuario los dejó. Agrega `enabled` y `disabled` a res.
+func syncUpdatedPlugins(proj string, before []string, res map[string]any) error {
+	var fresh []any
+	for _, it := range anySlice(res["updated"]) {
+		for _, p := range anySlice(anyMap(it)["plugins"]) {
+			if !slices.Contains(before, strings.TrimSuffix(strings.TrimPrefix(str(p), "addons/"), "/plugin.cfg")) {
+				fresh = append(fresh, p)
+			}
+		}
+	}
+	enabled, err := enableInstalled(proj, map[string]any{"plugins": fresh})
+	if err != nil {
+		return err
+	}
+	ps, err := projectPlugins(proj)
+	if err != nil {
+		return err
+	}
+	disabled := []string{}
+	for _, p := range ps {
+		if p.Missing && slices.Contains(before, p.ID) {
+			if err := setPluginEnabled(proj, p.ID, false); err != nil {
+				return err
+			}
+			disabled = append(disabled, p.ID)
+		}
+	}
+	if len(disabled) > 0 {
+		out.step("Desactivado en project.godot (ya no está): %s", strings.Join(disabled, ", "))
+	}
+	res["enabled"], res["disabled"] = enabled, disabled
+	return nil
 }
 
 // Activa en project.godot los plugins que se acaban de instalar. Devuelve los ids activados.
@@ -448,4 +491,24 @@ func removeManaged(proj, arg string) (map[string]any, bool, error) {
 	}
 	out.step("Plugin '%s' desinstalado (y fuera de plugins.json)", name)
 	return res, true, nil
+}
+
+// Plugin -> la carpeta sin plugin.cfg que comparte y que tiene que estar en su misma versión.
+// shortcut: solo godot-agent 0.5 (ForgeAgent y AnvilMcp); si otro plugin hace lo mismo, que lo
+// diga en su plugin.cfg en vez de sumarlo acá.
+func checkSharedVersion(proj string, ps []plugin) {
+	for i := range ps {
+		if (ps[i].ID != "forge_agent" && ps[i].ID != "anvil_mcp") || ps[i].Version == "" {
+			continue
+		}
+		lib := "forge_anvil_common"
+		data, err := os.ReadFile(filepath.Join(proj, "addons", lib, "version.cfg"))
+		if err != nil {
+			ps[i].Problems = append(ps[i].Problems, fmt.Sprintf("falta addons/%s/version.cfg, que necesita", lib))
+			continue
+		}
+		if v := parseCfg(string(data))["plugin"]["version"]; v != ps[i].Version {
+			ps[i].Problems = append(ps[i].Problems, fmt.Sprintf("es la versión %s pero addons/%s es la %s", ps[i].Version, lib, v))
+		}
+	}
 }

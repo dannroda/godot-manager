@@ -82,6 +82,17 @@ static func owners(lock: Dictionary, except: String = "") -> Dictionary:
 	return result
 
 
+## Los otros plugins del lock que comparten archivos con `name` (godot-agent y anvil-mcp traen
+## los dos addons/forge_anvil_common): se actualizan juntos y no se borra lo que el otro usa.
+static func partners(lock: Dictionary, name: String) -> Array:
+	var mine: Dictionary = lock.get(name, {}).get("files", {})
+	var result := []
+	for other: String in lock:
+		if other != name and (lock[other].get("files", {}) as Dictionary).keys().any(func(path: String) -> bool: return mine.has(path)):
+			result.append(other)
+	return result
+
+
 static func _plugins(data: Variant) -> Dictionary:
 	if not data is Dictionary or not data.get("plugins") is Dictionary:
 		return {}

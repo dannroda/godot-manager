@@ -1439,8 +1439,11 @@ msgstr "assets: %d"
 msgid "¿Desinstalar «%s»?\nSe borran sus carpetas:\n%s\n\nNo se puede deshacer."
 msgstr "Uninstall “%s”?\nThese folders are deleted:\n%s\n\nThis can't be undone."
 
-msgid "Corre Claude Code, Codex y otros agentes de IA dentro del editor, con herramientas del editor por MCP."
-msgstr "Runs Claude Code, Codex and other AI agents inside the editor, with editor tools over MCP."
+msgid "Corre Claude Code, Codex y otros agentes de IA dentro del editor."
+msgstr "Runs Claude Code, Codex and other AI agents inside the editor."
+
+msgid "Servidor MCP con las herramientas del editor, para conectar cualquier agente de IA a Godot."
+msgstr "An MCP server with the editor's tools, to connect any AI agent to Godot."
 
 msgid "Tareas, hitos y playtests del proyecto en archivos JSON versionados con git, con un dock en el editor y una web local."
 msgstr "The project's tasks, milestones and playtests in JSON files versioned with git, with an editor dock and a local web app."
