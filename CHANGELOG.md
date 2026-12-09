@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-09
+
 ### Added
 
 - **Plugins from a release with several zips:** `github:owner/repo#prefix` installs the release zip whose name starts with `prefix-`, and the plugin takes that name. With no prefix, godot-manager picks the zip named after the repo instead of the first one, and never installs an `update-from-*` zip. The suggested plugins now list ForgeAgent and AnvilMcp (godot-agent 0.5) separately.
