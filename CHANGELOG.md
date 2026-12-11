@@ -4,6 +4,14 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **Plugins from a local .zip:** `plugins add <path/to/plugin.zip>` (or **From a .zip…** in Add plugin) installs a plugin you downloaded. It is recorded in `plugins.json` as `file:<absolute path>` with the version from its `plugin.cfg`, so status and remove work as usual; `outdated` and `update` skip it, and `plugins install` only needs the zip when the files are missing.
+
+### Fixed
+
+- **Add plugin opened huge:** on HiDPI screens the status line made the dialog taller than the screen.
+
 ## [2.8.0] - 2026-12-09
 
 ### Added

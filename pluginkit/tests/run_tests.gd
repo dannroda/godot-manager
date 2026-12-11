@@ -414,6 +414,34 @@ func test_pin_unpin_remove() -> void:
 	check(not FileAccess.file_exists(project.path_join(Lockfile.LOCK)), "sin lock vacío")
 
 
+func test_local_zip() -> void:
+	var file := Sources.parse("C:\\Bajadas\\My Plugin.zip")
+	eq(file.source, "file:C:/Bajadas/My Plugin.zip", "ruta de Windows")
+	eq(file.name, "my_plugin", "nombre del archivo")
+	check(Sources.parse("file:relativo.zip").has("error"), "ruta relativa: inválida")
+	check(Sources.parse("https://x/a/b.zip").get("kind", "") != "file", "una URL no es un archivo")
+	eq(Sources.split_version("/x/p@2.zip"), PackedStringArray(["/x/p@2.zip", ""]), "el @ de un zip no es versión")
+	var project := make_project("local")
+	var zip := make_zip("Local Thing.zip", {
+		"thing/addons/thing/plugin.cfg": "[plugin]\nversion=\"1.4\"\n",
+		"thing/addons/thing/main.gd": "local",
+	})
+	var kit := Kit.new(project, FakeHttp.new(), base.path_join("tmp"))
+	kit.godot = "4.6.1"
+	var done: Dictionary = await kit.add(zip)
+	eq(done.get("error", ""), "", "sin error")
+	eq(done.version, "1.4", "versión del plugin.cfg")
+	eq(read(project.path_join("addons/thing/main.gd")), "local", "instalado")
+	check(FileAccess.file_exists(zip), "el zip del usuario sigue ahí")
+	eq(Lockfile.read_manifest(project).local_thing.source, "file:" + zip, "en plugins.json")
+	eq((await kit.outdated()).plugins, [], "no se busca si hay nuevas")
+	eq((await kit.update()).skipped[0].reason, "latest", "ni se actualiza")
+	DirAccess.remove_absolute(zip)
+	eq((await kit.install()).ok, ["local_thing"], "instalado: no hace falta el zip")
+	eq(kit.remove("local_thing").plugins, ["addons/thing/plugin.cfg"], "se quita como los demás")
+	eq((await kit.add(zip)).get("error", ""), "not_found", "sin el zip")
+
+
 func test_presets() -> void:
 	var project := make_project("preset")
 	var kit := store_kit(project)

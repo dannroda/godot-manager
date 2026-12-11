@@ -171,7 +171,7 @@ func outdated() -> Dictionary:
 		if locked.is_empty():
 			continue
 		var source := Sources.parse(str(locked.get("source", "")))
-		if source.has("error"):
+		if source.has("error") or source.kind == "file":
 			continue
 		progress.emit("check", {"name": name})
 		var listed := await _releases(source)
@@ -228,6 +228,9 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 		var source := Sources.parse(str(wanted.get("source", "")))
 		if source.has("error"):
 			return _fail("invalid_source", {"name": name, "source": wanted.get("source", "")})
+		if source.kind == "file":
+			skipped.append({"name": name, "reason": "latest", "version": str(locked.get("version", ""))})
+			continue
 		progress.emit("check", {"name": name})
 		var listed := await _releases(source)
 		if listed.has("error"):
@@ -432,12 +435,35 @@ func preset_add(path: String, specs: PackedStringArray, prerelease: bool = false
 # --- interno -------------------------------------------------------------------------------------
 
 func _releases(source: Dictionary) -> Dictionary:
+	if source.kind == "file":
+		return _file_releases(source)
 	var response: Dictionary = await http.get_json(Sources.releases_url(source))
 	if not response.error.is_empty():
 		return _fail(response.error, {"source": source.source, "status": response.status})
 	if not response.data is Array:
 		return _fail("bad_response", {"source": source.source})
 	return {"releases": Sources.releases(source, response.data)}
+
+
+## La única "release" de un .zip del disco: la versión de su plugin.cfg ("0" si no tiene) y su
+## sha256 de id, así `install` en otra máquina (o con otro zip) avisa en vez de instalar otra cosa.
+static func _file_releases(source: Dictionary) -> Dictionary:
+	var path: String = source.id
+	if not FileAccess.file_exists(path):
+		return _fail("not_found", {"source": source.source})
+	var version := "0"
+	var zip := ZIPReader.new()
+	if zip.open(path) != OK:
+		return _fail("bad_zip", {"source": source.source})
+	for file in zip.get_files():
+		if file.get_file() == "plugin.cfg":
+			var cfg := ConfigFile.new()
+			if cfg.parse(zip.read_file(file).get_string_from_utf8()) == OK:
+				version = str(cfg.get_value("plugin", "version", version))
+			break
+	zip.close()
+	return {"releases": [{"version": version, "id": FileAccess.get_sha256(path), "stable": true,
+		"godot_min": "", "godot_max": "", "url": path, "date": ""}]}
 
 
 ## La release pedida (o la que corresponde) con el error que toca si no hay.
@@ -463,7 +489,13 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 	DirAccess.make_dir_recursive_absolute(temp_dir)
 	var zip := temp_dir.path_join("%s-%d.zip" % [name.validate_filename(), Time.get_ticks_usec()])
 	progress.emit("download", {"name": name, "version": release.version})
-	var got: Dictionary = await http.download(release.url, zip)
+	var got := {"error": "", "status": 0}
+	if source.kind == "file":
+		# Una copia: el zip de temp_dir se borra al terminar.
+		if DirAccess.copy_absolute(release.url, zip) != OK:
+			got.error = "not_found"
+	else:
+		got = await http.download(release.url, zip)
 	if not got.error.is_empty():
 		DirAccess.remove_absolute(zip)
 		return _fail(got.error, {"name": name, "source": source.source, "status": got.status})

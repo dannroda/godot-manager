@@ -1093,6 +1093,15 @@ msgstr "It stays on that version: Update leaves it alone (useful if the project 
 msgid "Fijar la versión que se instale"
 msgstr "Pin the installed version"
 
+msgid "Desde un .zip…"
+msgstr "From a .zip…"
+
+msgid "Instala un plugin bajado como .zip (queda anotado en plugins.json con su ruta)"
+msgstr "Installs a plugin downloaded as a .zip (plugins.json records its path)"
+
+msgid "Elegí el .zip del plugin"
+msgstr "Choose the plugin's .zip"
+
 msgid "La versión por defecto (%s)"
 msgstr "The default (%s)"
 

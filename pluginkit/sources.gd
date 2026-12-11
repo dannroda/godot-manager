@@ -10,6 +10,8 @@ extends RefCounted
 ##   repo (si no hay, el primero), o el zip del código. `github:owner/repo#prefijo` elige el .zip
 ##   que empieza con `prefijo-`, para un repo que publica varios plugins (godot-agent: anvil-mcp);
 ##   el plugin se llama como el prefijo.
+## - `file:/ruta/al/plugin.zip` (o la ruta absoluta sola): un .zip del disco. Tiene una sola
+##   "release", con la versión de su plugin.cfg; no se actualiza ni se baja en otra máquina.
 
 const Versions := preload("versions.gd")
 
@@ -17,10 +19,12 @@ const STORE_API := "https://store.godotengine.org/api/v1"
 const GITHUB_API := "https://api.github.com"
 
 
-## `{kind: "store"|"github", id: "a/b", name, source}` o `{error}`. Acepta las URLs de cada sitio
+## `{kind: "store"|"github"|"file", id: "a/b" (o la ruta), name, source}` o `{error}`. Acepta las URLs de cada sitio
 ## y `a/b` solo (del Store).
 static func parse(text: String) -> Dictionary:
 	var t := text.strip_edges()
+	if t.begins_with("file:") or (t.to_lower().ends_with(".zip") and not t.contains("://")):
+		return _parse_file(t.trim_prefix("file:").replace("\\", "/"))
 	var asset := ""
 	var hash := t.find("#")
 	if hash >= 0:
@@ -48,10 +52,17 @@ static func parse(text: String) -> Dictionary:
 	return {"kind": kind, "id": id, "name": parts[1].to_lower(), "source": "%s:%s" % [kind, id]}
 
 
-## `fuente@versión` -> `[fuente, versión]` (sin @, versión "").
+static func _parse_file(path: String) -> Dictionary:
+	if not path.is_absolute_path() or not path.to_lower().ends_with(".zip"):
+		return {"error": "invalid_source"}
+	var name := path.get_file().get_basename().to_lower().replace(" ", "_").validate_filename()
+	return {"kind": "file", "id": path, "name": name, "source": "file:" + path}
+
+
+## `fuente@versión` -> `[fuente, versión]` (sin @, versión ""). Un .zip del disco no lleva versión.
 static func split_version(spec: String) -> PackedStringArray:
 	var at := spec.rfind("@")
-	if at <= 0:
+	if at <= 0 or spec.to_lower().ends_with(".zip"):
 		return PackedStringArray([spec, ""])
 	return PackedStringArray([spec.left(at), spec.substr(at + 1)])
 

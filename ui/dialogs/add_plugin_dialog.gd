@@ -4,7 +4,8 @@ extends AcceptDialog
 ## del proyecto (`plugins search` sin texto). Al buscar, los del Store que
 ## coinciden (y los nuestros, si coinciden). Cada tarjeta dice qué es: plugin
 ## de editor o recursos (arte, sonido…), estimado por las etiquetas del Store.
-## También se puede escribir una fuente a mano (github:owner/repo, una URL…).
+## También se puede escribir una fuente a mano (github:owner/repo, una URL…) o
+## elegir un .zip bajado.
 ## No instala: emite `add_requested` y el diálogo de detalles corre
 ## `plugins add`. `open_for(dir)` lo muestra para el proyecto de `dir`.
 ## `open_for(dir, nombre)` lo abre para vincular un plugin instalado a mano:
@@ -51,6 +52,8 @@ var _search_job: CliJob
 @onready var _source: LineEdit = %Source
 @onready var _add_source: Button = %AddSource
 @onready var _pin: CheckBox = %Pin
+@onready var _from_zip: Button = %FromZip
+@onready var _zip_dialog: FileDialog = %ZipDialog
 
 
 func _ready() -> void:
@@ -67,6 +70,8 @@ func _ready() -> void:
 			_request(t.strip_edges()))
 	_add_source.pressed.connect(func() -> void: _request(_source.text.strip_edges()))
 	_add_source.disabled = true
+	_from_zip.pressed.connect(func() -> void: _zip_dialog.popup_centered_clamped(Vector2i(760, 480)))
+	_zip_dialog.file_selected.connect(func(path: String) -> void: _request(path))
 
 
 func open_for(dir: String, link := "") -> void:
@@ -76,6 +81,7 @@ func open_for(dir: String, link := "") -> void:
 	title = tr("Agregar plugin") if link.is_empty() else tr("¿De dónde salió «%s»?") % link
 	_add_source.text = tr("Agregar") if link.is_empty() else tr("Vincular")
 	_pin.visible = link.is_empty()
+	_from_zip.visible = link.is_empty()
 	_source.text = ""
 	_add_source.disabled = true
 	_pin.button_pressed = false

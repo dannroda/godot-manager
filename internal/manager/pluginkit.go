@@ -240,7 +240,7 @@ func kitError(code string, d map[string]any) error {
 	var c, msg string
 	switch code {
 	case "invalid_source":
-		c, msg = codeInvalidArgs, fmt.Sprintf("'%s' no es una fuente válida: usá store:publisher/slug, github:owner/repo o la URL de una de esas páginas", source)
+		c, msg = codeInvalidArgs, fmt.Sprintf("'%s' no es una fuente válida: usá store:publisher/slug, github:owner/repo, la URL de una de esas páginas o la ruta de un .zip", source)
 	case "usage":
 		c, msg = codeInternal, "la librería de plugins no entendió el pedido"
 	case "no_connection":

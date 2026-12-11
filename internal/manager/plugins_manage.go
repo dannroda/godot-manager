@@ -111,6 +111,18 @@ func cmdPluginsSearch(proj string, args []string) (map[string]any, error) {
 	return nil, nil
 }
 
+// Un .zip del disco va a la librería como file:<ruta absoluta> (la librería corre en otra carpeta).
+func localZipSource(src string) string {
+	path := strings.TrimPrefix(src, "file:")
+	if !strings.HasSuffix(strings.ToLower(path), ".zip") || strings.Contains(path, "://") {
+		return src
+	}
+	if abs, err := filepath.Abs(path); err == nil {
+		path = abs
+	}
+	return "file:" + filepath.ToSlash(path)
+}
+
 func cmdPluginsAdd(proj string, args []string) (map[string]any, error) {
 	rest, f, err := parseKitFlags(args, "--godot", "--name", "--pin", "--prerelease", "--force", "--no-enable")
 	if err != nil {
@@ -121,7 +133,7 @@ func cmdPluginsAdd(proj string, args []string) (map[string]any, error) {
 	}
 	k := newKitRun(proj, f)
 	warnUnknownGodot(k)
-	call := []string{"add", rest[0]}
+	call := []string{"add", localZipSource(rest[0])}
 	if f.name != "" {
 		call = append(call, "--name", f.name)
 	}

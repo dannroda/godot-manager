@@ -557,8 +557,8 @@ Comandos:
                                     Godot del proyecto; sin texto, los mejor puntuados
   plugins add <fuente>[@version] [--pin] [--name n] [--prerelease] [--no-enable] [--force]
                                     Instala un plugin y lo anota en plugins.json y plugins.lock.
-                                    Fuente: store:publisher/slug (o publisher/slug), github:owner/repo
-                                    o la URL de una de esas paginas. Elige la version mas nueva que
+                                    Fuente: store:publisher/slug (o publisher/slug), github:owner/repo,
+                                    la URL de una de esas paginas o un .zip del disco. Elige la version mas nueva que
                                     anda con el Godot del proyecto; con @version o --pin queda fijada
   plugins install [--force]         Instala lo que dice plugins.json, en las versiones de
                                     plugins.lock (verifica el sha256 de cada zip)

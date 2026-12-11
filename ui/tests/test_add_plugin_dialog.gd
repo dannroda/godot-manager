@@ -122,6 +122,26 @@ func test_link_mode_searches_name_and_emits_link() -> void:
 	dialog.hide()
 
 
+func test_open_size_fits_content() -> void:
+	dialog.content_scale_factor = 1.5  # como en una pantalla HiDPI
+	dialog.open_for("/p")
+	await wait_frames(2)
+	assert_true(dialog.size.y <= 700, "la línea de estado no estira el diálogo (era %d)" % dialog.size.y)
+	dialog.hide()
+
+
+func test_zip_emits_its_path() -> void:
+	var got: Array = []
+	dialog.add_requested.connect(func(source: String, _pin: bool) -> void: got.append(source))
+	dialog.open_for("/p")
+	assert_true((dialog.get_node("%FromZip") as Button).visible)
+	(dialog.get_node("%ZipDialog") as FileDialog).file_selected.emit("/dl/thing.zip")
+	assert_eq(got, ["/dl/thing.zip"])
+	dialog.open_for("/p", "Camera")
+	assert_false((dialog.get_node("%FromZip") as Button).visible, "no al vincular")
+	dialog.hide()
+
+
 func test_initials() -> void:
 	assert_eq(dialog.initials_of("Phantom Camera"), "PC")
 	assert_eq(dialog.initials_of("@icons — Custom node icons"), "IC")

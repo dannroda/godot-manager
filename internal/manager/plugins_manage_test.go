@@ -249,3 +249,17 @@ func TestProjectGodotCustomBuild(t *testing.T) {
 		t.Fatalf("build propio sin número: got %q, want %q", got, "4.5")
 	}
 }
+
+func TestLocalZipSource(t *testing.T) {
+	abs, _ := filepath.Abs("dl/My Plugin.ZIP")
+	for in, want := range map[string]string{
+		"dl/My Plugin.ZIP":              "file:" + filepath.ToSlash(abs),
+		"file:" + filepath.ToSlash(abs): "file:" + filepath.ToSlash(abs),
+		"github:a/b":                    "github:a/b",
+		"https://x/releases.zip":        "https://x/releases.zip",
+	} {
+		if got := localZipSource(in); got != want {
+			t.Errorf("localZipSource(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

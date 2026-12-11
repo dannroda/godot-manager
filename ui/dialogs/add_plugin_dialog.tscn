@@ -32,7 +32,7 @@ text = "Buscar"
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DimLabel"
-autowrap_mode = 3
+text_overrun_behavior = 3
 
 [node name="ListPanel" type="PanelContainer" parent="Content"]
 custom_minimum_size = Vector2(0, 220)
@@ -79,11 +79,25 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Agregar"
 
+[node name="FromZip" type="Button" parent="Content/SourceRow"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Instala un plugin bajado como .zip (queda anotado en plugins.json con su ruta)"
+text = "Desde un .zip…"
+
 [node name="Pin" type="CheckBox" parent="Content"]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Queda en esa versión: Actualizar no lo toca (sirve si el proyecto usa un Godot fijo)"
 text = "Fijar la versión que se instale"
+
+[node name="ZipDialog" type="FileDialog" parent="."]
+unique_name_in_owner = true
+title = "Elegí el .zip del plugin"
+size = Vector2i(760, 480)
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.zip")
 
 [node name="Thumbnails" type="Node" parent="."]
 unique_name_in_owner = true
