@@ -2,7 +2,7 @@
 #
 # Generado por tools/packaging.go en github.com/dannroda/godot-manager: no editar a mano.
 pkgname=godot-manager-bin
-pkgver=2.9.0
+pkgver=2.9.1
 pkgrel=1
 pkgdesc="Godot version manager: installs official builds, export templates and debug symbols, and picks the version per project"
 arch=('x86_64' 'aarch64')
@@ -17,8 +17,8 @@ source_x86_64=("godot-manager-$pkgver-x86_64.tar.gz::$url/releases/download/v$pk
 source_aarch64=("godot-manager-$pkgver-aarch64.tar.gz::$url/releases/download/v$pkgver/godot-manager-linux-arm64.tar.gz")
 sha256sums=('35da3822f70c1b3118ad9cb690b46af4a6c570d7cc83598001730076283feff5'
             '94f55c7206bcd5218dbd0276a170e7d26d606198f052c65d1a80ebed205c1770')
-sha256sums_x86_64=('53af9f08a9a4bead8a9624b111819103a7c8e1be9be2a12fba702238fa5b8a99')
-sha256sums_aarch64=('e6f1e330acbb2f88b4dd4888a338b647e18f9e450a41b8a8adb91d8ed5e1d1bf')
+sha256sums_x86_64=('0b38fcb2f6bc487ebbdca530616820b80af04f27a05e0ebdaac7d99f49ca394f')
+sha256sums_aarch64=('0b84c5bdfe5d13f371e46c9d363cf16b16fb78a0c8a60751911103335bbfb577')
 
 package() {
     local d=godot-manager-linux-amd64
