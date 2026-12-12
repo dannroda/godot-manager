@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-12
+
 ### Fixed
 
 - **Plugins that share files:** after updating one of them (like AnvilMcp and ForgeAgent from godot-agent), the other no longer keeps showing "New" and an **Update** button for the version it is already on.
