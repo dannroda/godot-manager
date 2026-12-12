@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-12
+
 ### Added
 
 - **See what a plugin update changes before it runs:** **Update** in the plugins panel now lists, per plugin, the files it adds, changes and deletes, and the ones changed by hand that stay as they are, and asks before updating. From the CLI: `plugins update --dry-run`.
