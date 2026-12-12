@@ -299,11 +299,23 @@ func apply_update(names: PackedStringArray, force := false) -> CliJob:
 	var job := await _write(GmCommands.plugin_update(path, names, false, force),
 		tr("Se actualizaron los plugins.") if names.is_empty() else tr("Se actualizó «%s».") % ", ".join(names))
 	if job != null and job.succeeded() and is_instance_valid(self) and project != null and project.path == path:
-		for n in (names if not names.is_empty() else updatable()):
-			updates.erase(n)
+		forget_updates(job.stdout, names)
 		show_plugins(plugins)
 		await check_plugins(names)
 	return job
+
+
+## Saca de `updates` los que actualizó `plugins update` (su salida en `stdout`). Los que comparten
+## archivos se actualizan juntos, así que la lista la da el CLI y no `names`; si no se puede leer,
+## se usan `names` (o, vacío, todos los que se podían actualizar).
+func forget_updates(stdout: String, names: PackedStringArray) -> void:
+	var r := GmParsePlugins.parse_plugin_changes(stdout)
+	if r.ok:
+		for c: PluginChanges in r.value:
+			updates.erase(c.name)
+		return
+	for n in (names if not names.is_empty() else updatable()):
+		updates.erase(n)
 
 
 ## Abre el proyecto sin ventana (`plugins check`) para ver si los plugins cargan;

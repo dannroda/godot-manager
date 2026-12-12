@@ -174,6 +174,16 @@ func _update(name: String, latest: String, newer: bool, blocked := "") -> Plugin
 	return u
 
 
+func test_forget_updates_includes_partners() -> void:
+	dialog.updates = {"anvil": _update("anvil", "v2", true), "forge": _update("forge", "v2", true), "other": _update("other", "v2", true)}
+	# Se pidió solo "anvil", pero el CLI actualizó también "forge" porque comparten archivos.
+	dialog.forget_updates('{"ok":true,"updated":[{"name":"anvil","from":"v1","version":"v2","added":[],"changed":[],"removed":[],"kept":[],"overwritten":[]},{"name":"forge","from":"v1","version":"v2","added":[],"changed":[],"removed":[],"kept":[],"overwritten":[]}],"skipped":[]}', ["anvil"])
+	assert_eq(dialog.updates.keys(), ["other"])
+	dialog.updates = {"anvil": _update("anvil", "v2", true), "other": _update("other", "v2", true)}
+	dialog.forget_updates("no es JSON", ["anvil"])
+	assert_eq(dialog.updates.keys(), ["other"], "sin salida legible, usa los nombres pedidos")
+
+
 func test_update_preview_and_rollback_button() -> void:
 	var c := PluginChanges.new()
 	c.name = "a"
