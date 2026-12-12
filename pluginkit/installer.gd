@@ -5,7 +5,8 @@ extends RefCounted
 ## project.godot). Las rutas son relativas al proyecto, con "/".
 ##
 ## Nunca pisa sin avisar: un archivo que ya existe y no es de este plugin, o que es de este plugin
-## pero se cambió a mano (su hash no es el del lock), es un conflicto; con `force` se pisa igual.
+## pero se cambió a mano (su hash no es el del lock) y la versión nueva también lo cambia, es un
+## conflicto; con `force` se pisa igual. Si la versión nueva no lo cambia, el cambio local se deja.
 ## Si el archivo que existe es idéntico al del zip, se adopta sin escribirlo (un plugin instalado a
 ## mano en la misma versión no da conflicto).
 
@@ -16,10 +17,13 @@ const PROTECTED_ROOT_FILES := ["project.godot", "plugins.json", "plugins.lock", 
 ## `entry`: lo que el lock tiene de este plugin ({} si es nuevo): `files` ruta -> sha256.
 ## `owners`: ruta -> nombre de los archivos de los demás plugins del lock.
 ## `{files: [{zip, path, sha256, write}], stale: [path], conflicts: [{path, reason, owner}],
-## skipped: [path], folders: [path], prune_folders: [path], plugins: [path de plugin.cfg], error}`.
+## skipped: [path], folders: [path], prune_folders: [path], plugins: [path de plugin.cfg], error,
+## added: [path], changed: [path], kept: [path]}`: added, los que no existían; changed, los que
+## existen y se pisan; kept, los cambiados a mano que quedan; stale, los que se borran.
 ## reason: "exists" (no es de nadie), "modified" (de este plugin, cambiado a mano), "owned" (de otro).
 static func plan(zip_path: String, project: String, entry: Dictionary = {}, owners: Dictionary = {}) -> Dictionary:
-	var result := {"files": [], "stale": [], "conflicts": [], "skipped": [], "folders": [], "prune_folders": [], "plugins": [], "error": ""}
+	var result := {"files": [], "stale": [], "conflicts": [], "skipped": [], "folders": [], "prune_folders": [], "plugins": [],
+		"added": [], "changed": [], "kept": [], "error": ""}
 	var reader := ZIPReader.new()
 	if reader.open(zip_path) != OK:
 		result.error = "bad_zip"
@@ -65,9 +69,20 @@ static func plan(zip_path: String, project: String, entry: Dictionary = {}, owne
 			elif owners.has(relative):
 				result.conflicts.append({"path": relative, "reason": "owned", "owner": owners[relative]})
 			elif not owned.has(relative):
-				result.conflicts.append({"path": relative, "reason": "exists", "owner": ""})
+				# El .uid/.import que el editor generó para un archivo de este plugin se reemplaza.
+				if not (relative.get_extension() in ["uid", "import"] and owned.has(relative.get_basename())):
+					result.conflicts.append({"path": relative, "reason": "exists", "owner": ""})
 			elif owned[relative] != current:
-				result.conflicts.append({"path": relative, "reason": "modified", "owner": ""})
+				if owned[relative] == hash:
+					# Cambio local (config) en un archivo que la versión nueva no cambió: queda.
+					write = false
+					result.kept.append(relative)
+				else:
+					result.conflicts.append({"path": relative, "reason": "modified", "owner": ""})
+			if write:
+				result.changed.append(relative)
+		else:
+			result.added.append(relative)
 		new_paths[relative] = true
 		result.files.append({"zip": pair[0], "path": relative, "sha256": hash, "write": write})
 		if relative.begins_with("addons/") and relative.get_file() == "plugin.cfg":
@@ -169,6 +184,31 @@ static func _prune(dir: String) -> bool:
 	if empty:
 		DirAccess.remove_absolute(dir)
 	return empty
+
+
+## Copia a `dir` lo que apply() va a pisar o a borrar (con los .import y .uid de lo que borra),
+## para poder deshacer la actualización. Las rutas copiadas, o null si alguna copia falló.
+static func backup(project: String, the_plan: Dictionary, dir: String) -> Variant:
+	var paths: Array = the_plan.changed.duplicate()
+	for relative: String in the_plan.stale:
+		for extra: String in ["", ".import", ".uid"]:
+			if FileAccess.file_exists(project.path_join(relative + extra)):
+				paths.append(relative + extra)
+	for relative: String in paths:
+		if copy_file(project.path_join(relative), dir.path_join(relative)) != OK:
+			return null
+	return paths
+
+
+## Copia por un temporal y rename: el destino nunca queda a medio escribir.
+static func copy_file(from: String, to: String) -> Error:
+	DirAccess.make_dir_recursive_absolute(to.get_base_dir())
+	var err := DirAccess.copy_absolute(from, to + ".tmp")
+	if err == OK:
+		err = DirAccess.rename_absolute(to + ".tmp", to)
+	if err != OK:
+		DirAccess.remove_absolute(to + ".tmp")
+	return err
 
 
 ## sha256 de cada archivo que el plan deja en el proyecto (lo que va al lock).

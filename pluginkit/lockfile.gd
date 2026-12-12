@@ -12,6 +12,10 @@ extends RefCounted
 ##   `release` es el id de la release en su fuente; `sha256` es el del zip; `url` solo se guarda
 ##   si no vence (GitHub). Con los hashes de los archivos se sabe si alguien los cambió a mano.
 
+## La copia de lo que pisó o borró la última actualización de cada plugin, para deshacerla:
+## <BACKUP>/<nombre>/backup.json ({entry: la entrada anterior del lock, added: [path],
+## files: [path]}) y <BACKUP>/<nombre>/files/<path>. En .godot/: el editor no la ve ni va a git.
+const BACKUP := ".godot/pluginkit/backup"
 const MANIFEST := "plugins.json"
 const LOCK := "plugins.lock"
 const SCHEMA := 1
@@ -69,6 +73,41 @@ static func write_lock(project: String, plugins: Dictionary) -> int:
 	if plugins.is_empty():
 		return DirAccess.remove_absolute(path) if FileAccess.file_exists(path) else OK
 	return _write(path, {"schema": SCHEMA, "plugins": plugins})
+
+
+static func backup_dir(project: String, name: String) -> String:
+	return project.path_join(BACKUP).path_join(name.validate_filename())
+
+
+## Lo que guardó la última actualización de `name`, o {} si no hay (o no se puede leer).
+static func read_backup(project: String, name: String) -> Dictionary:
+	var data: Variant = _read(backup_dir(project, name).path_join("backup.json"))
+	if not data is Dictionary or not data.get("entry") is Dictionary or not data.get("files") is Array or not data.get("added") is Array:
+		return {}
+	return data
+
+
+static func write_backup(project: String, name: String, doc: Dictionary) -> int:
+	return _write(backup_dir(project, name).path_join("backup.json"), doc)
+
+
+## Borra la copia de `name` (si hay).
+static func remove_backup(project: String, name: String) -> void:
+	var dir := backup_dir(project, name)
+	if DirAccess.dir_exists_absolute(dir):
+		_remove_tree(dir)
+
+
+static func _remove_tree(dir: String) -> void:
+	var access := DirAccess.open(dir)
+	if access == null:
+		return
+	access.include_hidden = true
+	for sub: String in access.get_directories():
+		_remove_tree(dir.path_join(sub))
+	for file: String in access.get_files():
+		DirAccess.remove_absolute(dir.path_join(file))
+	DirAccess.remove_absolute(dir)
 
 
 ## ruta -> nombre de todos los archivos del lock, salvo los de `except`.

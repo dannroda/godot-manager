@@ -319,7 +319,7 @@ func TestSyncUpdatedPlugins(t *testing.T) {
 		"addons/off/plugin.cfg": cfg, "addons/off/p.gd": "",
 	})
 	res := map[string]any{"updated": []any{map[string]any{"plugins": []any{"addons/forge_agent/plugin.cfg", "addons/off/plugin.cfg"}}}}
-	if err := syncUpdatedPlugins(proj, []string{"godot_agent", "off"}, res); err != nil {
+	if err := syncUpdatedPlugins(proj, []string{"godot_agent", "off"}, anySlice(res["updated"]), res); err != nil {
 		t.Fatal(err)
 	}
 	if got := readFile(t, filepath.Join(proj, "project.godot")); !strings.Contains(got, `enabled=PackedStringArray("res://addons/forge_agent/plugin.cfg")`) {

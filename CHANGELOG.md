@@ -6,10 +6,13 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Added
 
+- **See what a plugin update changes before it runs:** **Update** in the plugins panel now lists, per plugin, the files it adds, changes and deletes, and the ones changed by hand that stay as they are, and asks before updating. From the CLI: `plugins update --dry-run`.
+- **Undo a plugin update:** an update saves what it overwrites or deletes in the project's `.godot/` folder. **Undo update** on the plugin (or `plugins rollback <name>`) goes back to the previous version: it deletes what the update added, restores the rest and the lock entry, and rolls back any plugin that was updated together with it. Only the last update of each plugin can be undone.
 - **Plugins from a local .zip:** `plugins add <path/to/plugin.zip>` (or **From a .zip…** in Add plugin) installs a plugin you downloaded. It is recorded in `plugins.json` as `file:<absolute path>` with the version from its `plugin.cfg`, so status and remove work as usual; `outdated` and `update` skip it, and `plugins install` only needs the zip when the files are missing.
 
 ### Fixed
 
+- **Plugin updates keep local configuration:** a plugin file you changed by hand (such as a settings file) no longer blocks `plugins update` when the new version doesn't change it; it is kept as it is instead of being overwritten with `--force`. `plugins install` no longer reinstalls a plugin just because one of its files was edited. A `.uid` or `.import` file the editor generated is replaced when the new version ships its own, instead of being reported as a conflict.
 - **Add plugin opened huge:** on HiDPI screens the status line made the dialog taller than the screen.
 
 ## [2.8.0] - 2026-12-09

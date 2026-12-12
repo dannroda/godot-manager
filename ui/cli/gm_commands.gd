@@ -180,11 +180,19 @@ static func plugin_outdated(dir: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins", "outdated"])
 
 
-## Actualiza los no fijados (o los de `names`) a la más nueva que anda (eventos).
-static func plugin_update(dir: String, names: PackedStringArray = []) -> PackedStringArray:
+## Actualiza los no fijados (o los de `names`) a la más nueva que anda (eventos). Con
+## `dry_run`, solo dice qué archivos agregaría, cambiaría y borraría (un JSON, sin eventos).
+static func plugin_update(dir: String, names: PackedStringArray = [], dry_run := false) -> PackedStringArray:
 	var args := _with_dir(dir, ["plugins", "update"])
 	args.append_array(names)
+	if dry_run:
+		args.append("--dry-run")
 	return args
+
+
+## Deshace la última actualización de un plugin (eventos).
+static func plugin_rollback(dir: String, name: String) -> PackedStringArray:
+	return _with_dir(dir, ["plugins", "rollback", name])
 
 
 ## Fija un plugin en la versión instalada (eventos).

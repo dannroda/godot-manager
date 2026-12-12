@@ -56,11 +56,12 @@ These follow the editor's own installer:
 4. A file that already exists counts as a conflict when:
    - no installed plugin owns it,
    - another plugin in the lock owns it, or
-   - this plugin owns it but its hash no longer matches the lock.
+   - this plugin owns it, its hash no longer matches the lock, and the new version changes it too.
 
-   Any conflict stops the install unless `force` is set.
+   Any conflict stops the install unless `force` is set. A file changed by hand that the new version does not change (usually local configuration) is kept as it is, and `install` only reinstalls a plugin when one of its files is missing. A `.uid` or `.import` file the editor generated next to one of the plugin's files is replaced when the new version ships its own.
 5. A file that is identical to the one in the zip is adopted without being written. This means a plugin that was copied in by hand, at the same version, does not cause a conflict.
-6. An update deletes the files that the new version no longer ships. It also deletes the `.import` and `.uid` files the editor generated next to them, and any folders left empty.
+6. Before installing a different version over an installed one, the files it will overwrite or delete are copied to `.godot/pluginkit/backup/<name>/`, and `rollback(name)` restores them. Only the last update of each plugin is kept.
+7. An update deletes the files that the new version no longer ships. It also deletes the `.import` and `.uid` files the editor generated next to them, and any folders left empty.
 
 ## Using it from an addon
 
@@ -81,7 +82,7 @@ else:
     EditorInterface.get_resource_filesystem().scan()
 ```
 
-Operations: `search(query, page)` (an empty query returns the top-rated assets; each result has `tags`, `thumbnail` and `kind`: `plugin`, `content` or empty, guessed from its Store tags), `add(spec, name, pin, prerelease)`, `install()`, `outdated()`, `update(names)`, `pin(name, version)`, `unpin(name)`, `remove(name)` and `status()`. For presets there are `apply(preset_path)`, which merges a preset into `plugins.json` and installs, and `preset_add(preset_path, specs)`. A preset is a file with the same shape as `plugins.json`.
+Operations: `search(query, page)` (an empty query returns the top-rated assets; each result has `tags`, `thumbnail` and `kind`: `plugin`, `content` or empty, guessed from its Store tags), `add(spec, name, pin, prerelease)`, `install()`, `outdated()`, `update(names)` (with `dry_run` set, it only reports each plugin's `added`, `changed`, `removed` and `kept` files), `rollback(name)`, `pin(name, version)`, `unpin(name)`, `remove(name)` and `status()`. For presets there are `apply(preset_path)`, which merges a preset into `plugins.json` and installs, and `preset_add(preset_path, specs)`. A preset is a file with the same shape as `plugins.json`.
 
 - Each operation returns a `Dictionary`. On failure it has `error`, a stable code listed at the top of `kit.gd`, and `details`.
 - The `progress` signal reports `check`, `download`, `install` and `remove` while the operation runs.

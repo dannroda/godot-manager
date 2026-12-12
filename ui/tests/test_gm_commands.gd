@@ -100,6 +100,8 @@ func test_plugin_store_commands() -> void:
 	assert_eq(GmCommands.plugin_outdated(d), base + PackedStringArray(["outdated"]))
 	assert_eq(GmCommands.plugin_update(d), base + PackedStringArray(["update"]))
 	assert_eq(GmCommands.plugin_update(d, ["x", "y"]), base + PackedStringArray(["update", "x", "y"]))
+	assert_eq(GmCommands.plugin_update(d, ["x"], true), base + PackedStringArray(["update", "x", "--dry-run"]), "vista previa")
+	assert_eq(GmCommands.plugin_rollback(d, "x"), base + PackedStringArray(["rollback", "x"]))
 	assert_eq(GmCommands.plugin_pin(d, "x"), base + PackedStringArray(["pin", "x"]))
 	assert_eq(GmCommands.plugin_unpin(d, "x"), base + PackedStringArray(["unpin", "x"]))
 	assert_eq(GmCommands.plugin_apply(d, "mios"), base + PackedStringArray(["apply", "mios"]))

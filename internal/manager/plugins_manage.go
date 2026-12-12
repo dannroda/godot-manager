@@ -16,13 +16,13 @@ import (
 // acá se leen las opciones, se activan los plugins en project.godot y se muestra el resultado.
 
 // Subcomandos de plugins que usan la librería y, con --json, emiten eventos de progreso.
-var kitSubcommands = []string{"add", "install", "update", "pin", "apply"}
+var kitSubcommands = []string{"add", "install", "update", "rollback", "pin", "apply"}
 
 // Opciones de los subcomandos que usan la librería. Devuelve los argumentos que quedan.
 type kitFlags struct {
-	godot, name               string
-	force, pin, pre, noEnable bool
-	page                      int
+	godot, name                       string
+	force, pin, pre, noEnable, dryRun bool
+	page                              int
 }
 
 func parseKitFlags(args []string, allowed ...string) ([]string, kitFlags, error) {
@@ -46,6 +46,7 @@ func parseKitFlags(args []string, allowed ...string) ([]string, kitFlags, error)
 	_, f.pin = set["--pin"]
 	_, f.pre = set["--prerelease"]
 	_, f.noEnable = set["--no-enable"]
+	_, f.dryRun = set["--dry-run"]
 	if p, ok := set["--page"]; ok {
 		n, err := strconv.Atoi(p)
 		if err != nil || n < 1 {
@@ -57,7 +58,7 @@ func parseKitFlags(args []string, allowed ...string) ([]string, kitFlags, error)
 }
 
 func newKitRun(proj string, f kitFlags) kitRun {
-	k := kitRun{proj: proj, godot: f.godot, force: f.force}
+	k := kitRun{proj: proj, godot: f.godot, force: f.force, dryRun: f.dryRun}
 	if k.godot == "" {
 		k.godot = projectGodot(proj)
 	}
@@ -234,7 +235,7 @@ func cmdPluginsOutdated(proj string, args []string) (map[string]any, error) {
 }
 
 func cmdPluginsUpdate(proj string, args []string) (map[string]any, error) {
-	rest, f, err := parseKitFlags(args, "--godot", "--force")
+	rest, f, err := parseKitFlags(args, "--godot", "--force", "--dry-run")
 	if err != nil {
 		return nil, err
 	}
@@ -247,10 +248,16 @@ func cmdPluginsUpdate(proj string, args []string) (map[string]any, error) {
 	}
 	updated := anySlice(res["updated"])
 	for _, it := range updated {
-		reportInstalled(anyMap(it))
+		if f.dryRun {
+			reportChanges(anyMap(it))
+		} else {
+			reportInstalled(anyMap(it))
+		}
 	}
-	if err := syncUpdatedPlugins(proj, before, res); err != nil {
-		return nil, err
+	if !f.dryRun {
+		if err := syncUpdatedPlugins(proj, before, updated, res); err != nil {
+			return nil, err
+		}
 	}
 	for _, it := range anySlice(res["skipped"]) {
 		s := anyMap(it)
@@ -299,6 +306,49 @@ func cmdPluginsPin(proj string, args []string, pin bool) (map[string]any, error)
 	return res, nil
 }
 
+// plugins update --dry-run: qué archivos agregaría, cambiaría y borraría cada actualización.
+func reportChanges(r map[string]any) {
+	out.step("%s: %s -> %s", str(r["name"]), str(r["from"]), str(r["version"]))
+	for _, g := range []struct{ key, mark, what string }{
+		{"added", "+", "nuevos"}, {"changed", "~", "cambian"}, {"removed", "-", "se borran"}, {"kept", "=", "cambiados a mano, quedan"},
+	} {
+		files := anySlice(r[g.key])
+		if len(files) == 0 || out.isJSON() {
+			continue
+		}
+		fmt.Printf("  %s (%d):\n", g.what, len(files))
+		for _, p := range files {
+			fmt.Printf("    %s %s\n", g.mark, str(p))
+		}
+	}
+	if n := len(anySlice(r["overwritten"])); n > 0 {
+		out.warn("%d archivos de %s no son suyos o se cambiaron a mano: hace falta --force", n, str(r["name"]))
+	}
+}
+
+// plugins rollback <nombre>: vuelve a la versión de antes de la última actualización (con los que
+// se actualizan junto con él) y activa o desactiva en project.godot lo que cambió de carpeta.
+func cmdPluginsRollback(proj string, args []string) (map[string]any, error) {
+	rest, f, err := parseKitFlags(args)
+	if err != nil {
+		return nil, err
+	}
+	if len(rest) != 1 {
+		return nil, errf(codeInvalidArgs, "uso: godot-manager plugins rollback <nombre>")
+	}
+	before := findPluginDirs(filepath.Join(proj, "addons"))
+	res, err := newKitRun(proj, f).call("rollback", rest[0])
+	if err != nil {
+		return nil, err
+	}
+	back := anySlice(res["rolled_back"])
+	for _, it := range back {
+		r := anyMap(it)
+		out.step("%s volvió a %s (estaba en %s)", str(r["name"]), str(r["version"]), str(r["from"]))
+	}
+	return res, syncUpdatedPlugins(proj, before, back, res)
+}
+
 // Una línea por plugin instalado o actualizado.
 func reportInstalled(r map[string]any) {
 	name, version, from := str(r["name"]), str(r["version"]), str(r["from"])
@@ -322,12 +372,13 @@ func reportInstalled(r map[string]any) {
 	}
 }
 
-// Después de update: activa los plugins que trajo una versión nueva y desactiva los que ya no
-// están (godot-agent 0.4 -> 0.5 cambia addons/godot_agent por addons/forge_agent). Los que ya
-// estaban quedan como el usuario los dejó. Agrega `enabled` y `disabled` a res.
-func syncUpdatedPlugins(proj string, before []string, res map[string]any) error {
+// Después de update o rollback: activa los plugins que trajo la otra versión (`changed`, con sus
+// plugin.cfg en "plugins") y desactiva los que ya no están (godot-agent 0.4 -> 0.5 cambia
+// addons/godot_agent por addons/forge_agent). Los que ya estaban quedan como el usuario los dejó.
+// Agrega `enabled` y `disabled` a res.
+func syncUpdatedPlugins(proj string, before []string, changed []any, res map[string]any) error {
 	var fresh []any
-	for _, it := range anySlice(res["updated"]) {
+	for _, it := range changed {
 		for _, p := range anySlice(anyMap(it)["plugins"]) {
 			if !slices.Contains(before, strings.TrimSuffix(strings.TrimPrefix(str(p), "addons/"), "/plugin.cfg")) {
 				fresh = append(fresh, p)
@@ -398,6 +449,24 @@ type managedPlugin struct {
 	Source  string `json:"source"`
 	Version string `json:"version"`
 	Pinned  bool   `json:"pinned"`
+	// la versión a la que vuelve plugins rollback ("" si no hay una actualización para deshacer)
+	Rollback string `json:"rollback"`
+}
+
+// La versión de antes de la última actualización de `name`, de la copia que guarda pluginkit
+// (lockfile.gd, BACKUP); "" si no hay.
+func rollbackVersion(proj, name string) string {
+	if filepath.Base(name) != name {
+		return ""
+	}
+	var doc struct {
+		Entry lockEntry `json:"entry"`
+	}
+	data, err := os.ReadFile(filepath.Join(proj, ".godot", "pluginkit", "backup", name, "backup.json"))
+	if err != nil || json.Unmarshal(data, &doc) != nil {
+		return ""
+	}
+	return doc.Entry.Version
 }
 
 func readLock(proj string) map[string]lockEntry {
@@ -432,7 +501,7 @@ func managedFolders(proj string) map[string]managedPlugin {
 	result := map[string]managedPlugin{}
 	for name, e := range readLock(proj) {
 		_, pinned := manifest[name]["version"]
-		m := managedPlugin{Name: name, Source: e.Source, Version: e.Version, Pinned: pinned}
+		m := managedPlugin{Name: name, Source: e.Source, Version: e.Version, Pinned: pinned, Rollback: rollbackVersion(proj, name)}
 		for _, f := range e.Folders {
 			result[strings.TrimPrefix(f, "addons/")] = m
 		}

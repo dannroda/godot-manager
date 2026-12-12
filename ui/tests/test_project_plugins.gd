@@ -174,6 +174,45 @@ func _update(name: String, latest: String, newer: bool, blocked := "") -> Plugin
 	return u
 
 
+func test_update_preview_and_rollback_button() -> void:
+	var c := PluginChanges.new()
+	c.name = "a"
+	c.from_version = "v1"
+	c.version = "v2"
+	c.added = ["addons/a/new.gd"]
+	c.removed = ["addons/a/old.gd"]
+	var many: PackedStringArray = []
+	for i in 20:
+		many.append("addons/a/f%d.gd" % i)
+	c.changed = many
+	var preview: ConfirmationDialog = dialog.get_node("%PluginUpdateDialog")
+	var asked := []
+	preview.update_requested.connect(func(path: String, names: PackedStringArray) -> void: asked.append([path, names]))
+	preview.open_with([c] as Array[PluginChanges], "/p", ["a"])
+	var tree: Tree = preview.get_node("%Files")
+	var plugin := tree.get_root().get_first_child()
+	assert_eq(plugin.get_text(0), "a: v1 → v2")
+	var groups := plugin.get_children().map(func(i: TreeItem) -> String: return i.get_text(0))
+	assert_eq(groups, ["Nuevos (1)", "Cambian (20)", "Se borran (1)"], "sin grupos vacíos")
+	assert_true(plugin.get_child(1).collapsed, "un grupo largo empieza cerrado")
+	assert_has((preview.get_node("%Summary") as Label).text, "cambian 22 archivos")
+	preview.confirmed.emit()
+	preview.hide()
+	assert_eq(asked, [["/p", PackedStringArray(["a"])]], "el contexto viaja con la señal")
+	var updated := _managed("a", false)
+	updated.rollback_version = "v1.0.0"
+	dialog.show_plugins([updated, _managed("b", false)] as Array[ProjectPlugin])
+	assert_true(_rows()[1].find_child("Rollback", true, false) == null, "sin actualización guardada, no hay deshacer")
+	var undo := _rows()[0].find_child("Rollback", true, false) as Button
+	assert_has(undo.tooltip_text, "v1.0.0")
+	var ask := dialog.ask_rollback(updated)
+	assert_has(ask.dialog_text, "¿Volver «A» a v1.0.0?")
+	ask.hide()
+	dialog._set_busy(true)
+	assert_true(undo.disabled, "se apaga mientras corre otro comando")
+	dialog._set_busy(false)
+
+
 func test_managed_and_pending_rows() -> void:
 	var pending := ProjectPlugin.new()
 	pending.pending = true

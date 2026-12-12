@@ -33,6 +33,7 @@ var presets: Array[PluginPreset] = []
 @onready var _install: Button = %InstallPending
 @onready var _presets_menu: MenuButton = %Presets
 @onready var _add_dialog: AcceptDialog = %AddPluginDialog
+@onready var _update_dialog: ConfirmationDialog = %PluginUpdateDialog
 @onready var _save_dialog: ConfirmationDialog = %SavePresetDialog
 @onready var _preset_name: LineEdit = %PresetName
 @onready var _preset_pin: CheckBox = %PresetPin
@@ -65,6 +66,9 @@ func _ready() -> void:
 	_add_dialog.link_requested.connect(ask_link)
 	_check.pressed.connect(func() -> void: check_updates())
 	_update_all.pressed.connect(func() -> void: update_plugins([]))
+	_update_dialog.update_requested.connect(func(path: String, names: PackedStringArray) -> void:
+		if project != null and project.path == path:
+			apply_update(names))
 	_install.pressed.connect(func() -> void:
 		if project != null and not busy:
 			_write(GmCommands.plugin_install(project.path), tr("Se instalaron los plugins de plugins.json.")))
@@ -237,7 +241,34 @@ func link_plugin(source: String, name: String) -> CliJob:
 	return await _write(GmCommands.plugin_adopt(project.path, source), tr("«%s» quedó vinculado a %s.") % [name, source])
 
 
-func update_plugins(names: PackedStringArray) -> CliJob:
+## Muestra qué archivos cambia la actualización (`update --dry-run`) y pide
+## confirmación; al confirmar, apply_update().
+func update_plugins(names: PackedStringArray) -> void:
+	if project == null or busy:
+		return
+	var path := project.path
+	_set_busy(true)
+	_set_status(tr("Viendo qué archivos cambian…"))
+	var job := GmCli.read(GmCommands.plugin_update(path, names, true))
+	job.notify_on_error = false
+	await job.finished
+	if not is_instance_valid(self) or project == null or project.path != path:
+		return
+	_set_busy(false)
+	var r := GmParse.parse_plugin_changes(job.stdout) if job.start_error == null else null
+	if r == null or not r.ok:
+		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
+		return
+	var list: Array[PluginChanges] = []
+	list.assign(r.value)
+	if list.is_empty():
+		_set_status(tr("Los plugins están al día para este Godot."))
+		return
+	_set_status("")
+	_update_dialog.open_with(list, path, names)
+
+
+func apply_update(names: PackedStringArray) -> CliJob:
 	if project == null or busy:
 		return null
 	var path := project.path
@@ -248,6 +279,28 @@ func update_plugins(names: PackedStringArray) -> CliJob:
 			updates.erase(n)
 		show_plugins(plugins)
 	return job
+
+
+## Pide confirmación para volver `p` a la versión de antes de su última actualización.
+func ask_rollback(p: ProjectPlugin) -> ConfirmationDialog:
+	var ask := ConfirmationDialog.new()
+	ask.name = "RollbackDialog"
+	ask.title = tr("Deshacer actualización")
+	ask.dialog_text = tr("¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró. Si otro plugin se actualizó junto con este, también vuelve.") % [p.display_name(), p.rollback_version]
+	ask.ok_button_text = tr("Deshacer")
+	add_child(ask)
+	ask.confirmed.connect(func() -> void: rollback_plugin(p))
+	ask.visibility_changed.connect(func() -> void:
+		if not ask.visible:
+			ask.queue_free())
+	ask.popup_centered()
+	ask.get_cancel_button().grab_focus()
+	return ask
+
+
+func rollback_plugin(p: ProjectPlugin) -> CliJob:
+	return await _write(GmCommands.plugin_rollback(project.path, p.managed_name),
+		tr("«%s» volvió a %s.") % [p.display_name(), p.rollback_version])
 
 
 func set_pinned(p: ProjectPlugin, pin: bool) -> CliJob:
@@ -467,6 +520,13 @@ func _make_row(p: ProjectPlugin) -> Control:
 		update.tooltip_text = tr("Instala %s (no pisa archivos cambiados a mano)") % u.latest
 		update.pressed.connect(func() -> void: update_plugins(PackedStringArray([p.managed_name])))
 		actions.add_child(update)
+	if p.is_managed() and not p.rollback_version.is_empty():
+		var undo := Button.new()
+		undo.name = "Rollback"
+		undo.text = tr("Deshacer actualización")
+		undo.tooltip_text = tr("Vuelve a %s, la versión de antes de la última actualización") % p.rollback_version
+		undo.pressed.connect(func() -> void: ask_rollback(p))
+		actions.add_child(undo)
 	if not p.is_managed() and not p.missing:
 		var link := Button.new()
 		link.name = "Link"
@@ -519,7 +579,7 @@ func _apply_busy() -> void:
 	for b: BaseButton in [_add, _check, _update_all, _install, _presets_menu]:
 		b.disabled = value
 	for row in _rows.get_children():
-		for name: String in ["Enabled", "Remove", "Update", "Pin"]:
+		for name: String in ["Enabled", "Remove", "Update", "Pin", "Rollback"]:
 			var button := row.find_child(name, true, false) as BaseButton
 			if button != null:
 				button.disabled = value or button.get_meta(&"locked", false)

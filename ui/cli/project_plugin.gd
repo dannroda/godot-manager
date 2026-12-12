@@ -25,6 +25,8 @@ var source := ""
 var locked_version := ""
 ## Fijado en plugins.json: update no lo toca.
 var pinned := false
+## La versión a la que vuelve `plugins rollback` ("" si no hay una actualización para deshacer).
+var rollback_version := ""
 ## Está en plugins.json pero no instalado (no tiene carpeta ni datos de plugin.cfg).
 var pending := false
 ## Lo instaló `plugins add` pero no trae plugin.cfg: recursos (arte, sonido,

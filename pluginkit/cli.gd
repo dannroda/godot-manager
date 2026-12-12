@@ -1,10 +1,10 @@
 extends SceneTree
 ## Entrada para correr la librería sin editor:
 ##   godot --headless --path <carpeta de pluginkit> --script res://cli.gd -- <operación> \
-##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--force] [args...]
+##     --project <dir> --out <archivo.json> [--godot 4.5.1] [--temp <dir>] [--force] [--dry-run] [args...]
 ## Operaciones: search [texto] [página], add <fuente[@versión]> [--name n] [--pin] [--prerelease],
 ## install, outdated, update [nombres...], pin <nombre> [versión], unpin <nombre>,
-## remove <nombre>, status, apply <preset.json>, preset-add <preset.json> <fuente[@versión]>..., version
+## remove <nombre>, rollback <nombre>, status, apply <preset.json>, preset-add <preset.json> <fuente[@versión]>..., version
 ## El progreso sale por stdout, una línea por aviso: `@pk {"progress": ..., ...}`. El resultado
 ## (lo que devuelve la operación, con `error` si falló) va a --out como JSON. Sale con 0 o 1.
 
@@ -19,7 +19,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var options := {"project": "", "out": "", "godot": "", "temp": "", "name": ""}
-	var flags := {"force": false, "pin": false, "prerelease": false}
+	var flags := {"force": false, "pin": false, "prerelease": false, "dry-run": false}
 	var rest := []
 	var bad_args := false
 	while not args.is_empty():
@@ -52,6 +52,7 @@ func _run() -> void:
 		var kit := Kit.new(options.project.replace("\\", "/"), http, temp.replace("\\", "/"))
 		kit.godot = options.godot
 		kit.force = flags.force
+		kit.dry_run = flags["dry-run"]
 		kit.progress.connect(func(what: String, data: Dictionary) -> void:
 			data["progress"] = what
 			print("@pk ", JSON.stringify(data)))
@@ -94,6 +95,8 @@ func _call(kit: RefCounted, rest: Array, options: Dictionary, flags: Dictionary)
 			return kit.unpin(rest[0]) if rest.size() == 1 else _usage()
 		"remove":
 			return kit.remove(rest[0]) if rest.size() == 1 else _usage()
+		"rollback":
+			return kit.rollback(rest[0]) if rest.size() == 1 else _usage()
 		"status":
 			return kit.status()
 		"apply":

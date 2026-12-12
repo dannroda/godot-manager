@@ -83,8 +83,9 @@ func TestManagedPlugins(t *testing.T) {
 			"sprites": {"source": "store:ana/sprites", "version": "1.0", "folders": ["addons/sprites", "assets/sprites"], "files": {}},
 			"gone": {"source": "store:ana/gone", "version": "1.0", "folders": ["addons/gone"], "files": {}},
 			"loops": {"source": "store:ana/loops", "version": "2.0", "folders": [], "files": {"Loops/a.wav": "h", "LICENCE.pdf": "h"}}}}`,
-		"addons/sprites/hero.png.txt": "x",
-		"Loops/a.wav":                 "x",
+		"addons/sprites/hero.png.txt":              "x",
+		"Loops/a.wav":                              "x",
+		".godot/pluginkit/backup/good/backup.json": `{"entry": {"version": "v1.1"}, "added": [], "files": []}`,
 	})
 	ps, err := projectPlugins(proj)
 	if err != nil {
@@ -93,6 +94,12 @@ func TestManagedPlugins(t *testing.T) {
 	i := slices.IndexFunc(ps, func(p plugin) bool { return p.ID == "good" })
 	if i < 0 || ps[i].Managed == nil || ps[i].Managed.Name != "good" || !ps[i].Managed.Pinned {
 		t.Fatalf("good tendría que figurar como instalado por plugins add y fijado: %+v", ps[i].Managed)
+	}
+	if ps[i].Managed.Rollback != "v1.1" {
+		t.Errorf("good tiene una actualización para deshacer (a v1.1): %+v", ps[i].Managed)
+	}
+	if rollbackVersion(proj, "../good") != "" {
+		t.Error("un nombre con / no sale de la carpeta de copias")
 	}
 	if j := slices.IndexFunc(ps, func(p plugin) bool { return p.ID == "broken" }); ps[j].Managed != nil {
 		t.Error("broken se instaló a mano")

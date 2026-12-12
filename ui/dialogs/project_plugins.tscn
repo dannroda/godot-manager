@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://dialogs/project_plugins.gd" id="1_pdd"]
 [ext_resource type="PackedScene" path="res://dialogs/add_plugin_dialog.tscn" id="2_apd"]
+[ext_resource type="PackedScene" path="res://dialogs/plugin_update_dialog.tscn" id="3_pud"]
 
 [node name="ProjectPlugins" type="VBoxContainer"]
 theme_override_constants/separation = 8
@@ -89,6 +90,9 @@ ok_button_text = "Desinstalar"
 cancel_button_text = "Cancelar"
 
 [node name="AddPluginDialog" parent="." instance=ExtResource("2_apd")]
+unique_name_in_owner = true
+
+[node name="PluginUpdateDialog" parent="." instance=ExtResource("3_pud")]
 unique_name_in_owner = true
 
 [node name="SavePresetDialog" type="ConfirmationDialog" parent="."]

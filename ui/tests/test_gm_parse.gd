@@ -243,7 +243,7 @@ func test_parse_plugins() -> void:
 	assert_eq(gone.display_name(), "gone", "sin name usa la carpeta")
 	assert_true(gone.missing)
 	assert_true(gone.has_problems())
-	var with_assets := GmParse.parse_plugins('{"project":"/p","plugins":[],"pending":[],"assets":[{"name":"sprites","source":"store:a/sprites","version":"1.0","pinned":true,"folders":["addons/sprites","assets/sprites"]}]}')
+	var with_assets := GmParse.parse_plugins('{"project":"/p","plugins":[],"pending":[],"assets":[{"name":"sprites","source":"store:a/sprites","version":"1.0","pinned":true,"rollback":"","folders":["addons/sprites","assets/sprites"]}]}')
 	if not assert_true(with_assets.ok, str(with_assets.error)):
 		return
 	var sprites: ProjectPlugin = with_assets.value[0]
@@ -307,7 +307,7 @@ func test_parse_dirs() -> void:
 
 
 func test_parse_managed_plugins() -> void:
-	var r := GmParse.parse_plugins('{"project":"/p","plugins":[{"id":"x","name":"X","path":"/p/addons/x","enabled":true,"managed":{"name":"x-plugin","source":"store:a/x","version":"v1.2","pinned":true}},{"id":"y","managed":null}],"pending":[{"name":"z","source":"github:a/z","version":"","pinned":false}]}')
+	var r := GmParse.parse_plugins('{"project":"/p","plugins":[{"id":"x","name":"X","path":"/p/addons/x","enabled":true,"managed":{"name":"x-plugin","source":"store:a/x","version":"v1.2","pinned":true,"rollback":"v1.1"}},{"id":"y","managed":null}],"pending":[{"name":"z","source":"github:a/z","version":"","pinned":false,"rollback":""}]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	var list: Array = r.value
@@ -319,6 +319,16 @@ func test_parse_managed_plugins() -> void:
 	var z: ProjectPlugin = list[2]
 	assert_true(z.pending)
 	assert_eq(z.display_name(), "z")
+
+
+func test_parse_plugin_changes() -> void:
+	var r := GmParse.parse_plugin_changes('{"ok":true,"updated":[{"name":"t","from":"v1","version":"v2","added":["a/n.gd"],"changed":["a/m.gd"],"removed":[],"kept":["a/c.cfg"],"overwritten":[]}],"skipped":[]}')
+	if not assert_true(r.ok, str(r.error)):
+		return
+	var c: PluginChanges = r.value[0]
+	assert_eq([c.name, c.from_version, c.version], ["t", "v1", "v2"])
+	assert_eq([c.added, c.changed, c.removed, c.kept], [PackedStringArray(["a/n.gd"]), PackedStringArray(["a/m.gd"]), PackedStringArray(), PackedStringArray(["a/c.cfg"])])
+	assert_false(GmParse.parse_plugin_changes('{"ok":true,"updated":[{"from":"v1"}]}').ok, "sin nombre")
 
 
 func test_parse_plugin_outdated() -> void:

@@ -8,7 +8,7 @@ extends RefCounted
 ## Códigos: invalid_source, no_connection, not_found, rate_limited, http_error, bad_response,
 ## bad_zip, empty_zip, write_failed, checksum_mismatch, conflicts, no_release, no_such_version,
 ## incompatible, not_in_manifest, not_installed, name_taken, bad_manifest, bad_preset,
-## lock_write_failed.
+## lock_write_failed, no_backup.
 
 const Versions := preload("versions.gd")
 const Sources := preload("sources.gd")
@@ -31,6 +31,8 @@ var http: Object
 var temp_dir: String
 ## Pisar conflictos e instalar versiones que no andan con `godot`.
 var force := false
+## update() solo dice qué cambiaría (por plugin: added, changed, removed, kept), sin tocar nada.
+var dry_run := false
 
 
 func _init(project_dir: String, http_client: Object, temp: String) -> void:
@@ -123,7 +125,8 @@ func install() -> Dictionary:
 		var locked_ver := str(locked.get("version", ""))
 		if not locked.is_empty() and locked.get("source") == source.source and (requested.is_empty() or Versions.same(requested, locked_ver)):
 			var state := Installer.check(project, locked)
-			if state.missing.is_empty() and state.modified.is_empty():
+			# Un archivo cambiado a mano es config local: solo se reinstala si falta alguno.
+			if state.missing.is_empty():
 				ok.append(name)
 				continue
 			listed = await _releases(source)
@@ -333,6 +336,7 @@ func remove(name: String) -> Dictionary:
 	Installer.prune_dirs(project, entry.get("folders", []))
 	lock.erase(name)
 	manifest.erase(name)
+	Lockfile.remove_backup(project, name)
 	if Lockfile.write_lock(project, lock) != OK:
 		return _fail("lock_write_failed")
 	if Lockfile.write_manifest(project, manifest) != OK:
@@ -344,6 +348,50 @@ func remove(name: String) -> Dictionary:
 		if not used and DirAccess.dir_exists_absolute(project.path_join(folder)):
 			left.append(folder)
 	return {"name": name, "removed": removed, "modified": state.modified, "plugins": plugins, "left": left}
+
+
+## Deshace la última actualización de `name` y de los que se actualizan con él (partners): borra
+## lo que agregó, devuelve lo que pisó o borró y deja el lock como estaba (y la versión fijada en
+## plugins.json, si tenía). `{rolled_back: [{name, version, from, plugins}]}`; plugins, los
+## plugin.cfg de la versión que vuelve (quien llama los activa).
+func rollback(name: String) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
+	var lock := Lockfile.read_lock(project)
+	if not lock.has(name):
+		return _fail("not_installed", {"name": name})
+	var saved := {}
+	for n: String in [name] + Lockfile.partners(lock, name):
+		saved[n] = Lockfile.read_backup(project, n)
+		if saved[n].is_empty():
+			return _fail("no_backup", {"name": n})
+	var manifest := Lockfile.read_manifest(project)
+	var done := []
+	for n: String in saved:
+		var current: Dictionary = lock[n]
+		var previous: Dictionary = saved[n].entry
+		progress.emit("remove", {"name": n})
+		# Las rutas vienen de un archivo del disco: se validan como las de un zip.
+		var safe := func(path: Variant) -> bool: return path is String and Installer.safe_path(path)
+		Installer.delete_files(project, saved[n].added.filter(safe))
+		for relative: String in saved[n].files.filter(safe):
+			if Installer.copy_file(Lockfile.backup_dir(project, n).path_join("files").path_join(relative), project.path_join(relative)) != OK:
+				return _fail("write_failed", {"name": n, "path": relative})
+		Installer.prune_dirs(project, current.get("folders", []))
+		lock[n] = previous
+		if manifest.get(n, {}).has("version"):
+			manifest[n].version = previous.get("version", "")
+		var files: Array = previous.get("files", {}).keys()
+		done.append({"name": n, "version": previous.get("version", ""), "from": current.get("version", ""),
+			"plugins": files.filter(func(path: String) -> bool: return path.get_file() == "plugin.cfg")})
+	if Lockfile.write_lock(project, lock) != OK:
+		return _fail("lock_write_failed")
+	if Lockfile.write_manifest(project, manifest) != OK:
+		return _fail("write_failed", {"path": Lockfile.MANIFEST})
+	for n: String in saved:
+		Lockfile.remove_backup(project, n)
+	return {"rolled_back": done}
 
 
 ## Lo que dicen plugins.json y plugins.lock, y si los archivos siguen como se instalaron:
@@ -515,6 +563,19 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 	if not the_plan.conflicts.is_empty() and not force:
 		DirAccess.remove_absolute(zip)
 		return _fail("conflicts", {"name": name, "version": release.version, "conflicts": the_plan.conflicts})
+	if dry_run:
+		DirAccess.remove_absolute(zip)
+		return {"name": name, "version": release.version, "from": str(previous.get("version", "")),
+			"added": the_plan.added, "changed": the_plan.changed, "removed": the_plan.stale, "kept": the_plan.kept,
+			"overwritten": the_plan.conflicts}
+	# Otra versión encima de una instalada: se guarda lo que se pisa o se borra (rollback()).
+	if not previous.is_empty() and not Versions.same(str(previous.get("version", "")), release.version):
+		Lockfile.remove_backup(project, name)
+		var saved: Variant = Installer.backup(project, the_plan, Lockfile.backup_dir(project, name).path_join("files"))
+		if saved == null or Lockfile.write_backup(project, name, {"entry": previous, "added": the_plan.added, "files": saved}) != OK:
+			DirAccess.remove_absolute(zip)
+			Lockfile.remove_backup(project, name)
+			return _fail("write_failed", {"name": name, "path": Lockfile.BACKUP})
 	progress.emit("install", {"name": name, "version": release.version, "files": the_plan.files.size()})
 	var applied := Installer.apply(zip, project, the_plan)
 	DirAccess.remove_absolute(zip)

@@ -1697,3 +1697,45 @@ msgstr "Uninstall selected"
 #: panels/template_list.tscn
 msgid "Desinstalar export templates"
 msgstr "Uninstall export templates"
+
+#: dialogs/plugin_update_dialog.tscn
+msgid "Actualizar plugins"
+msgstr "Update plugins"
+
+#: dialogs/plugin_update_dialog.gd
+msgid "%s: %s → %s"
+msgstr "%s: %s → %s"
+
+msgid "Nuevos (%d)"
+msgstr "New (%d)"
+
+msgid "Cambian (%d)"
+msgstr "Changed (%d)"
+
+msgid "Se borran (%d)"
+msgstr "Deleted (%d)"
+
+msgid "Cambiados a mano, quedan como están (%d)"
+msgstr "Changed by hand, kept as they are (%d)"
+
+msgid "Se actualizan %d plugins; cambian %d archivos. Lo que se pisa o se borra se guarda para poder deshacer la actualización."
+msgstr "%d plugins will be updated and %d files change. Whatever is overwritten or deleted is saved so the update can be undone."
+
+#: dialogs/project_plugins.gd
+msgid "Viendo qué archivos cambian…"
+msgstr "Checking which files change…"
+
+msgid "Deshacer actualización"
+msgstr "Undo update"
+
+msgid "¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró. Si otro plugin se actualizó junto con este, también vuelve."
+msgstr "Roll “%s” back to %s?\nWhat the update added is deleted, and what it overwrote or deleted comes back. Any plugin updated together with this one is rolled back too."
+
+msgid "Deshacer"
+msgstr "Undo"
+
+msgid "«%s» volvió a %s."
+msgstr "“%s” is back on %s."
+
+msgid "Vuelve a %s, la versión de antes de la última actualización"
+msgstr "Goes back to %s, the version before the last update"

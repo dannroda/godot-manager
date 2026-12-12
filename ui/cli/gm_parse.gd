@@ -161,6 +161,32 @@ static func _fill_managed(p: ProjectPlugin, d: Dictionary, problems: Array[Strin
 	p.source = _str(d, "source", problems, "")
 	p.locked_version = _str(d, "version", problems, "")
 	p.pinned = _bool(d, "pinned", problems, false)
+	p.rollback_version = _str(d, "rollback", problems, null)
+
+
+## `plugins update --dry-run` → Array[PluginChanges], uno por plugin que se actualizaría.
+static func parse_plugin_changes(text: String) -> GmResult:
+	var root := parse_ok(text)
+	if not root.ok:
+		return root
+	var problems: Array[String] = []
+	var out: Array[PluginChanges] = []
+	for item: Variant in _arr(root.value, "updated", problems, true):
+		if not item is Dictionary:
+			problems.append("updated tiene algo que no es un objeto")
+			continue
+		var c := PluginChanges.new()
+		c.name = _str(item, "name", problems, null)
+		c.from_version = _str(item, "from", problems, "")
+		c.version = _str(item, "version", problems, "")
+		c.added = _str_list(item, "added", problems)
+		c.changed = _str_list(item, "changed", problems)
+		c.removed = _str_list(item, "removed", problems)
+		c.kept = _str_list(item, "kept", problems)
+		out.append(c)
+	if not problems.is_empty():
+		return _bad("; ".join(problems), text)
+	return GmResult.success(out)
 
 
 ## `plugins outdated` → Array[PluginUpdate].

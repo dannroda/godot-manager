@@ -377,6 +377,39 @@ func test_update_refuses_local_changes() -> void:
 	eq(done.updated[0].overwritten.size(), 1, "con force, avisa lo que pisó")
 
 
+func test_update_dry_run_and_rollback() -> void:
+	var project := make_project("rollback")
+	var kit := store_kit(project)
+	kit.godot = "4.5"
+	await kit.add("pub/thing")
+	write(project.path_join("addons/thing/old.gd.uid"), "uid://old")
+	kit.http.zips["https://x/thing-2.zip"] = make_zip("thing-2b.zip", {
+		"addons/thing/plugin.cfg": "[plugin]\nversion=\"2.0.0\"\n", "addons/thing/main.gd": "v2", "addons/thing/sub/new.gd": "nuevo"})
+	kit.godot = "4.6"
+	kit.dry_run = true
+	var preview: Dictionary = await kit.update()
+	var p: Dictionary = preview.updated[0]
+	eq([p.from, p.version], ["v1.0.0", "v2.0.0"], "de qué a qué")
+	eq(p.changed, ["addons/thing/plugin.cfg", "addons/thing/main.gd"], "lo que cambia")
+	eq(p.removed, ["addons/thing/old.gd"], "lo que se borra")
+	eq(p.added, ["addons/thing/sub/new.gd"], "lo nuevo")
+	eq(read(project.path_join("addons/thing/main.gd")), "v1", "dry_run no toca nada")
+	eq(Lockfile.read_backup(project, "thing"), {}, "ni guarda copia")
+	kit.dry_run = false
+	await kit.update()
+	eq(read(project.path_join("addons/thing/main.gd")), "v2", "actualizado")
+	check(not Lockfile.read_backup(project, "thing").is_empty(), "guardó lo de v1")
+	var back: Dictionary = kit.rollback("thing")
+	eq(back.rolled_back[0].version, "v1.0.0", "vuelve a v1")
+	eq(read(project.path_join("addons/thing/main.gd")), "v1", "main.gd de v1")
+	eq(read(project.path_join("addons/thing/old.gd")), "solo en v1", "vuelve lo que v2 borró")
+	eq(read(project.path_join("addons/thing/old.gd.uid")), "uid://old", "con su .uid")
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/thing/sub")), "borra lo que trajo v2, sin carpetas vacías")
+	eq(Lockfile.read_lock(project).thing.version, "v1.0.0", "el lock como estaba")
+	eq(Installer.check(project, Lockfile.read_lock(project).thing), {"modified": [], "missing": []}, "los archivos son los del lock")
+	eq(kit.rollback("thing").get("error", ""), "no_backup", "una sola vez")
+
+
 func test_install_from_lock() -> void:
 	var project := make_project("install")
 	var kit := store_kit(project)
@@ -613,6 +646,29 @@ func test_installer_windows_paths_protected_root_and_rename_prune() -> void:
 	Installer.apply(z2, project, p2)
 	check(not DirAccess.dir_exists_absolute(project.path_join("addons/old_dir")), "poda carpeta renombrada")
 	check(FileAccess.file_exists(project.path_join("addons/new_dir/a.gd")), "instala carpeta nueva")
+
+
+func test_update_keeps_local_config_and_replaces_generated_uid() -> void:
+	var project := make_project("keep_config")
+	var z1 := make_zip("keep1.zip", {"addons/k/config.cfg": "default", "addons/k/main.gd": "v1", "addons/k/tool.gd": "v1"})
+	var p1 := Installer.plan(z1, project)
+	Installer.apply(z1, project, p1)
+	var entry := {"files": Installer.file_hashes(p1), "folders": p1.folders}
+	write(project.path_join("addons/k/config.cfg"), "mi config")
+	write(project.path_join("addons/k/main.gd.uid"), "uid://del_editor")
+	write(project.path_join("addons/k/cache.json"), "lo generó el plugin")
+	var z2 := make_zip("keep2.zip", {"addons/k/config.cfg": "default", "addons/k/main.gd": "v2", "addons/k/main.gd.uid": "uid://del_plugin"})
+	var p2 := Installer.plan(z2, project, entry)
+	eq(p2.conflicts, [], "ni la config cambiada (que la v2 no cambia) ni el .uid del editor son conflicto")
+	Installer.apply(z2, project, p2)
+	eq(read(project.path_join("addons/k/config.cfg")), "mi config", "la config local queda")
+	eq(read(project.path_join("addons/k/main.gd.uid")), "uid://del_plugin", "el .uid del plugin reemplaza al del editor")
+	eq(read(project.path_join("addons/k/cache.json")), "lo generó el plugin", "lo que no es del plugin queda")
+	check(not FileAccess.file_exists(project.path_join("addons/k/tool.gd")), "lo que la v2 no trae se borra")
+	eq(Installer.check(project, {"files": Installer.file_hashes(p2)}).modified, ["addons/k/config.cfg"], "sigue marcada como cambiada")
+	var z3 := make_zip("keep3.zip", {"addons/k/config.cfg": "default nuevo", "addons/k/main.gd": "v3"})
+	var p3 := Installer.plan(z3, project, {"files": Installer.file_hashes(p2), "folders": p2.folders})
+	eq(p3.conflicts.map(func(c: Dictionary) -> String: return c.reason), ["modified"], "si la versión nueva cambia la config, es conflicto")
 
 
 func test_semver_prerelease_order() -> void:

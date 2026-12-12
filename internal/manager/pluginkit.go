@@ -115,9 +115,10 @@ func projectGodot(proj string) string {
 }
 
 type kitRun struct {
-	proj  string
-	godot string // versión de Godot del proyecto
-	force bool
+	proj   string
+	godot  string // versión de Godot del proyecto
+	force  bool
+	dryRun bool // update: solo dice qué cambiaría
 }
 
 type limitedBuffer struct {
@@ -163,6 +164,9 @@ func (k kitRun) call(args ...string) (map[string]any, error) {
 	full = append(full, "--out", outFile, "--temp", filepath.Join(tmp, "dl"), "--godot", k.godot)
 	if k.force {
 		full = append(full, "--force")
+	}
+	if k.dryRun {
+		full = append(full, "--dry-run")
 	}
 	cmd := exec.Command(consoleBinary(bin), full...)
 	setKillOnParentExit(cmd)
@@ -294,6 +298,8 @@ func kitError(code string, d map[string]any) error {
 		c, msg = codeIncompatible, fmt.Sprintf("%s %s pide %s y el proyecto usa Godot %s (con --force se instala igual)", name, version, godotRange(str(d["godot_min"]), str(d["godot_max"])), str(d["godot"]))
 	case "not_in_manifest":
 		c, msg = codeNoPlugin, fmt.Sprintf("'%s' no está en plugins.json", name)
+	case "no_backup":
+		c, msg = codeNoPlugin, fmt.Sprintf("no hay una actualización de '%s' para deshacer", name)
 	case "not_installed":
 		c, msg = codeNoPlugin, fmt.Sprintf("'%s' no está instalado (godot-manager plugins install)", name)
 	case "mixed_versions":

@@ -77,6 +77,8 @@ func cmdPlugins(args []string) (map[string]any, error) {
 		return cmdPluginsUpdate(proj, args)
 	case "pin", "unpin":
 		return cmdPluginsPin(proj, args, sub == "pin")
+	case "rollback":
+		return cmdPluginsRollback(proj, args)
 	case "apply":
 		return cmdPluginsApply(proj, args)
 	case "list":
@@ -96,7 +98,7 @@ func cmdPlugins(args []string) (map[string]any, error) {
 		}
 		return enablePlugin(proj, args[0], sub == "enable")
 	}
-	return nil, errf(codeInvalidArgs, "subcomando desconocido '%s' (list, enable, disable, remove, search, add, install, outdated, update, pin, unpin, apply)", sub)
+	return nil, errf(codeInvalidArgs, "subcomando desconocido '%s' (list, enable, disable, remove, search, add, install, outdated, update, rollback, pin, unpin, apply)", sub)
 }
 
 // Carpeta con project.godot: la actual o una de mas arriba.
@@ -203,7 +205,7 @@ func installedAssets(proj string, ps []plugin) []managedAsset {
 		}
 		_, pinned := manifest[name]["version"]
 		assets = append(assets, managedAsset{
-			managedPlugin: managedPlugin{Name: name, Source: e.Source, Version: e.Version, Pinned: pinned},
+			managedPlugin: managedPlugin{Name: name, Source: e.Source, Version: e.Version, Pinned: pinned, Rollback: rollbackVersion(proj, name)},
 			Folders:       assetFolders(e),
 		})
 	}

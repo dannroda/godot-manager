@@ -40,8 +40,11 @@ var commandSpecs = []commandSpec{
 	{name: "launch", versionArg: true, options: []string{"--detach"}},
 	{
 		name: "plugins", jsonAfter: true, dirAfter: true, yes: true,
-		eventsFn: func(args []string) bool { return len(args) > 0 && slices.Contains(kitSubcommands, args[0]) },
-		options:  []string{"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "pin", "unpin", "apply", "--yes", "--force", "--pin", "--godot", "--name", "--prerelease", "--no-enable", "--page"},
+		// update --dry-run no cambia nada: contesta un solo JSON, como prune --dry-run.
+		eventsFn: func(args []string) bool {
+			return len(args) > 0 && slices.Contains(kitSubcommands, args[0]) && !slices.Contains(args, "--dry-run")
+		},
+		options: []string{"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "rollback", "pin", "unpin", "apply", "--yes", "--force", "--dry-run", "--pin", "--godot", "--name", "--prerelease", "--no-enable", "--page"},
 	},
 	{name: "outdated", jsonAfter: true},
 	{name: "upgrade", events: true, yes: true, versionArg: true},
@@ -564,9 +567,11 @@ Comandos:
                                     plugins.lock (verifica el sha256 de cada zip)
   plugins outdated                  Lista versiones nuevas de los plugins que andan con el Godot del
                                     proyecto, y las que no andan
-  plugins update [<nombre>...] [--force]
+  plugins update [<nombre>...] [--force] [--dry-run]
                                     Actualiza a la mas nueva que anda con el Godot del proyecto
-                                    (no los fijados). No pisa archivos cambiados a mano sin --force
+                                    (no los fijados). No pisa archivos cambiados a mano sin --force.
+                                    --dry-run: lista los archivos que agrega, cambia y borra
+  plugins rollback <nombre>         Deshace su ultima actualizacion: vuelve a la version de antes
   plugins pin <nombre> [version]    Fija un plugin en la version instalada (o en otra, que instala)
   plugins unpin <nombre>            Lo suelta: update lo lleva a la mas nueva
   plugins apply <preset> [--no-enable] [--force]
