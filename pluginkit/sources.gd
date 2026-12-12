@@ -1,7 +1,8 @@
 extends RefCounted
 ## De dónde vienen los plugins y qué releases tienen. Todo estático y sin red: recibe lo que
 ## contestaron las APIs y devuelve releases con la misma forma para todas las fuentes:
-## `{version, id, stable, godot_min, godot_max, url, date}` (la más nueva primero).
+## `{version, id, stable, godot_min, godot_max, url, date, notes}` (la más nueva primero); notes:
+## lo que cambió, en BBCode (Store) o Markdown (GitHub).
 ##
 ## Fuentes:
 ## - `store:publisher/slug`: el Asset Store de Godot (store.godotengine.org). Cada release dice con
@@ -110,6 +111,7 @@ static func store_releases(data: Variant) -> Array:
 			"godot_max": _text(item.get("max_godot_version")),
 			"url": str(item.download_url),
 			"date": str(item.get("created", "")),
+			"notes": _text(item.get("changes_bbcode")),
 		})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Versions.compare(a.version, b.version) > 0)
 	return result
@@ -137,6 +139,7 @@ static func github_releases(data: Variant, asset: String = "", repo: String = ""
 			"godot_max": "",
 			"url": url,
 			"date": str(item.get("published_at", "")).left(10),
+			"notes": _text(item.get("body")),
 		})
 	result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Versions.compare(a.version, b.version) > 0)
 	return result

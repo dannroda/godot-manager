@@ -76,7 +76,7 @@ func open_with(parent_dir: String) -> void:
 		await presets_job.finished
 	if not is_instance_valid(self) or serial != _load_serial or not visible:
 		return
-	var rp := GmParse.parse_presets(presets_job.stdout) if presets_job.start_error == null else null
+	var rp := GmParsePlugins.parse_presets(presets_job.stdout) if presets_job.start_error == null else null
 	show_presets(rp.value if rp != null and rp.ok else [])
 
 

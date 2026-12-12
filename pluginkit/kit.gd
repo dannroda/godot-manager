@@ -14,6 +14,8 @@ const Versions := preload("versions.gd")
 const Sources := preload("sources.gd")
 const Installer := preload("installer.gd")
 const Lockfile := preload("lockfile.gd")
+const Backups := preload("backups.gd")
+const Presets := preload("presets.gd")
 
 const VERSION := "0.1.0"
 
@@ -31,8 +33,11 @@ var http: Object
 var temp_dir: String
 ## Pisar conflictos e instalar versiones que no andan con `godot`.
 var force := false
-## update() solo dice qué cambiaría (por plugin: added, changed, removed, kept), sin tocar nada.
+## update(), rollback() y clean() solo dicen qué harían, sin tocar nada.
 var dry_run := false
+## Dónde guardar los zips que bajó un dry_run, para no volver a bajarlos al confirmar ("" = no).
+## Quien la usa borra los viejos.
+var cache_dir := ""
 
 
 func _init(project_dir: String, http_client: Object, temp: String) -> void:
@@ -350,48 +355,29 @@ func remove(name: String) -> Dictionary:
 	return {"name": name, "removed": removed, "modified": state.modified, "plugins": plugins, "left": left}
 
 
-## Deshace la última actualización de `name` y de los que se actualizan con él (partners): borra
-## lo que agregó, devuelve lo que pisó o borró y deja el lock como estaba (y la versión fijada en
-## plugins.json, si tenía). `{rolled_back: [{name, version, from, plugins}]}`; plugins, los
-## plugin.cfg de la versión que vuelve (quien llama los activa).
+## Deshace la última actualización de `name` (ver Backups.rollback).
 func rollback(name: String) -> Dictionary:
 	var bad := _check_files()
 	if not bad.is_empty():
 		return bad
-	var lock := Lockfile.read_lock(project)
-	if not lock.has(name):
+	return Backups.rollback(project, name, dry_run)
+
+
+## Archivos en las carpetas de addons/ de `name` que no son suyos (restos de una instalación a
+## mano o de una versión anterior, o archivos que creó el plugin): `{name, files}`. Sin dry_run
+## los borra.
+func clean(name: String) -> Dictionary:
+	var bad := _check_files()
+	if not bad.is_empty():
+		return bad
+	var entry: Dictionary = Lockfile.read_lock(project).get(name, {})
+	if entry.is_empty():
 		return _fail("not_installed", {"name": name})
-	var saved := {}
-	for n: String in [name] + Lockfile.partners(lock, name):
-		saved[n] = Lockfile.read_backup(project, n)
-		if saved[n].is_empty():
-			return _fail("no_backup", {"name": n})
-	var manifest := Lockfile.read_manifest(project)
-	var done := []
-	for n: String in saved:
-		var current: Dictionary = lock[n]
-		var previous: Dictionary = saved[n].entry
-		progress.emit("remove", {"name": n})
-		# Las rutas vienen de un archivo del disco: se validan como las de un zip.
-		var safe := func(path: Variant) -> bool: return path is String and Installer.safe_path(path)
-		Installer.delete_files(project, saved[n].added.filter(safe))
-		for relative: String in saved[n].files.filter(safe):
-			if Installer.copy_file(Lockfile.backup_dir(project, n).path_join("files").path_join(relative), project.path_join(relative)) != OK:
-				return _fail("write_failed", {"name": n, "path": relative})
-		Installer.prune_dirs(project, current.get("folders", []))
-		lock[n] = previous
-		if manifest.get(n, {}).has("version"):
-			manifest[n].version = previous.get("version", "")
-		var files: Array = previous.get("files", {}).keys()
-		done.append({"name": n, "version": previous.get("version", ""), "from": current.get("version", ""),
-			"plugins": files.filter(func(path: String) -> bool: return path.get_file() == "plugin.cfg")})
-	if Lockfile.write_lock(project, lock) != OK:
-		return _fail("lock_write_failed")
-	if Lockfile.write_manifest(project, manifest) != OK:
-		return _fail("write_failed", {"path": Lockfile.MANIFEST})
-	for n: String in saved:
-		Lockfile.remove_backup(project, n)
-	return {"rolled_back": done}
+	var files := Installer.extra_files(project, entry)
+	if not dry_run:
+		Installer.delete_files(project, files)
+		Installer.prune_dirs(project, entry.get("folders", []))
+	return {"name": name, "files": files}
 
 
 ## Lo que dicen plugins.json y plugins.lock, y si los archivos siguen como se instalaron:
@@ -425,59 +411,24 @@ func status() -> Dictionary:
 ## Suma los plugins del preset de `path` a plugins.json (los que ya están quedan como estaban) e
 ## instala. `{added: [name], kept: [name], installed: [...], ok: [name], extra: [name]}`.
 func apply(path: String) -> Dictionary:
-	var bad := Lockfile.file_error(path)
-	if not bad.is_empty() or not FileAccess.file_exists(path):
+	if not Lockfile.file_error(path).is_empty() or not FileAccess.file_exists(path):
 		return _fail("bad_preset", {"path": path})
 	var check := _check_files()
 	if not check.is_empty():
 		return check
-	var preset := Lockfile.read_plugins(path)
-	var manifest := Lockfile.read_manifest(project)
-	var added := []
-	var kept := []
-	for name: String in _sorted(preset):
-		var wanted: Dictionary = preset[name]
-		if manifest.has(name):
-			if manifest[name].get("source", "") != wanted.get("source", ""):
-				return _fail("name_taken", {"name": name, "source": manifest[name].get("source", "")})
-			kept.append(name)
-			continue
-		manifest[name] = wanted.duplicate()
-		added.append(name)
-	if Lockfile.write_manifest(project, manifest) != OK:
-		return _fail("write_failed", {"path": Lockfile.MANIFEST})
+	var merged := Presets.merge(project, path)
+	if merged.has("error"):
+		return merged
 	var done := await install()
 	if done.has("error"):
 		return done
-	done["added"] = added
-	done["kept"] = kept
+	done.merge(merged)
 	return done
 
 
-## Agrega fuentes (con @versión opcional, que la fija) al preset de `path`; lo crea si no existe.
-## No baja nada. `{added: [name], plugins: {...}}`.
+## Agrega fuentes al preset de `path` (ver Presets.add).
 func preset_add(path: String, specs: PackedStringArray, prerelease: bool = false) -> Dictionary:
-	var bad := Lockfile.file_error(path)
-	if not bad.is_empty():
-		return _fail("bad_preset", {"path": path})
-	var plugins := Lockfile.read_plugins(path)
-	var added := []
-	for spec: String in specs:
-		var parts := Sources.split_version(spec)
-		var source := Sources.parse(parts[0])
-		if source.has("error"):
-			return _fail("invalid_source", {"source": spec})
-		var entry := {"source": source.source}
-		if not parts[1].is_empty():
-			entry["version"] = parts[1]
-		if prerelease:
-			entry["prerelease"] = true
-		plugins[source.name] = entry
-		added.append(source.name)
-	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
-	if Lockfile.write_plugins(path, plugins) != OK:
-		return _fail("write_failed", {"path": path})
-	return {"added": added, "plugins": plugins}
+	return Presets.add(path, specs, prerelease)
 
 
 # --- interno -------------------------------------------------------------------------------------
@@ -538,9 +489,11 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 	var zip := temp_dir.path_join("%s-%d.zip" % [name.validate_filename(), Time.get_ticks_usec()])
 	progress.emit("download", {"name": name, "version": release.version})
 	var got := {"error": "", "status": 0}
-	if source.kind == "file":
+	var cached := "" if cache_dir.is_empty() or source.kind == "file" else \
+		cache_dir.path_join("%s-%s.zip" % [name.validate_filename(), str(release.id).validate_filename()])
+	if source.kind == "file" or FileAccess.file_exists(cached):
 		# Una copia: el zip de temp_dir se borra al terminar.
-		if DirAccess.copy_absolute(release.url, zip) != OK:
+		if DirAccess.copy_absolute(release.url if cached.is_empty() else cached, zip) != OK:
 			got.error = "not_found"
 	else:
 		got = await http.download(release.url, zip)
@@ -560,27 +513,35 @@ func _install(name: String, source: Dictionary, release: Dictionary, previous: D
 	if not the_plan.error.is_empty():
 		DirAccess.remove_absolute(zip)
 		return _fail(the_plan.error, {"name": name, "version": release.version})
-	if not the_plan.conflicts.is_empty() and not force:
+	# La vista previa muestra los conflictos (overwritten) en vez de cortar: con force se pisan.
+	if not the_plan.conflicts.is_empty() and not force and not dry_run:
 		DirAccess.remove_absolute(zip)
 		return _fail("conflicts", {"name": name, "version": release.version, "conflicts": the_plan.conflicts})
 	if dry_run:
+		if not cached.is_empty():
+			DirAccess.make_dir_recursive_absolute(cache_dir)
+			Installer.copy_file(zip, cached)
 		DirAccess.remove_absolute(zip)
 		return {"name": name, "version": release.version, "from": str(previous.get("version", "")),
 			"added": the_plan.added, "changed": the_plan.changed, "removed": the_plan.stale, "kept": the_plan.kept,
-			"overwritten": the_plan.conflicts}
-	# Otra versión encima de una instalada: se guarda lo que se pisa o se borra (rollback()).
-	if not previous.is_empty() and not Versions.same(str(previous.get("version", "")), release.version):
-		Lockfile.remove_backup(project, name)
-		var saved: Variant = Installer.backup(project, the_plan, Lockfile.backup_dir(project, name).path_join("files"))
-		if saved == null or Lockfile.write_backup(project, name, {"entry": previous, "added": the_plan.added, "files": saved}) != OK:
-			DirAccess.remove_absolute(zip)
-			Lockfile.remove_backup(project, name)
-			return _fail("write_failed", {"name": name, "path": Lockfile.BACKUP})
+			"overwritten": the_plan.conflicts, "notes": release.get("notes", ""), "notes_bbcode": source.kind == "store"}
+	# Lo que se pisa o se borra se copia antes: si apply() falla a mitad de camino, vuelve. Si es
+	# otra versión encima de una instalada, la copia queda para rollback().
+	if Backups.save(project, name + Backups.WORKING, the_plan, previous) != OK:
+		DirAccess.remove_absolute(zip)
+		return _fail("write_failed", {"name": name, "path": Lockfile.BACKUP})
 	progress.emit("install", {"name": name, "version": release.version, "files": the_plan.files.size()})
 	var applied := Installer.apply(zip, project, the_plan)
 	DirAccess.remove_absolute(zip)
 	if not applied.error.is_empty():
-		return _fail(applied.error, {"name": name, "path": applied.get("path", "")})
+		var lost := Backups.restore(project, name + Backups.WORKING)
+		# Si no se pudo devolver todo, la copia de trabajo queda: es lo único que tiene lo de antes.
+		if lost.is_empty():
+			Backups.finish(project, name, false)
+		return _fail(applied.error, {"name": name, "path": applied.get("path", ""), "restored": lost.is_empty()})
+	Backups.finish(project, name, not previous.is_empty() and not Versions.same(str(previous.get("version", "")), release.version))
+	if not cached.is_empty():
+		DirAccess.remove_absolute(cached)
 	var entry := {
 		"source": source.source, "version": release.version, "release": release.id, "sha256": sha,
 		"godot_min": release.godot_min, "godot_max": release.godot_max,

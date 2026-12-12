@@ -44,7 +44,7 @@ var commandSpecs = []commandSpec{
 		eventsFn: func(args []string) bool {
 			return len(args) > 0 && slices.Contains(kitSubcommands, args[0]) && !slices.Contains(args, "--dry-run")
 		},
-		options: []string{"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "rollback", "pin", "unpin", "apply", "--yes", "--force", "--dry-run", "--pin", "--godot", "--name", "--prerelease", "--no-enable", "--page"},
+		options: []string{"list", "enable", "disable", "remove", "search", "add", "install", "outdated", "update", "rollback", "clean", "check", "pin", "unpin", "apply", "--yes", "--force", "--dry-run", "--pin", "--godot", "--name", "--prerelease", "--no-enable", "--page"},
 	},
 	{name: "outdated", jsonAfter: true},
 	{name: "upgrade", events: true, yes: true, versionArg: true},
@@ -571,7 +571,13 @@ Comandos:
                                     Actualiza a la mas nueva que anda con el Godot del proyecto
                                     (no los fijados). No pisa archivos cambiados a mano sin --force.
                                     --dry-run: lista los archivos que agrega, cambia y borra
-  plugins rollback <nombre>         Deshace su ultima actualizacion: vuelve a la version de antes
+  plugins rollback <nombre> [--dry-run]
+                                    Deshace su ultima actualizacion: vuelve a la version de antes
+                                    (--dry-run: avisa los archivos cambiados a mano que se pierden)
+  plugins clean <nombre> [--dry-run]
+                                    Borra de sus carpetas de addons/ los archivos que no son suyos
+  plugins check [<nombre>...]       Abre el proyecto sin ventana (godot --import) y muestra los
+                                    errores de scripts de cada plugin
   plugins pin <nombre> [version]    Fija un plugin en la version instalada (o en otra, que instala)
   plugins unpin <nombre>            Lo suelta: update lo lleva a la mas nueva
   plugins apply <preset> [--no-enable] [--force]

@@ -1728,8 +1728,8 @@ msgstr "Checking which files change…"
 msgid "Deshacer actualización"
 msgstr "Undo update"
 
-msgid "¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró. Si otro plugin se actualizó junto con este, también vuelve."
-msgstr "Roll “%s” back to %s?\nWhat the update added is deleted, and what it overwrote or deleted comes back. Any plugin updated together with this one is rolled back too."
+msgid "¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró."
+msgstr "Roll “%s” back to %s?\nWhat the update added is deleted, and what it overwrote or deleted comes back."
 
 msgid "Deshacer"
 msgstr "Undo"
@@ -1739,3 +1739,78 @@ msgstr "“%s” is back on %s."
 
 msgid "Vuelve a %s, la versión de antes de la última actualización"
 msgstr "Goes back to %s, the version before the last update"
+
+#: dialogs/plugin_update_dialog.tscn
+msgid "Qué cambia en la versión nueva"
+msgstr "What's new in this version"
+
+#: dialogs/plugin_update_dialog.gd
+msgid "Se pisan sin ser del plugin o cambiados a mano (%d)"
+msgstr "Overwritten although not the plugin's or changed by hand (%d)"
+
+msgid "%d archivos no son del plugin o se cambiaron a mano: si seguís, se pisan (también se guardan)."
+msgstr "%d files are not the plugin's or were changed by hand: if you go on, they are overwritten (and saved too)."
+
+msgid "Pisar y actualizar"
+msgstr "Overwrite and update"
+
+msgid "Se cambió a mano"
+msgstr "Changed by hand"
+
+msgid "Es de otro plugin"
+msgstr "Belongs to another plugin"
+
+msgid "Ya existía y no lo instaló godot-manager"
+msgstr "Already there and not installed by godot-manager"
+
+#: dialogs/project_plugins.gd
+msgid "Buscando archivos que no son del plugin…"
+msgstr "Looking for files that are not the plugin's…"
+
+msgid "Archivos de más"
+msgstr "Extra files"
+
+msgid "Estos archivos de «%s» no son de la versión que se instaló: restos de la instalación a mano, o archivos que creó el plugin (como su configuración).\n\n%s\n\n¿Borrarlos?"
+msgstr "These files in “%s” are not part of the installed version: leftovers from the manual install, or files the plugin created (such as its settings).\n\n%s\n\nDelete them?"
+
+msgid "Borrar"
+msgstr "Delete"
+
+msgid "Se borraron %d archivos de «%s»."
+msgstr "Deleted %d files from “%s”."
+
+msgid "Revisando que los plugins carguen…"
+msgstr "Checking that the plugins load…"
+
+msgid "%s No se pudo revisar si los plugins cargan: %s"
+msgstr "%s Couldn't check whether the plugins load: %s"
+
+msgid "%s Los plugins cargan sin errores."
+msgstr "%s The plugins load without errors."
+
+msgid "Después de actualizar, con errores: %s"
+msgstr "Errors after the update: %s"
+
+msgid "Después de actualizar, estos plugins tienen errores de scripts:\n\n%s"
+msgstr "After the update, these plugins have script errors:\n\n%s"
+
+msgid "Plugins con errores"
+msgstr "Plugins with errors"
+
+msgid "Aceptar"
+msgstr "OK"
+
+msgid "¿Volver «%s» a %s?"
+msgstr "Roll “%s” back to %s?"
+
+msgid "Viendo qué vuelve…"
+msgstr "Checking what comes back…"
+
+msgid "Vuelve también (se actualizó junto con este): %s"
+msgstr "Also rolled back (updated together with this one): %s"
+
+msgid "Se pierden los cambios a mano en:\n%s"
+msgstr "Changes made by hand are lost in:\n%s"
+
+msgid "y %d más"
+msgstr "and %d more"

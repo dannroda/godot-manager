@@ -187,7 +187,7 @@ func test_update_preview_and_rollback_button() -> void:
 	c.changed = many
 	var preview: ConfirmationDialog = dialog.get_node("%PluginUpdateDialog")
 	var asked := []
-	preview.update_requested.connect(func(path: String, names: PackedStringArray) -> void: asked.append([path, names]))
+	preview.update_requested.connect(func(path: String, names: PackedStringArray, force: bool) -> void: asked.append([path, names, force]))
 	preview.open_with([c] as Array[PluginChanges], "/p", ["a"])
 	var tree: Tree = preview.get_node("%Files")
 	var plugin := tree.get_root().get_first_child()
@@ -198,7 +198,24 @@ func test_update_preview_and_rollback_button() -> void:
 	assert_has((preview.get_node("%Summary") as Label).text, "cambian 22 archivos")
 	preview.confirmed.emit()
 	preview.hide()
-	assert_eq(asked, [["/p", PackedStringArray(["a"])]], "el contexto viaja con la señal")
+	assert_eq(asked, [["/p", PackedStringArray(["a"]), false]], "el contexto viaja con la señal")
+	assert_eq(preview.ok_button_text, "Actualizar", "sin conflictos")
+	assert_false((preview.get_node("%Notes").get_parent() as Control).visible, "sin notas, sin el recuadro")
+	# Con un conflicto y notas del Store: «Pisar y actualizar», que pasa force.
+	c.conflicts = {"addons/a/mine.gd": "modified"}
+	c.notes = "[b]Nuevo[/b] [img]res://icon.svg[/img][url=https://x]link[/url]"
+	c.notes_bbcode = true
+	preview.open_with([c] as Array[PluginChanges], "/p", [])
+	assert_eq(preview.ok_button_text, "Pisar y actualizar")
+	var clash := tree.get_root().get_first_child().get_child(3)
+	assert_eq(clash.get_text(0), "Se pisan sin ser del plugin o cambiados a mano (1)")
+	assert_eq(clash.get_first_child().get_tooltip_text(0), "Se cambió a mano")
+	var notes: RichTextLabel = preview.get_node("%Notes")
+	assert_true(notes.get_parent().visible, "con notas")
+	assert_eq(notes.get_parsed_text().strip_edges(), "a v2\nNuevo link", "sin imagen ni link")
+	preview.confirmed.emit()
+	preview.hide()
+	assert_eq(asked[1], ["/p", PackedStringArray(), true], "pisa")
 	var updated := _managed("a", false)
 	updated.rollback_version = "v1.0.0"
 	dialog.show_plugins([updated, _managed("b", false)] as Array[ProjectPlugin])
@@ -208,6 +225,17 @@ func test_update_preview_and_rollback_button() -> void:
 	var ask := dialog.ask_rollback(updated)
 	assert_has(ask.dialog_text, "¿Volver «A» a v1.0.0?")
 	ask.hide()
+	var partner := PluginChanges.new()
+	partner.name = "b-plugin"
+	partner.version = "v1.0.0"
+	var me := PluginChanges.new()
+	me.name = "a-plugin"
+	me.lost = ["addons/a/main.gd"]
+	ask = dialog.ask_rollback(updated, [me, partner] as Array[PluginChanges])
+	assert_has(ask.dialog_text, "Vuelve también (se actualizó junto con este): b-plugin v1.0.0")
+	assert_has(ask.dialog_text, "Se pierden los cambios a mano en:\naddons/a/main.gd")
+	ask.hide()
+	assert_eq(ProjectPlugins.files_list(["a", "b", "c"], 2), "a\nb\ny 1 más")
 	dialog._set_busy(true)
 	assert_true(undo.disabled, "se apaga mientras corre otro comando")
 	dialog._set_busy(false)

@@ -40,6 +40,8 @@ var presets: Array[PluginPreset] = []
 
 var _to_remove: ProjectPlugin
 
+const PLUGIN_ROW := preload("res://rows/plugin_row.tscn")
+
 ## Ítems fijos del menú de presets; los demás son "Aplicar «nombre»".
 const MENU_SAVE := 1000
 
@@ -66,9 +68,9 @@ func _ready() -> void:
 	_add_dialog.link_requested.connect(ask_link)
 	_check.pressed.connect(func() -> void: check_updates())
 	_update_all.pressed.connect(func() -> void: update_plugins([]))
-	_update_dialog.update_requested.connect(func(path: String, names: PackedStringArray) -> void:
+	_update_dialog.update_requested.connect(func(path: String, names: PackedStringArray, force: bool) -> void:
 		if project != null and project.path == path:
-			apply_update(names))
+			apply_update(names, force))
 	_install.pressed.connect(func() -> void:
 		if project != null and not busy:
 			_write(GmCommands.plugin_install(project.path), tr("Se instalaron los plugins de plugins.json.")))
@@ -114,7 +116,7 @@ func load_plugins() -> void:
 	if not is_instance_valid(self) or project == null or project.path != path:
 		return
 	_set_busy(false)
-	var r := GmParse.parse_plugins(job.stdout) if job.start_error == null else null
+	var r := GmParsePlugins.parse_plugins(job.stdout) if job.start_error == null else null
 	if r != null and r.ok and job.succeeded():
 		show_plugins(r.value)
 		return
@@ -132,7 +134,7 @@ func load_presets() -> void:
 	await job.finished
 	if not is_instance_valid(self):
 		return
-	var r := GmParse.parse_presets(job.stdout) if job.start_error == null else null
+	var r := GmParsePlugins.parse_presets(job.stdout) if job.start_error == null else null
 	show_presets(r.value if r != null and r.ok else [])
 
 
@@ -156,7 +158,15 @@ func show_plugins(list: Array) -> void:
 		_rows.remove_child(child)
 		child.queue_free()
 	for p in plugins:
-		_rows.add_child(_make_row(p))
+		var row: PluginRow = PLUGIN_ROW.instantiate()
+		_rows.add_child(row)
+		row.show_plugin(p, updates.get(p.managed_name) if p.is_managed() else null)
+		row.enabled_toggled.connect(func(on: bool) -> void: set_enabled(p, on))
+		row.update_pressed.connect(func() -> void: update_plugins(PackedStringArray([p.managed_name])))
+		row.rollback_pressed.connect(func() -> void: preview_rollback(p))
+		row.link_pressed.connect(func() -> void: _add_dialog.open_for(project.path, p.display_name()))
+		row.pin_pressed.connect(func() -> void: set_pinned(p, not p.pinned))
+		row.remove_pressed.connect(func() -> void: ask_remove(p))
 	_rows.get_parent().get_parent().visible = not plugins.is_empty()
 	var installed := 0
 	var active := 0
@@ -221,24 +231,42 @@ func add_plugin(source: String, pin := false) -> CliJob:
 ## Pide confirmación para vincular a `source` el plugin instalado a mano `name`:
 ## se instala encima la más nueva, sin hashes para saber qué se cambió a mano.
 func ask_link(source: String, name: String) -> ConfirmationDialog:
-	var ask := ConfirmationDialog.new()
-	ask.name = "LinkDialog"
-	ask.title = tr("Vincular plugin")
-	ask.dialog_text = tr("¿Vincular «%s» a %s?\nSe instala encima la versión más nueva que ande con este Godot: se pierden los cambios hechos a mano en sus archivos.") % [name, source]
-	ask.ok_button_text = tr("Vincular e instalar")
-	ask.get_ok_button().theme_type_variation = &"DangerButton"
-	add_child(ask)
-	ask.confirmed.connect(func() -> void: link_plugin(source, name))
-	ask.visibility_changed.connect(func() -> void:
-		if not ask.visible:
-			ask.queue_free())
-	ask.popup_centered()
-	ask.get_cancel_button().grab_focus()
-	return ask
+	return _ask("LinkDialog", tr("Vincular plugin"),
+		tr("¿Vincular «%s» a %s?\nSe instala encima la versión más nueva que ande con este Godot: se pierden los cambios hechos a mano en sus archivos.") % [name, source],
+		tr("Vincular e instalar"), true, func() -> void: link_plugin(source, name))
 
 
+## Vincula y, si en sus carpetas quedan archivos que no son de la versión
+## instalada (restos de la instalación a mano), ofrece borrarlos.
 func link_plugin(source: String, name: String) -> CliJob:
-	return await _write(GmCommands.plugin_adopt(project.path, source), tr("«%s» quedó vinculado a %s.") % [name, source])
+	var job := await _write(GmCommands.plugin_adopt(project.path, source), tr("«%s» quedó vinculado a %s.") % [name, source])
+	if job == null or not job.succeeded() or not is_instance_valid(self) or project == null:
+		return job
+	for p in plugins:
+		if p.is_managed() and p.display_name() == name:
+			await offer_clean(p)
+			break
+	return job
+
+
+## Busca archivos de más en las carpetas de `p` y pregunta si se borran.
+func offer_clean(p: ProjectPlugin) -> void:
+	var before := _status.text
+	var job := await _read(GmCommands.plugin_clean(project.path, p.managed_name, true), tr("Buscando archivos que no son del plugin…"))
+	if job == null:
+		return
+	var r := GmParsePlugins.parse_plugin_clean(job.stdout) if job.start_error == null else null
+	if r == null or not r.ok:
+		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
+		return
+	_set_status(before)
+	var files: PackedStringArray = r.value
+	if files.is_empty():
+		return
+	_ask("CleanDialog", tr("Archivos de más"),
+		tr("Estos archivos de «%s» no son de la versión que se instaló: restos de la instalación a mano, o archivos que creó el plugin (como su configuración).\n\n%s\n\n¿Borrarlos?") % [p.display_name(), files_list(files)],
+		tr("Borrar"), true, func() -> void:
+			_write(GmCommands.plugin_clean(project.path, p.managed_name), tr("Se borraron %d archivos de «%s».") % [files.size(), p.display_name()]))
 
 
 ## Muestra qué archivos cambia la actualización (`update --dry-run`) y pide
@@ -247,15 +275,10 @@ func update_plugins(names: PackedStringArray) -> void:
 	if project == null or busy:
 		return
 	var path := project.path
-	_set_busy(true)
-	_set_status(tr("Viendo qué archivos cambian…"))
-	var job := GmCli.read(GmCommands.plugin_update(path, names, true))
-	job.notify_on_error = false
-	await job.finished
-	if not is_instance_valid(self) or project == null or project.path != path:
+	var job := await _read(GmCommands.plugin_update(path, names, true), tr("Viendo qué archivos cambian…"))
+	if job == null:
 		return
-	_set_busy(false)
-	var r := GmParse.parse_plugin_changes(job.stdout) if job.start_error == null else null
+	var r := GmParsePlugins.parse_plugin_changes(job.stdout) if job.start_error == null else null
 	if r == null or not r.ok:
 		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
 		return
@@ -268,34 +291,129 @@ func update_plugins(names: PackedStringArray) -> void:
 	_update_dialog.open_with(list, path, names)
 
 
-func apply_update(names: PackedStringArray) -> CliJob:
+## Actualiza (con `force`, pisando los conflictos) y después revisa que los plugins carguen.
+func apply_update(names: PackedStringArray, force := false) -> CliJob:
 	if project == null or busy:
 		return null
 	var path := project.path
-	var job := await _write(GmCommands.plugin_update(path, names),
+	var job := await _write(GmCommands.plugin_update(path, names, false, force),
 		tr("Se actualizaron los plugins.") if names.is_empty() else tr("Se actualizó «%s».") % ", ".join(names))
 	if job != null and job.succeeded() and is_instance_valid(self) and project != null and project.path == path:
 		for n in (names if not names.is_empty() else updatable()):
 			updates.erase(n)
 		show_plugins(plugins)
+		await check_plugins(names)
 	return job
 
 
-## Pide confirmación para volver `p` a la versión de antes de su última actualización.
-func ask_rollback(p: ProjectPlugin) -> ConfirmationDialog:
+## Abre el proyecto sin ventana (`plugins check`) para ver si los plugins cargan;
+## si alguno quedó con errores de scripts, ofrece deshacer su actualización.
+func check_plugins(names: PackedStringArray) -> void:
+	var before := _status.text
+	var job := await _read(GmCommands.plugin_check(project.path, names), tr("Revisando que los plugins carguen…"))
+	if job == null:
+		return
+	var r := GmParsePlugins.parse_plugin_check(job.stdout) if job.start_error == null else null
+	if r == null or not r.ok:
+		var err := r.error if r != null else GmParse.job_error(job)
+		_set_status(tr("%s No se pudo revisar si los plugins cargan: %s") % [before, err.message if err != null else ""])
+		return
+	var broken: Dictionary = r.value
+	if broken.is_empty():
+		_set_status(tr("%s Los plugins cargan sin errores.") % before)
+		return
+	_set_status(tr("Después de actualizar, con errores: %s") % ", ".join(PackedStringArray(broken.keys())))
+	var lines: PackedStringArray = []
+	var undo: ProjectPlugin = null
+	for name: String in broken:
+		lines.append("%s:\n  %s" % [name, "\n  ".join((broken[name] as PackedStringArray).slice(0, 5))])
+		for p in plugins:
+			if undo == null and p.managed_name == name and not p.rollback_version.is_empty():
+				undo = p
+	var text := tr("Después de actualizar, estos plugins tienen errores de scripts:\n\n%s") % "\n\n".join(lines)
+	if undo == null:
+		_ask("BrokenDialog", tr("Plugins con errores"), text, tr("Aceptar"), false, func() -> void: pass)
+		return
+	_ask("BrokenDialog", tr("Plugins con errores"), text + "\n\n" + tr("¿Volver «%s» a %s?") % [undo.display_name(), undo.rollback_version],
+		tr("Deshacer actualización"), true, func() -> void: rollback_plugin(undo))
+
+
+## Pide al CLI qué se perdería al volver `p` atrás (`rollback --dry-run`) y pregunta.
+func preview_rollback(p: ProjectPlugin) -> void:
+	if project == null or busy:
+		return
+	var job := await _read(GmCommands.plugin_rollback(project.path, p.managed_name, true), tr("Viendo qué vuelve…"))
+	if job == null:
+		return
+	var r := GmParsePlugins.parse_plugin_rollback(job.stdout) if job.start_error == null else null
+	if r == null or not r.ok:
+		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
+		return
+	_set_status("")
+	var list: Array[PluginChanges] = []
+	list.assign(r.value)
+	ask_rollback(p, list)
+
+
+## Pide confirmación para volver `p` a la versión de antes de su última
+## actualización; `list`: lo que dijo `rollback --dry-run` (los que vuelven
+## juntos y los cambios a mano que se pierden).
+func ask_rollback(p: ProjectPlugin, list: Array[PluginChanges] = []) -> ConfirmationDialog:
+	var text := tr("¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró.") % [p.display_name(), p.rollback_version]
+	var others: PackedStringArray = []
+	var lost: PackedStringArray = []
+	for c in list:
+		if c.name != p.managed_name:
+			others.append("%s %s" % [c.name, c.version])
+		lost.append_array(c.lost)
+	if not others.is_empty():
+		text += "\n" + tr("Vuelve también (se actualizó junto con este): %s") % ", ".join(others)
+	if not lost.is_empty():
+		text += "\n\n" + tr("Se pierden los cambios a mano en:\n%s") % files_list(lost)
+	return _ask("RollbackDialog", tr("Deshacer actualización"), text, tr("Deshacer"), not lost.is_empty(),
+		func() -> void: rollback_plugin(p))
+
+
+## Hasta `shown` rutas, una por línea, y cuántas más.
+static func files_list(files: PackedStringArray, shown := 12) -> String:
+	var text := "\n".join(files.slice(0, shown))
+	if files.size() > shown:
+		text += "\n" + TranslationServer.translate("y %d más") % (files.size() - shown)
+	return text
+
+
+## Un diálogo de confirmación que se borra solo al cerrarse.
+func _ask(node_name: String, title: String, text: String, ok_text: String, danger: bool, on_ok: Callable) -> ConfirmationDialog:
 	var ask := ConfirmationDialog.new()
-	ask.name = "RollbackDialog"
-	ask.title = tr("Deshacer actualización")
-	ask.dialog_text = tr("¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró. Si otro plugin se actualizó junto con este, también vuelve.") % [p.display_name(), p.rollback_version]
-	ask.ok_button_text = tr("Deshacer")
+	ask.name = node_name
+	ask.title = title
+	ask.dialog_text = text
+	ask.ok_button_text = ok_text
+	if danger:
+		ask.get_ok_button().theme_type_variation = &"DangerButton"
 	add_child(ask)
-	ask.confirmed.connect(func() -> void: rollback_plugin(p))
+	ask.confirmed.connect(on_ok)
 	ask.visibility_changed.connect(func() -> void:
 		if not ask.visible:
 			ask.queue_free())
 	ask.popup_centered()
 	ask.get_cancel_button().grab_focus()
 	return ask
+
+
+## Corre una lectura del CLI con el panel ocupado y `status` en la línea de
+## estado. null si mientras tanto se eligió otro proyecto o se cerró el panel.
+func _read(args: PackedStringArray, status: String) -> CliJob:
+	var path := project.path
+	_set_busy(true)
+	_set_status(status)
+	var job := GmCli.read(args)
+	job.notify_on_error = false
+	await job.finished
+	if not is_instance_valid(self) or project == null or project.path != path:
+		return null
+	_set_busy(false)
+	return job
 
 
 func rollback_plugin(p: ProjectPlugin) -> CliJob:
@@ -332,7 +450,7 @@ func check_updates() -> void:
 	if not is_instance_valid(self) or project == null or project.path != path:
 		return
 	_set_busy(false)
-	var r := GmParse.parse_plugin_outdated(job.stdout) if job.start_error == null else null
+	var r := GmParsePlugins.parse_plugin_outdated(job.stdout) if job.start_error == null else null
 	if r == null or not r.ok:
 		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
 		return
@@ -430,137 +548,6 @@ func _write(args: PackedStringArray, done_text: String, reload := true) -> CliJo
 	return job
 
 
-func _make_row(p: ProjectPlugin) -> Control:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"RowPanel"
-	# Datos arriba con todo el ancho y los botones en una fila abajo: al lado
-	# cortaban la carpeta y, apilados, alargaban mucho el panel.
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	panel.add_child(box)
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 2)
-	box.add_child(info)
-	var title := Label.new()
-	title.name = "Title"
-	var version := p.locked_version if p.pending or p.asset else p.version
-	title.text = p.display_name() + ("  " + version if not version.is_empty() else "")
-	# La descripción va en el tooltip de la fila: en el panel ocupaba media pantalla.
-	panel.tooltip_text = title.text + ("\n\n" + p.description if not p.description.is_empty() else "")
-	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	title.custom_minimum_size.x = 60
-	info.add_child(title)
-	var meta := Label.new()
-	meta.name = "Meta"
-	meta.theme_type_variation = &"DimLabel"
-	var bits: PackedStringArray = []
-	if p.pending:
-		bits.append(tr("sin instalar"))
-	elif p.asset:
-		bits.append(tr("Recursos (sin plugin de editor)"))
-		bits.append(folders_summary(p.folders))
-	else:
-		bits.append("addons/" + p.id)
-		if not p.author.is_empty():
-			bits.append(p.author)
-	if p.is_managed():
-		bits.append(p.source)
-		if p.pinned:
-			bits.append(tr("fijado"))
-	meta.text = " · ".join(bits)
-	meta.tooltip_text = p.path if not p.asset else tr("No trae plugin.cfg: son archivos para el proyecto (arte, sonido, scripts…), no hay nada que activar.") + "\n\n" + "\n".join(p.folders)
-	meta.mouse_filter = Control.MOUSE_FILTER_PASS
-	# Una línea larga se corta (con el texto entero en el tooltip): no ensancha el panel.
-	meta.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	meta.custom_minimum_size.x = 60
-	info.add_child(meta)
-	var u: PluginUpdate = updates.get(p.managed_name) if p.is_managed() else null
-	if u != null:
-		var notes: PackedStringArray = []
-		if u.newer:
-			notes.append(tr("Nueva: %s") % u.latest)
-		if not u.blocked_version.is_empty():
-			notes.append(tr("%s pide %s") % [u.blocked_version, u.blocked_godot()])
-		if u.incompatible:
-			notes.append(tr("la instalada no anda con el Godot del proyecto"))
-		if not notes.is_empty():
-			var note := Label.new()
-			note.name = "UpdateNote"
-			note.text = " · ".join(notes)
-			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			note.theme_type_variation = &"InfoLabel"
-			info.add_child(note)
-	for problem in p.problems:
-		var warn := Label.new()
-		warn.name = "Problem"
-		warn.text = "⚠ " + problem
-		warn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		warn.theme_type_variation = &"WarningLabel"
-		info.add_child(warn)
-
-	var actions := HFlowContainer.new()
-	box.add_child(actions)
-	if not p.pending and not p.asset:
-		var toggle := CheckButton.new()
-		toggle.name = "Enabled"
-		toggle.text = tr("Activo")
-		toggle.button_pressed = p.enabled
-		# Uno sin carpeta solo se puede desactivar.
-		toggle.set_meta(&"locked", p.missing and not p.enabled)
-		toggle.disabled = toggle.get_meta(&"locked")
-		toggle.tooltip_text = tr("Activa o desactiva el plugin en project.godot")
-		toggle.toggled.connect(func(on: bool) -> void: set_enabled(p, on))
-		actions.add_child(toggle)
-	if u != null and u.newer and not p.pinned:
-		var update := Button.new()
-		update.name = "Update"
-		update.text = tr("Actualizar")
-		update.tooltip_text = tr("Instala %s (no pisa archivos cambiados a mano)") % u.latest
-		update.pressed.connect(func() -> void: update_plugins(PackedStringArray([p.managed_name])))
-		actions.add_child(update)
-	if p.is_managed() and not p.rollback_version.is_empty():
-		var undo := Button.new()
-		undo.name = "Rollback"
-		undo.text = tr("Deshacer actualización")
-		undo.tooltip_text = tr("Vuelve a %s, la versión de antes de la última actualización") % p.rollback_version
-		undo.pressed.connect(func() -> void: ask_rollback(p))
-		actions.add_child(undo)
-	if not p.is_managed() and not p.missing:
-		var link := Button.new()
-		link.name = "Link"
-		link.text = tr("Vincular…")
-		link.tooltip_text = tr("Se instaló a mano: decí de dónde salió (Asset Store o GitHub) para poder actualizarlo")
-		link.pressed.connect(func() -> void: _add_dialog.open_for(project.path, p.display_name()))
-		actions.add_child(link)
-	if p.is_managed() and not p.pending:
-		var pin := Button.new()
-		pin.name = "Pin"
-		pin.text = tr("Dejar de fijar") if p.pinned else tr("Fijar versión")
-		pin.tooltip_text = tr("Vuelve a seguir la versión más nueva que ande") if p.pinned \
-			else tr("Queda en %s: Actualizar no lo toca") % p.locked_version
-		pin.pressed.connect(func() -> void: set_pinned(p, not p.pinned))
-		actions.add_child(pin)
-	var remove := Button.new()
-	remove.name = "Remove"
-	if p.asset:
-		remove.text = tr("Desinstalar…")
-		remove.tooltip_text = tr("Borra sus carpetas")
-	elif p.pending:
-		remove.text = tr("Quitar")
-		remove.tooltip_text = tr("Lo saca de plugins.json")
-	else:
-		remove.text = tr("Quitar") if p.missing else tr("Desinstalar…")
-		remove.tooltip_text = tr("Lo saca de project.godot") if p.missing else tr("Lo desactiva y borra su carpeta")
-	# Desinstalar borra carpetas; Quitar solo saca la entrada.
-	if p.asset or not (p.pending or p.missing):
-		remove.theme_type_variation = &"DangerButton"
-	remove.pressed.connect(func() -> void: ask_remove(p))
-	actions.add_child(remove)
-	return panel
-
-
 ## Las primeras carpetas y cuántas más ("A, B y 5 más").
 static func folders_summary(folders: PackedStringArray, shown := 2) -> String:
 	if folders.size() <= shown + 1:
@@ -578,11 +565,8 @@ func _apply_busy() -> void:
 	_reload.disabled = value
 	for b: BaseButton in [_add, _check, _update_all, _install, _presets_menu]:
 		b.disabled = value
-	for row in _rows.get_children():
-		for name: String in ["Enabled", "Remove", "Update", "Pin", "Rollback"]:
-			var button := row.find_child(name, true, false) as BaseButton
-			if button != null:
-				button.disabled = value or button.get_meta(&"locked", false)
+	for row: PluginRow in _rows.get_children():
+		row.set_busy(value)
 
 
 func _set_status(text: String) -> void:

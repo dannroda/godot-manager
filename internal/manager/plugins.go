@@ -79,6 +79,10 @@ func cmdPlugins(args []string) (map[string]any, error) {
 		return cmdPluginsPin(proj, args, sub == "pin")
 	case "rollback":
 		return cmdPluginsRollback(proj, args)
+	case "clean":
+		return cmdPluginsClean(proj, args)
+	case "check":
+		return cmdPluginsCheck(proj, args)
 	case "apply":
 		return cmdPluginsApply(proj, args)
 	case "list":
@@ -98,7 +102,7 @@ func cmdPlugins(args []string) (map[string]any, error) {
 		}
 		return enablePlugin(proj, args[0], sub == "enable")
 	}
-	return nil, errf(codeInvalidArgs, "subcomando desconocido '%s' (list, enable, disable, remove, search, add, install, outdated, update, rollback, pin, unpin, apply)", sub)
+	return nil, errf(codeInvalidArgs, "subcomando desconocido '%s' (list, enable, disable, remove, search, add, install, outdated, update, rollback, clean, check, pin, unpin, apply)", sub)
 }
 
 // Carpeta con project.godot: la actual o una de mas arriba.
@@ -183,69 +187,6 @@ func pendingPlugins(proj string, ps []plugin) []managedPlugin {
 	}
 	sort.Slice(pending, func(i, j int) bool { return pending[i].Name < pending[j].Name })
 	return pending
-}
-
-// Los de plugins.lock que estan instalados (tienen alguna de sus carpetas) pero no trajeron
-// ningun plugin de editor: no aparecen en ps porque no tienen plugin.cfg.
-func installedAssets(proj string, ps []plugin) []managedAsset {
-	withPlugin := map[string]bool{}
-	for _, p := range ps {
-		if p.Managed != nil {
-			withPlugin[p.Managed.Name] = true
-		}
-	}
-	manifest := readManifest(proj)
-	assets := []managedAsset{}
-	for name, e := range readLock(proj) {
-		if withPlugin[name] {
-			continue
-		}
-		if !assetPresent(proj, e) {
-			continue
-		}
-		_, pinned := manifest[name]["version"]
-		assets = append(assets, managedAsset{
-			managedPlugin: managedPlugin{Name: name, Source: e.Source, Version: e.Version, Pinned: pinned, Rollback: rollbackVersion(proj, name)},
-			Folders:       assetFolders(e),
-		})
-	}
-	sort.Slice(assets, func(i, j int) bool { return assets[i].Name < assets[j].Name })
-	return assets
-}
-
-// Instalado: queda alguna de sus carpetas o de sus archivos (los de antes de 2.4.5 que no traían
-// addons/ se anotaban sin carpetas).
-func assetPresent(proj string, e lockEntry) bool {
-	for _, f := range e.Folders {
-		if isDir(filepath.Join(proj, filepath.FromSlash(f))) {
-			return true
-		}
-	}
-	for f := range e.Files {
-		if exists(filepath.Join(proj, filepath.FromSlash(f))) {
-			return true
-		}
-	}
-	return false
-}
-
-// Dónde está, para mostrarlo: sus carpetas, o el primer nivel de sus archivos si el lock no
-// las tiene (un archivo suelto en la raíz se muestra como está).
-func assetFolders(e lockEntry) []string {
-	if len(e.Folders) > 0 {
-		return append([]string{}, e.Folders...)
-	}
-	seen := map[string]bool{}
-	out := []string{}
-	for f := range e.Files {
-		top, _, _ := strings.Cut(f, "/")
-		if !seen[top] {
-			seen[top] = true
-			out = append(out, top)
-		}
-	}
-	sort.Strings(out)
-	return out
 }
 
 func projectPlugins(proj string) ([]plugin, error) {

@@ -232,6 +232,31 @@ static func check(project: String, entry: Dictionary) -> Dictionary:
 	return result
 
 
+## Los archivos de las carpetas de addons/ de `entry` que no son suyos ni los .uid/.import que el
+## editor generó para los suyos. Las carpetas fuera de addons/ (arte, sonido) no se miran: ahí
+## suele haber archivos del proyecto.
+static func extra_files(project: String, entry: Dictionary) -> Array:
+	var owned: Dictionary = entry.get("files", {})
+	var result := []
+	for folder: Variant in entry.get("folders", []):
+		if str(folder).begins_with("addons/") and safe_path(str(folder)):
+			_collect(project, str(folder), owned, result)
+	return result
+
+
+static func _collect(project: String, relative: String, owned: Dictionary, result: Array) -> void:
+	var access := DirAccess.open(project.path_join(relative))
+	if access == null:
+		return
+	access.include_hidden = true
+	for file: String in access.get_files():
+		var path := relative.path_join(file)
+		if not owned.has(path) and not (path.get_extension() in ["uid", "import"] and owned.has(path.get_basename())):
+			result.append(path)
+	for sub: String in access.get_directories():
+		_collect(project, relative.path_join(sub), owned, result)
+
+
 ## "addons/x" de "addons/x/y.gd"; "" si no está dentro de una carpeta de addons/.
 static func addon_folder(relative: String) -> String:
 	var parts := relative.split("/")

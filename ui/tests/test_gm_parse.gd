@@ -230,7 +230,7 @@ func test_parse_plugins() -> void:
 		 "script": "plugin.gd", "path": "/p/addons/good", "enabled": true, "missing": false, "problems": []},
 		{"id": "gone", "name": "", "path": "/p/addons/gone", "enabled": true, "missing": true,
 		 "problems": ["está activo en project.godot pero la carpeta no existe"]}]}"""
-	var r := GmParse.parse_plugins(text)
+	var r := GmParsePlugins.parse_plugins(text)
 	if not assert_true(r.ok, str(r.error)):
 		return
 	assert_eq(r.value.size(), 2)
@@ -243,7 +243,7 @@ func test_parse_plugins() -> void:
 	assert_eq(gone.display_name(), "gone", "sin name usa la carpeta")
 	assert_true(gone.missing)
 	assert_true(gone.has_problems())
-	var with_assets := GmParse.parse_plugins('{"project":"/p","plugins":[],"pending":[],"assets":[{"name":"sprites","source":"store:a/sprites","version":"1.0","pinned":true,"rollback":"","folders":["addons/sprites","assets/sprites"]}]}')
+	var with_assets := GmParsePlugins.parse_plugins('{"project":"/p","plugins":[],"pending":[],"assets":[{"name":"sprites","source":"store:a/sprites","version":"1.0","pinned":true,"rollback":"","folders":["addons/sprites","assets/sprites"]}]}')
 	if not assert_true(with_assets.ok, str(with_assets.error)):
 		return
 	var sprites: ProjectPlugin = with_assets.value[0]
@@ -255,9 +255,9 @@ func test_parse_plugins() -> void:
 
 
 func test_parse_plugins_errors() -> void:
-	assert_eq(GmParse.parse_plugins("""{"error": {"code": "not_a_project", "message": "x"}}""").error.code, "not_a_project")
-	assert_eq(GmParse.parse_plugins("""{"project": "/p"}""").error.code, CliError.BAD_OUTPUT)
-	assert_eq(GmParse.parse_plugins("""{"plugins": [{"name": "sin id"}]}""").error.code, CliError.BAD_OUTPUT)
+	assert_eq(GmParsePlugins.parse_plugins("""{"error": {"code": "not_a_project", "message": "x"}}""").error.code, "not_a_project")
+	assert_eq(GmParsePlugins.parse_plugins("""{"project": "/p"}""").error.code, CliError.BAD_OUTPUT)
+	assert_eq(GmParsePlugins.parse_plugins("""{"plugins": [{"name": "sin id"}]}""").error.code, CliError.BAD_OUTPUT)
 
 
 func test_parse_outdated() -> void:
@@ -307,7 +307,7 @@ func test_parse_dirs() -> void:
 
 
 func test_parse_managed_plugins() -> void:
-	var r := GmParse.parse_plugins('{"project":"/p","plugins":[{"id":"x","name":"X","path":"/p/addons/x","enabled":true,"managed":{"name":"x-plugin","source":"store:a/x","version":"v1.2","pinned":true,"rollback":"v1.1"}},{"id":"y","managed":null}],"pending":[{"name":"z","source":"github:a/z","version":"","pinned":false,"rollback":""}]}')
+	var r := GmParsePlugins.parse_plugins('{"project":"/p","plugins":[{"id":"x","name":"X","path":"/p/addons/x","enabled":true,"managed":{"name":"x-plugin","source":"store:a/x","version":"v1.2","pinned":true,"rollback":"v1.1"}},{"id":"y","managed":null}],"pending":[{"name":"z","source":"github:a/z","version":"","pinned":false,"rollback":""}]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	var list: Array = r.value
@@ -322,17 +322,36 @@ func test_parse_managed_plugins() -> void:
 
 
 func test_parse_plugin_changes() -> void:
-	var r := GmParse.parse_plugin_changes('{"ok":true,"updated":[{"name":"t","from":"v1","version":"v2","added":["a/n.gd"],"changed":["a/m.gd"],"removed":[],"kept":["a/c.cfg"],"overwritten":[]}],"skipped":[]}')
+	var r := GmParsePlugins.parse_plugin_changes('{"ok":true,"updated":[{"name":"t","from":"v1","version":"v2","added":["a/n.gd"],"changed":["a/m.gd"],"removed":[],"kept":["a/c.cfg"],"overwritten":[]}],"skipped":[]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	var c: PluginChanges = r.value[0]
 	assert_eq([c.name, c.from_version, c.version], ["t", "v1", "v2"])
 	assert_eq([c.added, c.changed, c.removed, c.kept], [PackedStringArray(["a/n.gd"]), PackedStringArray(["a/m.gd"]), PackedStringArray(), PackedStringArray(["a/c.cfg"])])
-	assert_false(GmParse.parse_plugin_changes('{"ok":true,"updated":[{"from":"v1"}]}').ok, "sin nombre")
+	assert_false(GmParsePlugins.parse_plugin_changes('{"ok":true,"updated":[{"from":"v1"}]}').ok, "sin nombre")
+
+
+func test_parse_plugin_rollback_clean_check() -> void:
+	var r := GmParsePlugins.parse_plugin_rollback('{"ok":true,"rolled_back":[{"name":"a","version":"v1","from":"v2","plugins":[],"modified":["addons/a/x.gd"]},{"name":"b","version":"v1","from":"v2","plugins":[],"modified":[]}]}')
+	if not assert_true(r.ok, str(r.error)):
+		return
+	var a: PluginChanges = r.value[0]
+	assert_eq([a.name, a.from_version, a.version, a.lost], ["a", "v2", "v1", PackedStringArray(["addons/a/x.gd"])])
+	assert_eq((r.value as Array).size(), 2, "con el que vuelve junto")
+	var clean := GmParsePlugins.parse_plugin_clean('{"ok":true,"name":"a","files":["addons/a/old.txt"]}')
+	assert_eq(clean.value, PackedStringArray(["addons/a/old.txt"]))
+	var check := GmParsePlugins.parse_plugin_check('{"ok":true,"godot":"4.8-stable","broken":1,"plugins":[{"name":"a","version":"v2","rollback":"v1","errors":[{"path":"addons/a/p.gd","line":3,"message":"Parse Error: x"},{"path":"addons/a/p.gd","line":0,"message":"Failed"}]},{"name":"b","version":"v1","rollback":"","errors":[]}]}')
+	if not assert_true(check.ok, str(check.error)):
+		return
+	assert_eq(check.value, {"a": PackedStringArray(["res://addons/a/p.gd:3: Parse Error: x", "res://addons/a/p.gd: Failed"])}, "solo los rotos")
+	assert_false(GmParsePlugins.parse_plugin_check('{"ok":true,"plugins":[{"errors":[{"line":1}]}]}').ok, "sin ruta ni nombre")
+	var changes := GmParsePlugins.parse_plugin_changes('{"ok":true,"updated":[{"name":"t","from":"v1","version":"v2","added":[],"changed":[],"removed":[],"kept":[],"overwritten":[{"path":"a/x.gd","reason":"owned","owner":"y"}],"notes":"- z","notes_bbcode":false}]}')
+	var c: PluginChanges = changes.value[0]
+	assert_eq([c.conflicts, c.notes, c.notes_bbcode], [{"a/x.gd": "owned"}, "- z", false])
 
 
 func test_parse_plugin_outdated() -> void:
-	var r := GmParse.parse_plugin_outdated('{"ok":true,"godot":"4.5","plugins":[{"name":"dm","source":"store:n/dm","version":"v3.10.5","latest":"v3.10.5","newer":false,"pinned":false,"incompatible":false,"blocked":{"version":"v4.2.0","godot_min":"4.6","godot_max":""}},{"name":"ga","version":"v0.1.30","latest":"v0.1.32","newer":true,"pinned":true,"blocked":{}}]}')
+	var r := GmParsePlugins.parse_plugin_outdated('{"ok":true,"godot":"4.5","plugins":[{"name":"dm","source":"store:n/dm","version":"v3.10.5","latest":"v3.10.5","newer":false,"pinned":false,"incompatible":false,"blocked":{"version":"v4.2.0","godot_min":"4.6","godot_max":""}},{"name":"ga","version":"v0.1.30","latest":"v0.1.32","newer":true,"pinned":true,"blocked":{}}]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	var list: Array = r.value
@@ -344,18 +363,18 @@ func test_parse_plugin_outdated() -> void:
 	assert_true(ga.newer)
 	assert_true(ga.pinned)
 	assert_eq(ga.blocked_version, "")
-	assert_eq(GmParse.parse_plugin_outdated('{"error":{"code":"network","message":"sin red"}}').error.code, "network")
+	assert_eq(GmParsePlugins.parse_plugin_outdated('{"error":{"code":"network","message":"sin red"}}').error.code, "network")
 
 
 func test_parse_plugin_search() -> void:
-	var r := GmParse.parse_plugin_search('{"ok":true,"count":30,"pages":2,"assets":[{"source":"store:n/dm","name":"Dialogue Manager","publisher":"Nathan","description":"Diálogos","license":"MIT","score":62,"store_url":"https://s"}]}')
+	var r := GmParsePlugins.parse_plugin_search('{"ok":true,"count":30,"pages":2,"assets":[{"source":"store:n/dm","name":"Dialogue Manager","publisher":"Nathan","description":"Diálogos","license":"MIT","score":62,"store_url":"https://s"}]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	assert_eq(r.value.pages, 2)
 	var a: StoreAsset = r.value.assets[0]
 	assert_eq([a.source, a.name, a.publisher, a.score], ["store:n/dm", "Dialogue Manager", "Nathan", 62])
-	assert_false(GmParse.parse_plugin_search('{"ok":true,"assets":[{"name":"sin fuente"}]}').ok)
-	var full := GmParse.parse_plugin_search('{"ok":true,"count":1,"pages":1,"assets":[{"source":"store:a/b","name":"B","tags":["2D","Pixel Art"],"thumbnail":"https://t/b.webp","kind":"content","store_url":"https://s/b"}]}')
+	assert_false(GmParsePlugins.parse_plugin_search('{"ok":true,"assets":[{"name":"sin fuente"}]}').ok)
+	var full := GmParsePlugins.parse_plugin_search('{"ok":true,"count":1,"pages":1,"assets":[{"source":"store:a/b","name":"B","tags":["2D","Pixel Art"],"thumbnail":"https://t/b.webp","kind":"content","store_url":"https://s/b"}]}')
 	assert_true(full.ok, str(full.error))
 	var b: StoreAsset = full.value.assets[0]
 	assert_eq(b.tags, PackedStringArray(["2D", "Pixel Art"]))
@@ -367,7 +386,7 @@ func test_parse_plugin_search() -> void:
 
 
 func test_parse_presets() -> void:
-	var r := GmParse.parse_presets('{"dir":"/gm/presets","presets":[{"name":"mios","path":"/gm/presets/mios.json","plugins":[{"name":"a","source":"store:x/a","version":"v1"},{"name":"b","source":"github:x/b","version":""}]}]}')
+	var r := GmParsePlugins.parse_presets('{"dir":"/gm/presets","presets":[{"name":"mios","path":"/gm/presets/mios.json","plugins":[{"name":"a","source":"store:x/a","version":"v1"},{"name":"b","source":"github:x/b","version":""}]}]}')
 	if not assert_true(r.ok, str(r.error)):
 		return
 	var p: PluginPreset = r.value[0]

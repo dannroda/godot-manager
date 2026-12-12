@@ -7,11 +7,15 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 ### Added
 
 - **See what a plugin update changes before it runs:** **Update** in the plugins panel now lists, per plugin, the files it adds, changes and deletes, and the ones changed by hand that stay as they are, and asks before updating. From the CLI: `plugins update --dry-run`.
-- **Undo a plugin update:** an update saves what it overwrites or deletes in the project's `.godot/` folder. **Undo update** on the plugin (or `plugins rollback <name>`) goes back to the previous version: it deletes what the update added, restores the rest and the lock entry, and rolls back any plugin that was updated together with it. Only the last update of each plugin can be undone.
+- **Check that plugins load after an update:** after updating, the plugins panel opens the project without a window (`godot --import`) and lists the script errors in each plugin's folder; if one broke, it offers to undo its update. From the CLI: `plugins check [<name>...]`.
+- **Clean up leftover files:** after **Link…** installs over a plugin copied in by hand, the panel lists the files in its folder that are not part of the installed version and offers to delete them. From the CLI: `plugins clean <name> [--dry-run]`.
+- **Release notes and conflicts in the update preview:** the preview shows what changed in the new version (from the Store or GitHub), and the files that would only be overwritten with `--force` (changed by hand or not the plugin's), with an **Overwrite and update** button.
+- **Undo a plugin update:** an update saves what it overwrites or deletes in the project's `.godot/` folder. **Undo update** on the plugin (or `plugins rollback <name>`) goes back to the previous version: it deletes what the update added, restores the rest and the lock entry, and rolls back any plugin that was updated together with it. Only the last update of each plugin can be undone. Before undoing, it warns about files you changed by hand since the update (`plugins rollback <name> --dry-run`).
 - **Plugins from a local .zip:** `plugins add <path/to/plugin.zip>` (or **From a .zip…** in Add plugin) installs a plugin you downloaded. It is recorded in `plugins.json` as `file:<absolute path>` with the version from its `plugin.cfg`, so status and remove work as usual; `outdated` and `update` skip it, and `plugins install` only needs the zip when the files are missing.
 
 ### Fixed
 
+- **A plugin install that fails halfway no longer leaves it half-written:** whatever it had already overwritten is put back. Confirming an update also no longer downloads the zip a second time.
 - **Plugin updates keep local configuration:** a plugin file you changed by hand (such as a settings file) no longer blocks `plugins update` when the new version doesn't change it; it is kept as it is instead of being overwritten with `--force`. `plugins install` no longer reinstalls a plugin just because one of its files was edited. A `.uid` or `.import` file the editor generated is replaced when the new version ships its own, instead of being reported as a conflict.
 - **Add plugin opened huge:** on HiDPI screens the status line made the dialog taller than the screen.
 

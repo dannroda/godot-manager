@@ -410,6 +410,70 @@ func test_update_dry_run_and_rollback() -> void:
 	eq(kit.rollback("thing").get("error", ""), "no_backup", "una sola vez")
 
 
+func test_failed_apply_restores_and_keeps_no_backup() -> void:
+	var project := make_project("apply_fails")
+	var kit := store_kit(project)
+	kit.godot = "4.5"
+	await kit.add("pub/thing")
+	# Una carpeta donde la v2 trae un archivo: el rename falla después de haber pisado main.gd.
+	write(project.path_join("addons/thing/zz/keep.txt"), "x")
+	kit.http.zips["https://x/thing-2.zip"] = make_zip("thing-2c.zip", {"addons/thing/main.gd": "v2", "addons/thing/zz": "choca"})
+	kit.godot = "4.6"
+	var failed: Dictionary = await kit.update()
+	eq(failed.get("error", ""), "write_failed", "falla a mitad de camino")
+	eq(failed.details.restored, true, "y vuelve")
+	eq(read(project.path_join("addons/thing/main.gd")), "v1", "main.gd como estaba")
+	eq(read(project.path_join("addons/thing/old.gd")), "solo en v1", "nada borrado")
+	eq(Lockfile.read_lock(project).thing.version, "v1.0.0", "el lock no cambió")
+	eq(Lockfile.read_backup(project, "thing"), {}, "no queda nada para deshacer")
+	check(not DirAccess.dir_exists_absolute(Lockfile.backup_dir(project, "thing~apply")), "ni la copia de trabajo")
+
+
+func test_rollback_preview_clean_conflicts_cache_and_notes() -> void:
+	var project := make_project("extras")
+	var kit := store_kit(project)
+	kit.godot = "4.5"
+	await kit.add("pub/thing")
+	write(project.path_join("addons/thing/extra.txt"), "de una instalación a mano")
+	write(project.path_join("addons/thing/main.gd.uid"), "uid://editor")
+	kit.dry_run = true
+	eq(kit.clean("thing").files, ["addons/thing/extra.txt"], "lo que no es del plugin (el .uid del editor sí)")
+	check(FileAccess.file_exists(project.path_join("addons/thing/extra.txt")), "dry_run no borra")
+	kit.dry_run = false
+	kit.clean("thing")
+	check(not FileAccess.file_exists(project.path_join("addons/thing/extra.txt")), "clean borra")
+	check(FileAccess.file_exists(project.path_join("addons/thing/main.gd.uid")), "y deja el .uid")
+	eq(kit.clean("nada").get("error", ""), "not_installed", "uno que no está")
+	# Vista previa con un conflicto: lo muestra en vez de cortar, y deja el zip en la caché.
+	write(project.path_join("addons/thing/main.gd"), "cambio mío")
+	kit.godot = "4.6"
+	kit.dry_run = true
+	kit.cache_dir = base.path_join("cache_extras")
+	var preview: Dictionary = await kit.update()
+	eq(preview.updated[0].overwritten.map(func(c: Dictionary) -> String: return c.reason), ["modified"], "el conflicto se ve")
+	eq(preview.updated[0].notes, "", "sin notas en el Store falso")
+	eq(DirAccess.get_files_at(kit.cache_dir).size(), 1, "zip guardado")
+	# Al confirmar no se baja de nuevo: el falso ya no lo tiene.
+	kit.http.zips.erase("https://x/thing-2.zip")
+	kit.dry_run = false
+	kit.force = true
+	var done: Dictionary = await kit.update()
+	eq(done.updated[0].version, "v2.0.0", "sale de la caché")
+	eq(DirAccess.get_files_at(kit.cache_dir).size(), 0, "y se borra al instalar")
+	kit.force = false
+	write(project.path_join("addons/thing/main.gd"), "toqué la v2")
+	kit.dry_run = true
+	var back: Dictionary = kit.rollback("thing")
+	eq(back.rolled_back[0].modified, ["addons/thing/main.gd"], "avisa lo cambiado a mano que se pierde")
+	eq(read(project.path_join("addons/thing/main.gd")), "toqué la v2", "dry_run no toca nada")
+	kit.dry_run = false
+	kit.rollback("thing")
+	eq(read(project.path_join("addons/thing/main.gd")), "cambio mío", "vuelve lo de antes de actualizar")
+	var notes := Sources.store_releases([{"id": 1, "version": "1", "download_url": "u", "changes_bbcode": "[b]x[/b]"}])
+	eq(notes[0].notes, "[b]x[/b]", "notas del Store")
+	eq(Sources.github_releases([{"tag_name": "v1", "zipball_url": "u", "body": "- y"}])[0].notes, "- y", "notas de GitHub")
+
+
 func test_install_from_lock() -> void:
 	var project := make_project("install")
 	var kit := store_kit(project)

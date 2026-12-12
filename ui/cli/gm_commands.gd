@@ -181,18 +181,33 @@ static func plugin_outdated(dir: String) -> PackedStringArray:
 
 
 ## Actualiza los no fijados (o los de `names`) a la más nueva que anda (eventos). Con
-## `dry_run`, solo dice qué archivos agregaría, cambiaría y borraría (un JSON, sin eventos).
-static func plugin_update(dir: String, names: PackedStringArray = [], dry_run := false) -> PackedStringArray:
+## `dry_run`, solo dice qué archivos agregaría, cambiaría y borraría (un JSON, sin eventos);
+## con `force`, pisa los archivos cambiados a mano o que no son del plugin.
+static func plugin_update(dir: String, names: PackedStringArray = [], dry_run := false, force := false) -> PackedStringArray:
 	var args := _with_dir(dir, ["plugins", "update"])
 	args.append_array(names)
 	if dry_run:
 		args.append("--dry-run")
+	if force:
+		args.append("--force")
 	return args
 
 
-## Deshace la última actualización de un plugin (eventos).
-static func plugin_rollback(dir: String, name: String) -> PackedStringArray:
-	return _with_dir(dir, ["plugins", "rollback", name])
+## Deshace la última actualización de un plugin (eventos; con `dry_run`, un JSON con lo que se perdería).
+static func plugin_rollback(dir: String, name: String, dry_run := false) -> PackedStringArray:
+	return _with_dir(dir, ["plugins", "rollback", name] + (["--dry-run"] if dry_run else []))
+
+
+## Borra (o, con `dry_run`, lista) los archivos de las carpetas de un plugin que no son suyos.
+static func plugin_clean(dir: String, name: String, dry_run := false) -> PackedStringArray:
+	return _with_dir(dir, ["plugins", "clean", name] + (["--dry-run"] if dry_run else []))
+
+
+## Abre el proyecto sin ventana y junta los errores de scripts de cada plugin (de todos o de `names`).
+static func plugin_check(dir: String, names: PackedStringArray = []) -> PackedStringArray:
+	var args := _with_dir(dir, ["plugins", "check"])
+	args.append_array(names)
+	return args
 
 
 ## Fija un plugin en la versión instalada (eventos).

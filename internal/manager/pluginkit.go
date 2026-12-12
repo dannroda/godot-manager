@@ -168,6 +168,8 @@ func (k kitRun) call(args ...string) (map[string]any, error) {
 	if k.dryRun {
 		full = append(full, "--dry-run")
 	}
+	pruneKitCache()
+	full = append(full, "--cache", kitCacheDir())
 	cmd := exec.Command(consoleBinary(bin), full...)
 	setKillOnParentExit(cmd)
 	var stderr limitedBuffer
@@ -261,6 +263,13 @@ func kitError(code string, d map[string]any) error {
 		c, msg = codeNetwork, fmt.Sprintf("lo que se bajó de %s %s no es un zip válido", name, version)
 	case "write_failed":
 		c, msg = codeInternal, fmt.Sprintf("no se pudo escribir %s", str(d["path"]))
+		if restored, ok := d["restored"].(bool); ok {
+			if restored {
+				msg += fmt.Sprintf("; %s quedó como estaba", name)
+			} else {
+				msg += fmt.Sprintf("; %s quedó a medias: lo de antes está en %s", name, filepath.Join(".godot", "pluginkit", "backup", name+"~apply"))
+			}
+		}
 	case "lock_write_failed":
 		c, msg = codeInternal, "no se pudo escribir plugins.lock"
 	case "checksum_mismatch":

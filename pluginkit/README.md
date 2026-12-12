@@ -60,12 +60,12 @@ These follow the editor's own installer:
 
    Any conflict stops the install unless `force` is set. A file changed by hand that the new version does not change (usually local configuration) is kept as it is, and `install` only reinstalls a plugin when one of its files is missing. A `.uid` or `.import` file the editor generated next to one of the plugin's files is replaced when the new version ships its own.
 5. A file that is identical to the one in the zip is adopted without being written. This means a plugin that was copied in by hand, at the same version, does not cause a conflict.
-6. Before installing a different version over an installed one, the files it will overwrite or delete are copied to `.godot/pluginkit/backup/<name>/`, and `rollback(name)` restores them. Only the last update of each plugin is kept.
+6. Before writing anything, the files an install will overwrite or delete are copied to `.godot/pluginkit/backup/<name>~apply/`. If writing fails halfway, they are put back and the plugin stays as it was. When the install put a different version over an installed one, the copy becomes `.godot/pluginkit/backup/<name>/` and `rollback(name)` restores it. Only the last update of each plugin is kept.
 7. An update deletes the files that the new version no longer ships. It also deletes the `.import` and `.uid` files the editor generated next to them, and any folders left empty.
 
 ## Using it from an addon
 
-Copy only the library scripts into your addon: `versions.gd`, `sources.gd`, `installer.gd`, `lockfile.gd`, `http.gd` and `kit.gd`. Leave out `project.godot`, because the editor ignores any folder that contains one. Leave out `cli.gd` and `tests/` as well.
+Copy only the library scripts into your addon: `versions.gd`, `sources.gd`, `installer.gd`, `lockfile.gd`, `backups.gd`, `presets.gd`, `http.gd` and `kit.gd`. Leave out `project.godot`, because the editor ignores any folder that contains one. Leave out `cli.gd` and `tests/` as well.
 
 ```gdscript
 const Kit := preload("res://addons/your_addon/pluginkit/kit.gd")
@@ -82,7 +82,9 @@ else:
     EditorInterface.get_resource_filesystem().scan()
 ```
 
-Operations: `search(query, page)` (an empty query returns the top-rated assets; each result has `tags`, `thumbnail` and `kind`: `plugin`, `content` or empty, guessed from its Store tags), `add(spec, name, pin, prerelease)`, `install()`, `outdated()`, `update(names)` (with `dry_run` set, it only reports each plugin's `added`, `changed`, `removed` and `kept` files), `rollback(name)`, `pin(name, version)`, `unpin(name)`, `remove(name)` and `status()`. For presets there are `apply(preset_path)`, which merges a preset into `plugins.json` and installs, and `preset_add(preset_path, specs)`. A preset is a file with the same shape as `plugins.json`.
+Operations: `search(query, page)` (an empty query returns the top-rated assets; each result has `tags`, `thumbnail` and `kind`: `plugin`, `content` or empty, guessed from its Store tags), `add(spec, name, pin, prerelease)`, `install()`, `outdated()`, `update(names)`, `rollback(name)`, `clean(name)` (deletes the files in the plugin's `addons/` folders that are not its own), `pin(name, version)`, `unpin(name)`, `remove(name)` and `status()`. For presets there are `apply(preset_path)`, which merges a preset into `plugins.json` and installs, and `preset_add(preset_path, specs)`. A preset is a file with the same shape as `plugins.json`.
+
+With `dry_run` set, `update`, `rollback` and `clean` only report what they would do. `update` then lists each plugin's `added`, `changed`, `removed` and `kept` files, the conflicts it would overwrite (`overwritten`) and the release `notes` (BBCode from the Store when `notes_bbcode` is true, Markdown from GitHub). `rollback` lists the files changed by hand since the update that would be lost (`modified`), and `clean` lists the `files` it would delete. If `cache_dir` is set, a dry run keeps the zip it downloaded there, and the real update uses it instead of downloading again.
 
 - Each operation returns a `Dictionary`. On failure it has `error`, a stable code listed at the top of `kit.gd`, and `details`.
 - The `progress` signal reports `check`, `download`, `install` and `remove` while the operation runs.

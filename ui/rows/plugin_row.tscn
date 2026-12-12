@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://rows/plugin_row.gd" id="1_prow"]
+
+[node name="PluginRow" type="PanelContainer"]
+theme_type_variation = &"RowPanel"
+script = ExtResource("1_prow")
+
+[node name="Box" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Info" type="VBoxContainer" parent="Box"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Box/Info"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+text_overrun_behavior = 3
+
+[node name="Meta" type="Label" parent="Box/Info"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_type_variation = &"DimLabel"
+text_overrun_behavior = 3
+
+[node name="UpdateNote" type="Label" parent="Box/Info"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"InfoLabel"
+autowrap_mode = 3
+
+[node name="Problems" type="VBoxContainer" parent="Box/Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Actions" type="HFlowContainer" parent="Box"]
+layout_mode = 2
+
+[node name="Enabled" type="CheckButton" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Activa o desactiva el plugin en project.godot"
+text = "Activo"
+
+[node name="Update" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Actualizar"
+
+[node name="Rollback" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Deshacer actualización"
+
+[node name="Link" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Se instaló a mano: decí de dónde salió (Asset Store o GitHub) para poder actualizarlo"
+text = "Vincular…"
+
+[node name="Pin" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Remove" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2

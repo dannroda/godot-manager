@@ -88,6 +88,7 @@ static func read_backup(project: String, name: String) -> Dictionary:
 
 
 static func write_backup(project: String, name: String, doc: Dictionary) -> int:
+	DirAccess.make_dir_recursive_absolute(backup_dir(project, name))
 	return _write(backup_dir(project, name).path_join("backup.json"), doc)
 
 

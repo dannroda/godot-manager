@@ -141,7 +141,7 @@ func search(text: String, p := 1) -> void:
 	if not is_instance_valid(self) or job != _search_job or job.cancelled:
 		return
 	_search.disabled = false
-	var r := GmParse.parse_plugin_search(job.stdout) if job.start_error == null else null
+	var r := GmParsePlugins.parse_plugin_search(job.stdout) if job.start_error == null else null
 	if r == null or not r.ok:
 		var err := r.error if r != null else GmParse.job_error(job)
 		_status.text = err.message if err != null else tr("La búsqueda falló.")
