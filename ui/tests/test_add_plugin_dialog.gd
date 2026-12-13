@@ -56,7 +56,7 @@ func test_open_shows_ours_as_suggested() -> void:
 	var cards := _cards()
 	assert_eq(cards.size(), 3, "sin CLI, solo los nuestros")
 	assert_eq(_text(cards[0], "Title"), "ForgeAgent")
-	assert_true(cards[0].get_meta(&"featured"))
+	assert_true((cards[0] as StoreAssetCard).asset.featured)
 	assert_eq(_text(cards[0], "Featured"), "Sugerido")
 	assert_eq(_text(cards[0], "Kind"), "Plugin")
 	assert_has(_text(cards[0], "Meta"), "GitHub")
@@ -143,10 +143,10 @@ func test_zip_emits_its_path() -> void:
 
 
 func test_initials() -> void:
-	assert_eq(dialog.initials_of("Phantom Camera"), "PC")
-	assert_eq(dialog.initials_of("@icons — Custom node icons"), "IC")
-	assert_eq(dialog.initials_of("Terrain3D"), "T")
-	assert_eq(dialog.initials_of("—"), "?")
+	assert_eq(StoreAssetCard.initials_of("Phantom Camera"), "PC")
+	assert_eq(StoreAssetCard.initials_of("@icons — Custom node icons"), "IC")
+	assert_eq(StoreAssetCard.initials_of("Terrain3D"), "T")
+	assert_eq(StoreAssetCard.initials_of("—"), "?")
 
 
 func test_texture_from_bytes() -> void:

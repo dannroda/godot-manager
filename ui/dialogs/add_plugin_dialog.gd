@@ -32,7 +32,7 @@ const FEATURED: Array[Dictionary] = [
 		"thumbnail": "https://raw.githubusercontent.com/dannroda/scope-compass/main/web/favicon.svg"},
 ]
 
-const THUMB_SIZE := Vector2(128, 72)
+const CARD_SCENE := preload("res://rows/store_asset_card.tscn")
 
 var project_dir := ""
 var page := 1
@@ -159,10 +159,13 @@ func show_results(assets: Array, append := false) -> void:
 			_results.remove_child(child)
 			child.queue_free()
 	for a: StoreAsset in assets:
-		_results.add_child(make_card(a))
+		var card: StoreAssetCard = CARD_SCENE.instantiate()
+		_results.add_child(card)
+		card.setup(a, not linking.is_empty(), thumbnails)
+		card.add_requested.connect(_request)
 	var store := 0
 	for child in _results.get_children():
-		if not child.get_meta(&"featured", false):
+		if not (child as StoreAssetCard).asset.featured:
 			store += 1
 	if query.is_empty():
 		_status.text = tr("Sugeridos: los nuestros y los mejor puntuados del Asset Store que andan con el Godot del proyecto.")
@@ -171,161 +174,6 @@ func show_results(assets: Array, append := false) -> void:
 	else:
 		_status.text = tr("Resultados para «%s»: %d") % [query, _results.get_child_count()]
 	_more.visible = page < pages and store > 0
-
-
-## La tarjeta de un asset: miniatura, nombre con qué es, autor y licencia,
-## descripción, etiquetas y los botones.
-func make_card(a: StoreAsset) -> Control:
-	var panel := PanelContainer.new()
-	panel.theme_type_variation = &"RowPanel"
-	panel.set_meta(&"featured", a.featured)
-	panel.set_meta(&"source", a.source)
-	var box := HBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
-	box.add_child(_thumbnail(a))
-
-	var info := VBoxContainer.new()
-	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 4)
-	box.add_child(info)
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	info.add_child(head)
-	var title := Label.new()
-	title.name = "Title"
-	title.theme_type_variation = &"TitleLabel"
-	title.text = a.name
-	head.add_child(title)
-	var kind := kind_text(a.kind)
-	if not kind.is_empty():
-		head.add_child(_badge("Kind", kind, kind_tooltip(a)))
-	if a.featured:
-		head.add_child(_badge("Featured", tr("Sugerido"), tr("De los autores de godot-manager")))
-
-	var meta := Label.new()
-	meta.name = "Meta"
-	meta.theme_type_variation = &"DimLabel"
-	var bits: PackedStringArray = []
-	if not a.publisher.is_empty():
-		bits.append(a.publisher)
-	if not a.license.is_empty():
-		bits.append(a.license)
-	if a.score > 0:
-		bits.append(tr("reseñas: %d%%") % a.score)
-	bits.append(tr("GitHub") if a.source.begins_with("github:") else tr("Asset Store"))
-	meta.text = " · ".join(bits)
-	meta.tooltip_text = a.source
-	meta.mouse_filter = Control.MOUSE_FILTER_PASS
-	info.add_child(meta)
-	if not a.description.is_empty():
-		var desc := Label.new()
-		desc.name = "Description"
-		desc.text = a.description
-		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc.max_lines_visible = 3
-		desc.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		desc.custom_minimum_size.x = 320
-		desc.tooltip_text = a.description
-		desc.mouse_filter = Control.MOUSE_FILTER_PASS
-		info.add_child(desc)
-	if not a.tags.is_empty():
-		var tags := Label.new()
-		tags.name = "Tags"
-		tags.theme_type_variation = &"DimLabel"
-		tags.text = " · ".join(a.tags)
-		tags.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		info.add_child(tags)
-
-	var actions := VBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	box.add_child(actions)
-	var add := Button.new()
-	add.name = "Add"
-	add.text = tr("Agregar") if linking.is_empty() else tr("Vincular")
-	add.theme_type_variation = &"AccentButton"
-	add.tooltip_text = (tr("Lo instala en el proyecto (%s)") if linking.is_empty()
-		else tr("Es este: lo actualiza desde %s")) % a.source
-	add.pressed.connect(func() -> void: _request(a.source))
-	actions.add_child(add)
-	if not a.page_url.is_empty():
-		var view := Button.new()
-		view.name = "View"
-		view.text = tr("Ver en GitHub") if a.source.begins_with("github:") else tr("Ver en el Store")
-		view.tooltip_text = a.page_url
-		view.pressed.connect(func() -> void: OS.shell_open(a.page_url))
-		actions.add_child(view)
-	return panel
-
-
-static func kind_text(kind: StoreAsset.Kind) -> String:
-	match kind:
-		StoreAsset.Kind.PLUGIN:
-			return TranslationServer.translate("Plugin")
-		StoreAsset.Kind.CONTENT:
-			return TranslationServer.translate("Recursos")
-	return ""
-
-
-static func kind_tooltip(a: StoreAsset) -> String:
-	if a.featured:
-		return TranslationServer.translate("Plugin de editor: se activa en el proyecto.")
-	if a.kind == StoreAsset.Kind.PLUGIN:
-		return TranslationServer.translate("Trae código (un plugin, una librería o una herramienta del editor), según sus etiquetas del Store. Al instalarlo se ve si tiene un plugin de editor para activar.")
-	return TranslationServer.translate("Arte, sonido u otros archivos para el proyecto, según sus etiquetas del Store. Al instalarlo se ve si trae algo para activar.")
-
-
-## La miniatura, con las iniciales de fondo hasta que llega la imagen (o si no tiene).
-func _thumbnail(a: StoreAsset) -> Control:
-	var frame := PanelContainer.new()
-	frame.name = "Thumbnail"
-	frame.theme_type_variation = &"Tag"
-	frame.custom_minimum_size = THUMB_SIZE
-	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	frame.clip_contents = true
-	var initials := Label.new()
-	initials.name = "Initials"
-	initials.text = initials_of(a.name)
-	initials.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	initials.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	initials.add_theme_font_size_override("font_size", 26)
-	initials.add_theme_color_override("font_color", Color.from_hsv(float(absi(hash(a.source)) % 360) / 360.0, 0.45, 0.95))
-	frame.add_child(initials)
-	var image := TextureRect.new()
-	image.name = "Image"
-	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	image.custom_minimum_size = THUMB_SIZE
-	frame.add_child(image)
-	if thumbnails != null:
-		thumbnails.load_into(a.thumbnail, image)
-	return frame
-
-
-## Hasta dos iniciales del nombre ("Phantom Camera" → "PC", "@icons" → "I").
-static func initials_of(name: String) -> String:
-	var out := ""
-	for word in name.split(" ", false):
-		for c in word:
-			if c.to_upper() != c.to_lower() or c.is_valid_int():
-				out += c.to_upper()
-				break
-		if out.length() == 2:
-			break
-	return out if not out.is_empty() else "?"
-
-
-func _badge(node_name: String, text: String, tooltip: String) -> Control:
-	var badge := PanelContainer.new()
-	badge.name = node_name
-	badge.theme_type_variation = &"Tag"
-	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	badge.tooltip_text = tooltip
-	var label := Label.new()
-	label.text = text
-	label.add_theme_font_size_override("font_size", 12)
-	badge.add_child(label)
-	return badge
 
 
 func _request(source: String) -> void:

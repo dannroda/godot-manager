@@ -17,28 +17,28 @@ var enabled := true
 var cache_dir := CACHE_DIR
 
 var _textures := {}  # url -> Texture2D (o null si falló)
-var _waiting := {}  # url -> Array[TextureRect]
+var _waiting := {}  # url -> Array[[TextureRect, CanvasItem]]
 var _queue: PackedStringArray = []
 var _running := 0
 
 
 ## Pone en `target` la imagen de `url` cuando esté (ya, si está en memoria).
-func load_into(url: String, target: TextureRect) -> void:
+func load_into(url: String, target: TextureRect, placeholder: CanvasItem = null) -> void:
 	if url.is_empty() or not enabled:
 		return
 	if _textures.has(url):
 		if _textures[url] != null:
-			_show(target, _textures[url])
+			_show(target, _textures[url], placeholder)
 		return
 	var texture := _from_disk(url)
 	if texture != null:
 		_textures[url] = texture
-		_show(target, texture)
+		_show(target, texture, placeholder)
 		return
 	if _waiting.has(url):
-		_waiting[url].append(target)
+		_waiting[url].append([target, placeholder])
 		return
-	_waiting[url] = [target]
+	_waiting[url] = [[target, placeholder]]
 	_queue.append(url)
 	_next()
 
@@ -68,11 +68,10 @@ static func texture_from_bytes(data: PackedByteArray) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-static func _show(target: TextureRect, texture: Texture2D) -> void:
+static func _show(target: TextureRect, texture: Texture2D, placeholder: CanvasItem = null) -> void:
 	target.texture = texture
-	var initials := target.get_parent().get_node_or_null(^"Initials") as CanvasItem if target.get_parent() != null else null
-	if initials != null:
-		initials.visible = false
+	if placeholder != null and is_instance_valid(placeholder):
+		placeholder.visible = false
 
 
 func _cache_path(url: String) -> String:
@@ -110,15 +109,18 @@ func _download(url: String) -> void:
 				var f := FileAccess.open(_cache_path(url), FileAccess.WRITE)
 				if f != null:
 					f.store_buffer(body)
-	http.queue_free()
+	if is_instance_valid(http):
+		http.queue_free()
 	if not is_instance_valid(self):
 		return
 	if texture != null:
 		_textures[url] = texture
 	# Una tarjeta que se borró mientras bajaba (otra búsqueda) ya no está.
-	for target: Variant in _waiting.get(url, []):
+	for item: Array in _waiting.get(url, []):
+		var target: Variant = item[0]
+		var placeholder: Variant = item[1]
 		if texture != null and is_instance_valid(target):
-			_show(target, texture)
+			_show(target, texture, placeholder if placeholder is CanvasItem else null)
 	_waiting.erase(url)
 	_running -= 1
 	_next()
