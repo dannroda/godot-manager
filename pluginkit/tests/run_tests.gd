@@ -694,6 +694,8 @@ func test_installer_windows_paths_protected_root_and_rename_prune() -> void:
 
 	check(not Installer.safe_path("."), "safe_path rechaza '.'")
 	check(not Installer.safe_path("a/./b"), "safe_path rechaza segmento '.'")
+	check(not Installer.safe_path("addons\\..\\evil"), "safe_path rechaza backslash")
+	eq(Kit.Backups._safe(["addons\\..\\evil", "addons/ok/a.gd"]), ["addons/ok/a.gd"], "Backups._safe filtra backslashes")
 
 	var z_root := make_zip("root.zip", {"project.godot": "evil", "art/a.png": "ok"})
 	var p_root := Installer.plan(z_root, project)
@@ -750,3 +752,11 @@ func test_http_classify_response() -> void:
 	eq(Http.classify_response(HTTPRequest.RESULT_SUCCESS, 403, PackedStringArray()), "http_error", "403 permiso/token")
 	eq(Http.classify_response(HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR, 0, PackedStringArray()), "write_failed", "error de escritura")
 	eq(Http.classify_response(HTTPRequest.RESULT_TIMEOUT, 0, PackedStringArray()), "no_connection", "timeout")
+
+
+func test_plugin_cfg_version_parser() -> void:
+	eq(Kit.Resolver.plugin_cfg_version("[other]\nversion=\"9.9\"\n[plugin]\nname=\"X\"\nversion = \"1.2.3\"\n"), "1.2.3", "lee version de [plugin]")
+	eq(Kit.Resolver.plugin_cfg_version("[plugin]\nname=\"SinVersion\"\n"), "", "sin version devuelve vacío")
+	var zip := make_zip("cfg_ver.zip", {"addons/p/plugin.cfg": "[plugin]\nname=\"P\"\nversion=\"2.4.0\"\n"})
+	var rels := Kit.Resolver.file_releases({"kind": "file", "id": zip, "source": "file:" + zip})
+	eq(rels.releases[0].version, "2.4.0", "file_releases lee version sin ConfigFile")

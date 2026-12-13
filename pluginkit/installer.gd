@@ -273,8 +273,8 @@ static func top_folder(relative: String) -> String:
 
 static func safe_path(relative: String) -> bool:
 	var parts := relative.split("/")
-	return not (relative.is_empty() or relative.begins_with("/") or relative.contains(":")
-		or ".." in parts or "." in parts or relative.is_absolute_path())
+	return not (relative.is_empty() or relative.begins_with("/") or relative.contains("\\")
+		or relative.contains(":") or ".." in parts or "." in parts or relative.is_absolute_path())
 
 
 static func sha256_bytes(data: PackedByteArray) -> String:
