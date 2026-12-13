@@ -99,41 +99,13 @@ func open_for(p: ProjectEntry) -> void:
 
 ## Pide la lista al CLI y la muestra (o el error).
 func load_plugins() -> void:
-	if project == null:
-		return
-	if not GmCli.available:
-		_set_status(tr("godot-manager no está disponible: revisá Ajustes."))
-		return
-	_set_busy(true)
-	_set_status(tr("Leyendo plugins…"))
-	var path := project.path
-	# De fondo: se pide solo al elegir un proyecto, no ensucia Salida.
-	var job := GmCli.read_background(GmCommands.plugins(path))
-	await job.finished
-	# Se eligió otro proyecto mientras tanto: esta respuesta ya no va.
-	if not is_instance_valid(self) or project == null or project.path != path:
-		return
-	_set_busy(false)
-	var r := GmParsePlugins.parse_plugins(job.stdout) if job.start_error == null else null
-	if r != null and r.ok and job.succeeded():
-		show_plugins(r.value)
-		return
-	show_plugins([])
-	_set_status(_error_text(r.error if r != null and not r.ok else GmParse.job_error(job), job))
+	await PluginFlows.load_plugins(self)
 
 
 ## Los presets, para el menú (sin trabar nada: si falla, el menú queda solo
 ## con "Guardar como preset…").
 func load_presets() -> void:
-	if not GmCli.available:
-		show_presets([])
-		return
-	var job := GmCli.read_background(GmCommands.presets())
-	await job.finished
-	if not is_instance_valid(self):
-		return
-	var r := GmParsePlugins.parse_presets(job.stdout) if job.start_error == null else null
-	show_presets(r.value if r != null and r.ok else [])
+	await PluginFlows.load_presets(self)
 
 
 func show_presets(list: Array) -> void:
@@ -225,60 +197,18 @@ func link_plugin(source: String, name: String) -> CliJob:
 
 ## Busca archivos de más en las carpetas de `p` y pregunta si se borran.
 func offer_clean(p: ProjectPlugin) -> void:
-	var before := _status.text
-	var job := await _read(GmCommands.plugin_clean(project.path, p.managed_name, true), tr("Buscando archivos que no son del plugin…"))
-	if job == null:
-		return
-	var r := GmParsePlugins.parse_plugin_clean(job.stdout) if job.start_error == null else null
-	if r == null or not r.ok:
-		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
-		return
-	_set_status(before)
-	var files: PackedStringArray = r.value
-	if files.is_empty():
-		return
-	var clean_path := project.path
-	_ask("CleanDialog", tr("Archivos de más"),
-		tr("Estos archivos de «%s» no son de la versión que se instaló: restos de la instalación a mano, o archivos que creó el plugin (como su configuración).\n\n%s\n\n¿Borrarlos?") % [p.display_name(), files_list(files)],
-		tr("Borrar"), true, func() -> void:
-			if project != null and project.path == clean_path:
-				_write(GmCommands.plugin_clean(clean_path, p.managed_name), tr("Se borraron %d archivos de «%s».") % [files.size(), p.display_name()]))
+	await PluginFlows.offer_clean(self, p)
 
 
 ## Muestra qué archivos cambia la actualización (`update --dry-run`) y pide
 ## confirmación; al confirmar, apply_update().
 func update_plugins(names: PackedStringArray) -> void:
-	if project == null or busy:
-		return
-	var path := project.path
-	var job := await _read(GmCommands.plugin_update(path, names, true), tr("Viendo qué archivos cambian…"))
-	if job == null:
-		return
-	var r := GmParsePlugins.parse_plugin_changes(job.stdout) if job.start_error == null else null
-	if r == null or not r.ok:
-		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
-		return
-	var list: Array[PluginChanges] = []
-	list.assign(r.value)
-	if list.is_empty():
-		_set_status(tr("Los plugins están al día para este Godot."))
-		return
-	_set_status("")
-	_update_dialog.open_with(list, path, names)
+	await PluginFlows.update_plugins(self, names)
 
 
 ## Actualiza (con `force`, pisando los conflictos) y después revisa que los plugins carguen.
 func apply_update(names: PackedStringArray, force := false) -> CliJob:
-	if project == null or busy:
-		return null
-	var path := project.path
-	var job := await _write(GmCommands.plugin_update(path, names, false, force),
-		tr("Se actualizaron los plugins.") if names.is_empty() else tr("Se actualizó «%s».") % ", ".join(names))
-	if job != null and job.succeeded() and is_instance_valid(self) and project != null and project.path == path:
-		forget_updates(job.stdout, names)
-		show_plugins(plugins)
-		await check_plugins(names)
-	return job
+	return await PluginFlows.apply_update(self, names, force)
 
 
 ## Saca de `updates` los que actualizó `plugins update` (su salida en `stdout`). Los que comparten
@@ -297,48 +227,12 @@ func forget_updates(stdout: String, names: PackedStringArray) -> void:
 ## Abre el proyecto sin ventana (`plugins check`) para ver si los plugins cargan;
 ## si alguno quedó con errores de scripts, ofrece deshacer su actualización.
 func check_plugins(names: PackedStringArray) -> void:
-	var before := _status.text
-	var job := await _read(GmCommands.plugin_check(project.path, names), tr("Revisando que los plugins carguen…"))
-	if job == null:
-		return
-	var r := GmParsePlugins.parse_plugin_check(job.stdout) if job.start_error == null else null
-	if r == null or not r.ok:
-		var err := r.error if r != null else GmParse.job_error(job)
-		_set_status(tr("%s No se pudo revisar si los plugins cargan: %s") % [before, err.message if err != null else ""])
-		return
-	var broken: Dictionary = r.value
-	if broken.is_empty():
-		_set_status(tr("%s Los plugins cargan sin errores.") % before)
-		return
-	_set_status(tr("Después de actualizar, con errores: %s") % ", ".join(PackedStringArray(broken.keys())))
-	var report := PluginDialogs.broken_report(broken, plugins)
-	var text: String = report["text"]
-	var undo: ProjectPlugin = report["undo"]
-	if undo == null:
-		_ask("BrokenDialog", tr("Plugins con errores"), text, tr("Aceptar"), false, func() -> void: pass)
-		return
-	var broken_path := project.path
-	_ask("BrokenDialog", tr("Plugins con errores"), text + "\n\n" + tr("¿Volver «%s» a %s?") % [undo.display_name(), undo.rollback_version],
-		tr("Deshacer actualización"), true, func() -> void:
-			if project != null and project.path == broken_path:
-				rollback_plugin(undo))
+	await PluginFlows.check_plugins(self, names)
 
 
 ## Pide al CLI qué se perdería al volver `p` atrás (`rollback --dry-run`) y pregunta.
 func preview_rollback(p: ProjectPlugin) -> void:
-	if project == null or busy:
-		return
-	var job := await _read(GmCommands.plugin_rollback(project.path, p.managed_name, true), tr("Viendo qué vuelve…"))
-	if job == null:
-		return
-	var r := GmParsePlugins.parse_plugin_rollback(job.stdout) if job.start_error == null else null
-	if r == null or not r.ok:
-		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
-		return
-	_set_status("")
-	var list: Array[PluginChanges] = []
-	list.assign(r.value)
-	ask_rollback(p, list)
+	await PluginFlows.preview_rollback(self, p)
 
 
 ## Pide confirmación para volver `p` a la versión de antes de su última
@@ -403,38 +297,11 @@ func save_preset(name: String, pin: bool) -> CliJob:
 
 ## Pregunta a las fuentes por versiones nuevas que anden con el Godot del proyecto.
 func check_updates() -> void:
-	if project == null or busy:
-		return
-	var path := project.path
-	_set_busy(true)
-	_set_status(tr("Buscando versiones nuevas…"))
-	var job := GmCli.read(GmCommands.plugin_outdated(path))
-	job.notify_on_error = false
-	await job.finished
-	if not is_instance_valid(self) or project == null or project.path != path:
-		return
-	_set_busy(false)
-	var r := GmParsePlugins.parse_plugin_outdated(job.stdout) if job.start_error == null else null
-	if r == null or not r.ok:
-		_set_status(_error_text(r.error if r != null else GmParse.job_error(job), job))
-		return
-	show_updates(r.value)
+	await PluginFlows.check_updates(self)
 
 
 func show_updates(list: Array) -> void:
-	updates = {}
-	var newer := 0
-	for u: PluginUpdate in list:
-		updates[u.name] = u
-		if u.newer:
-			newer += 1
-	show_plugins(plugins)
-	if list.is_empty():
-		_set_status(tr("Ningún plugin tiene una fuente conocida: los instalados a mano se actualizan después de «Vincular…»."))
-	elif newer == 0:
-		_set_status(tr("Los plugins están al día para este Godot."))
-	else:
-		_set_status(tr("Hay versiones nuevas: %d") % newer)
+	PluginFlows.show_updates(self, list)
 
 
 ## Pide confirmación para desinstalar `p`.
