@@ -38,7 +38,8 @@ func _ready() -> void:
 			return
 		_cancel_target = e["job"]
 		_cancel_dialog.dialog_text = tr("¿Cancelar «%s»?\nEl proceso se corta ya; si estaba descargando, puede quedar el archivo a medias en la carpeta temporal.") % e["title"]
-		_cancel_dialog.popup_centered())
+		_cancel_dialog.popup_centered()
+		_cancel_dialog.get_cancel_button().grab_focus())
 	_cancel_dialog.confirmed.connect(func() -> void:
 		if _cancel_target != null and not _cancel_target.is_done():
 			GmCli.cancel(_cancel_target)
@@ -136,6 +137,7 @@ func _show_next_confirm() -> void:
 	_active_confirm = _pending_confirms.pop_front()
 	_confirm_dialog.dialog_text = str(_active_confirm["message"]) + tr("\n\n¿Seguir con la descarga?")
 	_confirm_dialog.popup_centered()
+	_confirm_dialog.get_ok_button().grab_focus()
 
 
 ## Deja el resultado a la vista unos segundos (si no arranca otro antes).

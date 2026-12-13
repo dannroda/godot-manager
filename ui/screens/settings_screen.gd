@@ -84,6 +84,13 @@ func _ready() -> void:
 	%Save.pressed.connect(save)
 
 
+func focus_list() -> void:
+	if _use_fixed.button_pressed:
+		_use_fixed.grab_focus()
+	else:
+		_use_path.grab_focus()
+
+
 func open_with(settings: AppSettings) -> void:
 	_use_fixed.button_pressed = settings.binary_mode == AppSettings.BinaryMode.FIXED
 	_use_path.button_pressed = settings.binary_mode == AppSettings.BinaryMode.SEARCH_PATH

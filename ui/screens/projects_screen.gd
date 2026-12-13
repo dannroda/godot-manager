@@ -130,7 +130,7 @@ func handle_shortcut(action: StringName) -> bool:
 
 
 func focus_list() -> void:
-	ListFocus.focus_rows(_rows, _search)
+	ListFocus.focus_rows(_rows, _search, _placeholder)
 
 
 func split_container() -> HSplitContainer:
@@ -590,8 +590,7 @@ func _show_message(text: String) -> void:
 	_message.dialog_text = text
 	_message.reset_size()
 	_message.popup_centered()
-
-
+	_message.get_ok_button().grab_focus()
 func _save() -> void:
 	var err := list.save(list_path)
 	if err != OK:

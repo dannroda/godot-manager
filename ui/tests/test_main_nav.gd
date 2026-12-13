@@ -89,3 +89,13 @@ func test_leaving_settings_with_changes_asks() -> void:
 	main._show_screen(1)
 	assert_false(ask.visible, "sin cambios no pregunta")
 	assert_eq(main.current_screen(), 1)
+
+
+func test_every_screen_grabs_focus_on_open() -> void:
+	for index in [0, 1, 2, 3]:
+		main._show_screen(index)
+		await wait_frames(1)
+		var owner := tree.root.gui_get_focus_owner()
+		assert_true(owner != null, "la sección %d debe enfocar un control al abrirse" % index)
+		assert_true(main._screens[index].is_ancestor_of(owner),
+			"el foco de la sección %d debe quedar dentro de la pantalla" % index)

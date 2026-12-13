@@ -6,7 +6,7 @@ extends RefCounted
 
 ## Da el foco a la fila seleccionada, o a la primera visible; si no hay filas,
 ## a `fallback` (la búsqueda). Al tomar el foco la fila se selecciona sola.
-static func focus_rows(rows: Container, fallback: Control) -> void:
+static func focus_rows(rows: Container, fallback: Control, placeholder: ListState = null) -> void:
 	var first: Control = null
 	for row: Control in rows.get_children():
 		# Los títulos de grupo (Versiones) no son filas.
@@ -19,6 +19,13 @@ static func focus_rows(rows: Container, fallback: Control) -> void:
 			first = row
 	if first != null:
 		first.grab_focus()
+	elif placeholder != null and placeholder.is_visible_in_tree():
+		var action := placeholder.first_action()
+		if action != null and action.is_visible_in_tree():
+			action.grab_focus()
+			return
+		if fallback != null and fallback.is_visible_in_tree():
+			fallback.grab_focus()
 	elif fallback != null and fallback.is_visible_in_tree():
 		fallback.grab_focus()
 

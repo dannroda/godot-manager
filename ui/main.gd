@@ -224,6 +224,7 @@ func _on_job_finished(job: CliJob) -> void:
 func show_cli_error(message: String) -> void:
 	_error_text.text = message
 	_error_dialog.popup_centered()
+	_error_dialog.get_ok_button().grab_focus()
 
 
 func _on_availability_changed(ok: bool, message: String) -> void:

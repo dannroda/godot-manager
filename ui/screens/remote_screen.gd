@@ -83,7 +83,7 @@ func handle_shortcut(action: StringName) -> bool:
 
 
 func focus_list() -> void:
-	ListFocus.focus_rows(_rows, _search)
+	ListFocus.focus_rows(_rows, _search, _placeholder)
 
 
 func split_container() -> HSplitContainer:
