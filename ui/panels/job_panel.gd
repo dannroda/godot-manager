@@ -68,8 +68,11 @@ func track(job: CliJob, title: String) -> void:
 	var entry := {"job": job, "title": title, "warnings": []}
 	_entries.append(entry)
 	job.line_received.connect(func(stream: CliJob.Stream, text: String) -> void:
-		_on_line(entry, stream, text))
-	job.finished.connect(func(_j: CliJob) -> void: _on_finished(entry), CONNECT_ONE_SHOT)
+		if is_instance_valid(self):
+			_on_line(entry, stream, text))
+	job.finished.connect(func(_j: CliJob) -> void:
+		if is_instance_valid(self):
+			_on_finished(entry), CONNECT_ONE_SHOT)
 	if job.is_done():
 		_on_finished(entry)
 	else:
@@ -142,7 +145,7 @@ func _show_result(entry: Dictionary) -> void:
 	_result_serial += 1
 	var serial := _result_serial
 	get_tree().create_timer(RESULT_SECONDS).timeout.connect(func() -> void:
-		if serial == _result_serial:
+		if is_instance_valid(self) and serial == _result_serial:
 			_result = {}
 			_refresh())
 
