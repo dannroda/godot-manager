@@ -116,7 +116,7 @@ func test_not_installed_pinned_counts_as_current() -> void:
 
 func test_confirm_emits() -> void:
 	var got: Array = []
-	dialog.change_requested.connect(func(a: PackedStringArray) -> void: got.append(a))
+	dialog.change_requested.connect(func(a: PackedStringArray, _v: String) -> void: got.append(a))
 	dialog.fill(_project(), _versions(), _status(ProjectStatus.State.DEFAULT, "4.7.2-stable"))
 	_pick(1)
 	dialog.confirmed.emit()
@@ -152,14 +152,14 @@ func test_set_local_through_screen() -> void:
 	await _settle(screen)
 	assert_eq(screen.statuses[dir].text(), "4.3-fake · por defecto")
 
-	var job: CliJob = await screen.change_version(GmCommands.set_local(dir, "4.2-fake"))
+	var job: CliJob = await screen.change_version(GmCommands.set_local(dir, "4.2-fake"), dir, "4.2-fake")
 	assert_true(job.succeeded(), job.stdout)
 	assert_true(FileAccess.file_exists(dir.path_join(".godot-version")), "lo escribió el CLI")
 	await _settle(screen)
 	assert_eq(screen.statuses[dir].text(), "4.2-fake · fijada", "la fila se actualiza sola")
 	assert_eq((screen.get_node("%Status") as Label).text, "Listo: «proyecto» usa 4.2-fake.")
 
-	job = await screen.change_version(GmCommands.unset_local(dir))
+	job = await screen.change_version(GmCommands.unset_local(dir), dir)
 	assert_true(job.succeeded(), job.stdout)
 	assert_false(FileAccess.file_exists(dir.path_join(".godot-version")), "usar la versión por defecto lo quita")
 	await _settle(screen)

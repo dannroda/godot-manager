@@ -13,7 +13,7 @@ var settings: AppSettings
 ## false: no carga los Ajustes ni prueba el CLI al arrancar (tests).
 var check_cli_on_ready := true
 
-@onready var _screens: Array[Control] = [%ProjectsScreen, %InstalledScreen, %RemoteScreen, %SettingsScreen]
+@onready var _screens: Array[ScreenPanel] = [%ProjectsScreen, %InstalledScreen, %RemoteScreen, %SettingsScreen]
 @onready var _nav: Array[Button] = [%NavProjects, %NavInstalled, %NavRemote, %Settings]
 @onready var _banner: PanelContainer = %Banner
 @onready var _banner_text: Label = %BannerText
@@ -124,7 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	for action: StringName in SCREEN_SHORTCUTS:
 		if event.is_action_pressed(action, false, true):
 			var screen := _screens[current_screen()]
-			if screen.has_method(&"handle_shortcut") and screen.handle_shortcut(action):
+			if screen.handle_shortcut(action):
 				get_viewport().set_input_as_handled()
 			return
 
@@ -161,8 +161,7 @@ func _show_screen(index: int) -> void:
 		_screens[i].visible = i == index
 	# Al cambiar de sección con el teclado, el foco va a su lista (o búsqueda).
 	var screen := _screens[index]
-	if screen.has_method(&"focus_list"):
-		screen.focus_list.call_deferred()
+	screen.focus_list.call_deferred()
 
 
 func _open_settings() -> void:
@@ -172,9 +171,9 @@ func _open_settings() -> void:
 func _managed_splits() -> Dictionary:
 	return {
 		"sidebar": %Layout,
-		"projects": %ProjectsScreen.get_node("%Body"),
-		"installed": %InstalledScreen.get_node("%Body"),
-		"remote": %RemoteScreen.get_node("%Body"),
+		"projects": (%ProjectsScreen as ScreenPanel).split_container(),
+		"installed": (%InstalledScreen as ScreenPanel).split_container(),
+		"remote": (%RemoteScreen as ScreenPanel).split_container(),
 	}
 
 
@@ -205,6 +204,8 @@ func _on_split_drag_ended(key: String, split: HSplitContainer) -> void:
 func _check_cli() -> void:
 	_banner_retry.disabled = true
 	await GmCli.check()
+	if not is_instance_valid(self):
+		return
 	_banner_retry.disabled = false
 
 
@@ -258,6 +259,8 @@ func _run_update(args: PackedStringArray, title: String) -> void:
 		return
 	if not job.is_done():
 		await job.finished
+	if not is_instance_valid(self):
+		return
 	%UpdateBanner.on_update_finished(job)
 	if job.succeeded():
 		_check_cli()

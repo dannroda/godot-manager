@@ -6,7 +6,7 @@ extends ConfirmationDialog
 ## `open_for(project, versions, status)` lo llena y lo muestra; al confirmar
 ## emite `change_requested` con los argumentos.
 
-signal change_requested(args: PackedStringArray)
+signal change_requested(args: PackedStringArray, version: String)
 
 ## Índice 0 de la lista: quitar el .godot-version.
 const USE_DEFAULT := 0
@@ -31,7 +31,8 @@ func _ready() -> void:
 	confirmed.connect(func() -> void:
 		var args := command()
 		if not args.is_empty():
-			change_requested.emit(args))
+			var v := chosen()
+			change_requested.emit(args, v.name if v != null else ""))
 
 
 ## `status` (de 3.2) dice cuál está fijada ahora; puede ser null.

@@ -43,6 +43,10 @@ func setup(e: ProjectEntry) -> void:
 		_fill()
 
 
+func install_button() -> Button:
+	return _install
+
+
 ## La versión que usa (3.2), a la derecha; null la oculta. Si la fijada no
 ## está instalada, aparece el botón Instalar….
 func set_status(s: ProjectStatus) -> void:

@@ -1,4 +1,4 @@
-extends PanelContainer
+extends ScreenPanel
 ## Sección Proyectos: la lista propia de proyectos (`user://projects.cfg`),
 ## con agregar, escanear una carpeta (en un Thread, para no trabar la UI) y
 ## quitar de la lista (no borra nada). Búsqueda y orden sobre lo cargado.
@@ -16,8 +16,6 @@ signal count_changed(count: int)
 
 const ROW_SCENE := preload("res://rows/project_row.tscn")
 const MissingVersionDialog := preload("res://dialogs/missing_version_dialog.gd")
-## Cuántos `which` corren a la vez.
-const WHICH_PARALLEL := 4
 
 ## Dónde se guarda la lista (los tests usan otra).
 var list_path := ProjectList.PATH
@@ -27,16 +25,16 @@ var list: ProjectList
 var entries: Array[ProjectEntry] = []
 var selected: ProjectEntry
 
+var _resolver := VersionResolver.new()
 ## Ruta → ProjectStatus (la versión que usa cada proyecto, 3.2).
-var statuses := {}
+var statuses: Dictionary:
+	get:
+		return _resolver.statuses
 
 var _scan_thread: Thread
 ## Qué hacer después de cambiar la versión de un proyecto desde "versión no instalada".
 enum OpenAfter { NONE, EDIT, RUN }
 
-## Rutas que esperan su `which`, y cuántos corren ahora.
-var _which_pending: PackedStringArray = []
-var _which_running := 0
 var _loading_change_version: CliJob
 var _missing_choice_cb: Callable
 var _change_version_cb: Callable
@@ -44,6 +42,7 @@ var _change_version_cb: Callable
 @onready var _search: LineEdit = %Search
 @onready var _sort: OptionButton = %Sort
 @onready var _rows: VBoxContainer = %Rows
+@onready var _scroll: ScrollContainer = $Layout/Body/Main/ListPanel/Scroll
 @onready var _placeholder: ListState = %Placeholder
 @onready var _status: Label = %Status
 @onready var _add_dialog: FileDialog = %AddDialog
@@ -93,6 +92,10 @@ func _ready() -> void:
 	%ImportPM.pressed.connect(func() -> void: import_from_pm(ProjectList.pm_config_path()))
 	%ChangeVersion.pressed.connect(open_change_version)
 	%InstallDialog.install_requested.connect(install_requested.emit)
+	_resolver.status_updated.connect(_update_row)
+	_resolver.all_finished.connect(func() -> void:
+		if list.sort == ProjectList.Sort.STATUS and is_instance_valid(self):
+			_rebuild())
 	# Una instalación, un borrado o cambiar la default cambian lo que resuelve
 	# cada proyecto; también cuando el CLI vuelve a estar disponible.
 	GmCli.versions_changed.connect(func() -> void: resolve_versions())
@@ -130,6 +133,10 @@ func focus_list() -> void:
 	ListFocus.focus_rows(_rows, _search)
 
 
+func split_container() -> HSplitContainer:
+	return %Body
+
+
 ## Vuelve a leer el project.godot de cada uno (nombre, ícono, fecha) y a
 ## preguntar sus versiones, sin perder la selección.
 func refresh() -> void:
@@ -156,43 +163,12 @@ func load_list() -> void:
 ## Pide `--dir <p> which` para esas rutas (vacío: todas), de a WHICH_PARALLEL.
 ## Lo que ya estaba mostrado queda hasta que llega la respuesta nueva.
 func resolve_versions(paths: PackedStringArray = []) -> void:
-	if not GmCli.available:
-		return
-	if paths.is_empty():
-		for e in entries:
-			paths.append(e.path)
-	for p in paths:
-		var e := _entry(p)
-		if e == null or e.missing or p in _which_pending:
-			continue
-		_which_pending.append(p)
-		if not statuses.has(p):
-			statuses[p] = ProjectStatus.pending()
-			_update_row(p)
-	while _which_running < WHICH_PARALLEL and not _which_pending.is_empty():
-		_which_worker()
+	_resolver.enqueue(paths, entries, self)
 
 
 ## Hay `which` en curso o esperando.
 func is_resolving() -> bool:
-	return _which_running > 0 or not _which_pending.is_empty()
-
-
-func _which_worker() -> void:
-	_which_running += 1
-	while not _which_pending.is_empty():
-		var p := _which_pending[0]
-		_which_pending.remove_at(0)
-		var job := GmCli.read_background(GmCommands.which(p))
-		await job.finished
-		# Si lo quitaron de la lista mientras tanto, se descarta.
-		if _entry(p) != null:
-			statuses[p] = ProjectStatus.from_job(job)
-			_update_row(p)
-	_which_running -= 1
-	# Ordenado por estado: se reordena una vez, cuando están todos.
-	if list.sort == ProjectList.Sort.STATUS and not is_resolving() and is_instance_valid(self):
-		_rebuild()
+	return _resolver.is_resolving()
 
 
 func _update_row(path: String) -> void:
@@ -272,23 +248,22 @@ func open_change_version() -> void:
 func _open_change_version_dialog(e: ProjectEntry, installed: Array[InstalledVersion], st: ProjectStatus, then_open: OpenAfter) -> void:
 	if _change_version_cb.is_valid() and %ChangeVersionDialog.change_requested.is_connected(_change_version_cb):
 		%ChangeVersionDialog.change_requested.disconnect(_change_version_cb)
-	_change_version_cb = func(args: PackedStringArray) -> void: change_version(args, e.path, then_open)
+	_change_version_cb = func(args: PackedStringArray, version: String) -> void: change_version(args, e.path, version, then_open)
 	%ChangeVersionDialog.change_requested.connect(_change_version_cb, CONNECT_ONE_SHOT)
 	%ChangeVersionDialog.open_for(e, installed, st)
 
 
 ## Corre `set-local` / `set-local --unset` por la cola de escrituras.
-func change_version(args: PackedStringArray, path := "", then_open := OpenAfter.NONE) -> CliJob:
-	var target_path := path if not path.is_empty() else (args[args.find("--dir") + 1] if args.find("--dir") >= 0 and args.find("--dir") + 1 < args.size() else "")
+func change_version(args: PackedStringArray, path: String, version := "", then_open := OpenAfter.NONE) -> CliJob:
 	var job := GmCli.write(args)
 	await job.finished
 	if not is_instance_valid(self) or not job.succeeded():
 		return job
-	var project := _entry(target_path)
-	_set_status(tr("Listo: «%s» %s.") % [project.name if project != null else target_path,
-		tr("usa la versión por defecto") if args.has("--unset") else tr("usa %s") % args[-1]])
-	if not target_path.is_empty():
-		resolve_versions(PackedStringArray([target_path]))
+	var project := _entry(path)
+	_set_status(tr("Listo: «%s» %s.") % [project.name if project != null else path,
+		tr("usa la versión por defecto") if version.is_empty() else tr("usa %s") % version])
+	if not path.is_empty():
+		resolve_versions(PackedStringArray([path]))
 	if then_open != OpenAfter.NONE and project != null:
 		selected = project
 		_update_actions()
@@ -305,14 +280,8 @@ func ask_missing(e: ProjectEntry, then_open := OpenAfter.NONE) -> void:
 	await job.finished
 	if not is_instance_valid(self):
 		return
-	var r := GmParse.parse_list(job.stdout) if job.succeeded() else null
-	var installed: Array[InstalledVersion] = []
-	var default_name := ""
-	if r != null and r.ok:
-		installed.assign(r.value)
-		for v in installed:
-			if v.is_default:
-				default_name = v.name
+	var installed := VersionResolver.parse_installed_list(job)
+	var default_name := VersionResolver.default_version_name(installed)
 	var suggested := MissingVersionDialog.best_same_minor(st.missing_version(), installed)
 	var suggested_name := suggested.name if suggested != null else ""
 	var ctx := {"entry": e, "installed": installed, "default": default_name, "suggested": suggested_name, "then_open": then_open}
@@ -332,24 +301,21 @@ func _on_missing_choice(kind: StringName, ctx: Dictionary) -> void:
 	var then_open: OpenAfter = ctx["then_open"]
 	match kind:
 		MissingVersionDialog.SUGGESTED:
-			if not str(ctx["suggested"]).is_empty():
-				change_version(GmCommands.set_local(e.path, ctx["suggested"]), e.path, then_open)
+			var sug := str(ctx["suggested"])
+			if not sug.is_empty():
+				change_version(GmCommands.set_local(e.path, sug), e.path, sug, then_open)
 		MissingVersionDialog.INSTALL:
 			_on_install_requested(st.missing_version())
 		MissingVersionDialog.OTHER:
 			_open_change_version_dialog(e, ctx["installed"], st, then_open)
 		MissingVersionDialog.DEFAULT:
-			change_version(default_args(e, st, ctx["default"]), e.path, then_open)
+			var def := str(ctx["default"])
+			var args := default_args(e, st, def)
+			change_version(args, e.path, "" if args.has("--unset") else def, then_open)
 
 
-## Cómo pasar `e` a la default: si lo fija su propio .godot-version, se borra;
-## si viene de una carpeta de más arriba, borrarlo no alcanza y se fija la
-## default en el proyecto.
 static func default_args(e: ProjectEntry, st: ProjectStatus, default_name: String) -> PackedStringArray:
-	var source := st.missing_source()
-	if not source.is_empty() and source != "default" and ProjectEntry.normalize(source.get_base_dir()) == e.path:
-		return GmCommands.unset_local(e.path)
-	return GmCommands.set_local(e.path, default_name)
+	return VersionResolver.default_args(e, st, default_name)
 
 
 func _on_install_requested(version: String) -> void:
@@ -471,12 +437,9 @@ func import_from_pm(cfg_path: String) -> int:
 			entries.append(ProjectEntry.read(p))
 			new_paths.append(p)
 	_save()
-	var text := tr("Del Project Manager: %d nuevos, %d ya estaban.") % [new_paths.size(), existing.size() - new_paths.size()]
-	if not gone.is_empty():
-		text = tr("Del Project Manager: %d nuevos, %d ya estaban, %d ya no existen (no se agregaron).") % [
-			new_paths.size(), existing.size() - new_paths.size(), gone.size()]
-	_set_status(text)
-	_status.tooltip_text = text + ("\n\n" + tr("No existen:") + "\n" + "\n".join(gone) if not gone.is_empty() else "")
+	var msg := VersionResolver.build_pm_status(existing.size(), new_paths.size(), gone)
+	_set_status(msg.text)
+	_status.tooltip_text = msg.tooltip
 	_rebuild()
 	if not new_paths.is_empty():
 		resolve_versions(new_paths)
@@ -519,7 +482,7 @@ func _rebuild() -> void:
 		if selected != null and e.path == selected.path:
 			keep = e
 			row.is_selected = true
-	_rows.get_parent().visible = not shown.is_empty()
+	_scroll.visible = not shown.is_empty()
 	if shown.is_empty() and is_scanning():
 		_placeholder.show_state(tr("Buscando proyectos en %s…") % list.last_scan_dir, ListState.Kind.LOADING)
 	elif shown.is_empty() and entries.is_empty():
@@ -544,20 +507,19 @@ func _select_path(path: String) -> void:
 		if e.path == path:
 			selected = e
 	_rebuild()
-	var scroll := _rows.get_parent() as ScrollContainer
 	for row in _rows.get_children():
 		if row.is_selected:
 			# Diferido para que ya tenga tamaño; la fila puede no existir más.
 			(func() -> void:
-				if is_instance_valid(row) and row.is_inside_tree() and scroll.is_ancestor_of(row):
-					scroll.ensure_control_visible(row)).call_deferred()
+				if is_instance_valid(row) and row.is_inside_tree() and _scroll.is_ancestor_of(row):
+					_scroll.ensure_control_visible(row)).call_deferred()
 
 
 ## Clic derecho en una fila: la selecciona y muestra sus acciones.
 func _on_row_context(row: Control, at: Vector2) -> PopupMenu:
 	_on_row_selected(row)
 	# Instalar… de la fila solo se ve si a su versión le falta instalar.
-	return RowMenu.popup(self, [row.get_node("%Install"), null, %Open, %Run, null, %ChangeVersion,
+	return RowMenu.popup(self, [row.install_button(), null, %Open, %Run, null, %ChangeVersion,
 		%ShowFolder, null, %Remove], at)
 
 
