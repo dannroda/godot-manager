@@ -1,4 +1,4 @@
-extends PanelContainer
+extends ScreenPanel
 ## Sección Versiones: las versiones instaladas (`list`), con búsqueda, filtro y
 ## las acciones de la seleccionada. Recarga al mostrarse y con Refrescar; la
 ## búsqueda y el filtro trabajan sobre lo ya cargado.
@@ -34,6 +34,7 @@ var _busy := 0
 @onready var _search: LineEdit = %Search
 @onready var _filter: OptionButton = %Filter
 @onready var _rows: VBoxContainer = %Rows
+@onready var _scroll: ScrollContainer = $Layout/Body/ListPanel/Scroll
 @onready var _placeholder: ListState = %Placeholder
 
 
@@ -101,6 +102,10 @@ func handle_shortcut(action: StringName) -> bool:
 
 func focus_list() -> void:
 	ListFocus.focus_rows(_rows, _search)
+
+
+func split_container() -> HSplitContainer:
+	return %Body
 
 
 ## Vuelve a pedir `list` (si el CLI está disponible y no hay uno en curso).
@@ -221,7 +226,7 @@ func _rebuild() -> void:
 			[[tr("Mostrar todas"), _clear_filters]])
 	else:
 		_placeholder.visible = false
-		_rows.get_parent().visible = true
+		_scroll.visible = true
 	_select(keep)
 	if had_focus:
 		focus_list.call_deferred()
@@ -237,7 +242,7 @@ func _group_title(series: String) -> Label:
 
 func _show_placeholder(text: String, kind := ListState.Kind.INFO, actions: Array = []) -> void:
 	_placeholder.show_state(text, kind, actions)
-	_rows.get_parent().visible = false
+	_scroll.visible = false
 
 
 ## Vacía la búsqueda y vuelve el filtro a Todas.
@@ -282,6 +287,8 @@ func _write_and_refresh(args: PackedStringArray) -> CliJob:
 	_update_actions()
 	var job := GmCli.write(args)
 	await job.finished
+	if not is_instance_valid(self):
+		return job
 	_busy -= 1
 	_update_actions()
 	return job

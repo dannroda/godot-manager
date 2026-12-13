@@ -1014,8 +1014,8 @@ msgid "godot-manager no está disponible."
 msgstr "godot-manager is not available."
 
 #: dialogs/settings_dialog.gd
-msgid "No se pudo saber si está en el PATH (hace falta godot-manager 2.4 o posterior)."
-msgstr "Could not check whether it is on the PATH (needs godot-manager 2.4 or later)."
+msgid "No se pudo saber si está en el PATH."
+msgstr "Could not check whether it is on the PATH."
 
 #: dialogs/settings_dialog.gd
 msgid "Revisando el PATH…"

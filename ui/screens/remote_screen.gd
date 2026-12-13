@@ -1,4 +1,4 @@
-extends PanelContainer
+extends ScreenPanel
 ## Sección Descargar: los releases de GitHub (`list-remote`, una sola vez por
 ## sesión y después solo con Refrescar) cruzados con lo instalado (`list`, que
 ## es local y se vuelve a pedir cada vez que se muestra la pestaña). El canal y
@@ -30,6 +30,7 @@ var _form_key := ""
 @onready var _search: LineEdit = %Search
 @onready var _channel: OptionButton = %Channel
 @onready var _rows: VBoxContainer = %Rows
+@onready var _scroll: ScrollContainer = $Layout/Body/ListPanel/Scroll
 @onready var _placeholder: ListState = %Placeholder
 
 
@@ -83,6 +84,10 @@ func handle_shortcut(action: StringName) -> bool:
 
 func focus_list() -> void:
 	ListFocus.focus_rows(_rows, _search)
+
+
+func split_container() -> HSplitContainer:
+	return %Body
 
 
 ## Vuelve a pedir la lista a GitHub y lo instalado, en paralelo.
@@ -202,13 +207,13 @@ func _apply_filter() -> void:
 			[[tr("Mostrar todas"), _clear_filters]])
 	else:
 		_placeholder.visible = false
-		_rows.get_parent().visible = true
+		_scroll.visible = true
 	_select(keep)
 
 
 func _show_placeholder(text: String, kind := ListState.Kind.INFO, actions: Array = []) -> void:
 	_placeholder.show_state(text, kind, actions)
-	_rows.get_parent().visible = false
+	_scroll.visible = false
 
 
 ## Vacía la búsqueda y pasa el canal a Todas.
@@ -340,6 +345,8 @@ func _write_and_refresh(args: PackedStringArray) -> CliJob:
 	_update_actions()
 	var job := GmCli.write(args)
 	await job.finished
+	if not is_instance_valid(self):
+		return job
 	_busy -= 1
 	_update_actions()
 	return job

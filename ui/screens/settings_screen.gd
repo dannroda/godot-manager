@@ -1,4 +1,4 @@
-extends PanelContainer
+extends ScreenPanel
 ## Sección Ajustes: binario de godot-manager, GITHUB_TOKEN, GODOT_DIR (la
 ## carpeta de versiones: muestra la por defecto, que se guarda como vacía) y la
 ## carpeta de proyectos; y si
@@ -234,6 +234,7 @@ func _update_enabled() -> void:
 
 func _clear_test() -> void:
 	_test_serial += 1
+	_test_binary.disabled = false
 	_test_result.text = ""
 	_test_result.theme_type_variation = &""
 
@@ -276,7 +277,8 @@ func refresh_path() -> void:
 		path_status = r.value
 		show_path_status(path_status)
 	else:
-		_path_status.text = tr("No se pudo saber si está en el PATH (hace falta godot-manager 2.4 o posterior).")
+		var err := GmParse.job_error(job) if r == null else r.error
+		_path_status.text = err.message if err != null else tr("No se pudo saber si está en el PATH.")
 
 
 ## Texto y botón para un resultado de `path` (null: cargando).
