@@ -25,6 +25,7 @@ const ON_ACCENT := Color("#0f1a24")
 const DANGER := Color("#ff8a80")
 const WARNING := Color("#ffb44d")
 const SUCCESS := Color("#8fd18f")
+const OUTPUT_DIM := Color("#8b919b")
 
 
 func _init() -> void:
@@ -183,6 +184,14 @@ func _init() -> void:
 	t.set_stylebox("hover", "DangerButton", _bordered(Color("#3a2226"), DANGER.darkened(0.3), RADIUS + 2, 10, 6))
 	_variant(t, "Tag", "PanelContainer")
 	t.set_stylebox("panel", "Tag", _box(Color(1, 1, 1, 0.1), RADIUS, 6, 1))
+	_variant(t, "ThumbInitials", "Label")
+	t.set_font_size("font_size", "ThumbInitials", 26)
+	_variant(t, "BadgeLabel", "Label")
+	t.set_font_size("font_size", "BadgeLabel", 12)
+	t.set_color("cmd_color", "OutputPanel", ACCENT)
+	t.set_color("error_color", "OutputPanel", DANGER)
+	t.set_color("ok_color", "OutputPanel", SUCCESS)
+	t.set_color("dim_color", "OutputPanel", OUTPUT_DIM)
 
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://theme"))
 	var err := ResourceSaver.save(t, OUT)

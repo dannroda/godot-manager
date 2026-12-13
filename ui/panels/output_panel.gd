@@ -4,10 +4,6 @@ extends PanelContainer
 
 ## Salidas más largas que esto se recortan en el panel (list-remote ~100 kB).
 const MAX_STREAM_CHARS := 4000
-const COLOR_CMD := "#70bafa"
-const COLOR_ERR := "#ff8a80"
-const COLOR_OK := "#8fd18f"
-const COLOR_DIM := "#8b919b"
 
 @onready var _toggle: Button = %Toggle
 @onready var _log: RichTextLabel = %Log
@@ -98,11 +94,11 @@ func _update_title() -> void:
 
 func _job_text(job: CliJob, bbcode: bool) -> String:
 	var out: PackedStringArray = []
-	out.append(_paint("$ " + job.command_line(), COLOR_CMD, bbcode))
+	out.append(_paint("$ " + job.command_line(), _theme_hex(&"cmd_color"), bbcode))
 	if not job.stdout.is_empty():
 		out.append(_escape(_trim(job.stdout.trim_suffix("\n")), bbcode))
 	if not job.stderr.is_empty():
-		out.append(_paint(_trim(job.stderr.trim_suffix("\n")), COLOR_ERR, bbcode))
+		out.append(_paint(_trim(job.stderr.trim_suffix("\n")), _theme_hex(&"error_color"), bbcode))
 	out.append(_status_line(job, bbcode))
 	return "\n".join(out)
 
@@ -110,15 +106,20 @@ func _job_text(job: CliJob, bbcode: bool) -> String:
 func _status_line(job: CliJob, bbcode: bool) -> String:
 	var secs := " (%.1f s)" % (job.duration_msec() / 1000.0)
 	if job.start_error != null:
-		return _paint(TranslationServer.translate("→ no arrancó: %s") % job.start_error.message, COLOR_ERR, bbcode)
+		return _paint(TranslationServer.translate("→ no arrancó: %s") % job.start_error.message, _theme_hex(&"error_color"), bbcode)
 	match job.state:
 		CliJob.State.QUEUED:
-			return _paint(tr("→ en cola…"), COLOR_DIM, bbcode)
+			return _paint(tr("→ en cola…"), _theme_hex(&"dim_color"), bbcode)
 		CliJob.State.RUNNING:
-			return _paint(tr("→ corriendo…"), COLOR_DIM, bbcode)
+			return _paint(tr("→ corriendo…"), _theme_hex(&"dim_color"), bbcode)
 	if job.cancelled:
-		return _paint(tr("→ cancelado") + secs, COLOR_DIM, bbcode)
-	return _paint(tr("→ código %d%s") % [job.exit_code, secs], COLOR_OK if job.exit_code == 0 else COLOR_ERR, bbcode)
+		return _paint(tr("→ cancelado") + secs, _theme_hex(&"dim_color"), bbcode)
+	var color := _theme_hex(&"ok_color") if job.exit_code == 0 else _theme_hex(&"error_color")
+	return _paint(tr("→ código %d%s") % [job.exit_code, secs], color, bbcode)
+
+
+func _theme_hex(color_name: StringName) -> String:
+	return "#" + get_theme_color(color_name, &"OutputPanel").to_html(false)
 
 
 static func _trim(text: String) -> String:
