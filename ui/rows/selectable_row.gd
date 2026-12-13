@@ -25,7 +25,10 @@ func _ready() -> void:
 	mouse_exited.connect(func() -> void:
 		_hovered = false
 		_update_style())
-	focus_entered.connect(func() -> void: selected.emit(self))
+	focus_entered.connect(func() -> void:
+		selected.emit(self)
+		_update_style())
+	focus_exited.connect(_update_style)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -56,7 +59,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _update_style() -> void:
-	if is_selected:
+	if is_selected and has_focus():
+		theme_type_variation = &"RowPanelFocused"
+	elif is_selected:
 		theme_type_variation = &"RowPanelSelected"
 	elif _hovered:
 		theme_type_variation = &"RowPanelHover"
