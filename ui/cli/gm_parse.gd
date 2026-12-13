@@ -18,31 +18,31 @@ static func parse_list(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto con 'versions'", text)
+		return GmJson.bad("se esperaba un objeto con 'versions'", text)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
-	var default_name := _str(d, "default", problems, "")
+	var default_name := GmJson.str_field(d, "default", problems, "")
 	var out: Array[InstalledVersion] = []
-	var items := _arr(d, "versions", problems, true)
+	var items := GmJson.arr_field(d, "versions", problems, true)
 	for i in items.size():
 		if not items[i] is Dictionary:
 			problems.append("versions[%d] no es un objeto" % i)
 			continue
 		var item: Dictionary = items[i]
 		var v := InstalledVersion.new()
-		v.name = _str(item, "name", problems, null)
-		v.path = _str(item, "path", problems, null)
-		v.is_default = _bool(item, "default", problems, v.name == default_name and not v.name.is_empty())
-		v.mono = _bool(item, "mono", problems, false)
-		v.debug_symbols = _bool(item, "debug_symbols", problems, false)
-		v.tag = _str(item, "tag", problems, "")
-		v.custom = _bool(item, "custom", problems, false)
-		v.templates_dir = _str(item, "templates_dir", problems, "")
-		v.template_platforms = _str_list(item, "template_platforms", problems)
-		v.template_kinds = _str_list(item, "template_kinds", problems)
+		v.name = GmJson.str_field(item, "name", problems, null)
+		v.path = GmJson.str_field(item, "path", problems, null)
+		v.is_default = GmJson.bool_field(item, "default", problems, v.name == default_name and not v.name.is_empty())
+		v.mono = GmJson.bool_field(item, "mono", problems, false)
+		v.debug_symbols = GmJson.bool_field(item, "debug_symbols", problems, false)
+		v.tag = GmJson.str_field(item, "tag", problems, "")
+		v.custom = GmJson.bool_field(item, "custom", problems, false)
+		v.templates_dir = GmJson.str_field(item, "templates_dir", problems, "")
+		v.template_platforms = GmJson.str_list(item, "template_platforms", problems)
+		v.template_kinds = GmJson.str_list(item, "template_kinds", problems)
 		out.append(v)
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(out)
 
 
@@ -52,7 +52,7 @@ static func parse_remote(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Array:
-		return _bad("se esperaba una lista de releases", text)
+		return GmJson.bad("se esperaba una lista de releases", text)
 	var items: Array = root.value
 	var problems: Array[String] = []
 	var out: Array[RemoteVersion] = []
@@ -62,23 +62,23 @@ static func parse_remote(text: String) -> GmResult:
 			continue
 		var item: Dictionary = items[i]
 		var r := RemoteVersion.new()
-		r.tag = _str(item, "tag", problems, null)
-		r.prerelease = _bool(item, "prerelease", problems, false)
-		r.published_at = _str(item, "published_at", problems, "")
+		r.tag = GmJson.str_field(item, "tag", problems, null)
+		r.prerelease = GmJson.bool_field(item, "prerelease", problems, false)
+		r.published_at = GmJson.str_field(item, "published_at", problems, "")
 		# Si falta algún campo opcional, se asume disponible por defecto.
 		# deja la opción habilitada y, si no existe, lo dice el CLI.
-		r.editor = _bool(item, "editor", problems, true)
-		r.mono = _bool(item, "mono", problems, true)
-		r.debug_symbols = _bool(item, "debug_symbols", problems, true)
-		r.templates = _bool(item, "templates", problems, true)
-		r.mono_templates = _bool(item, "mono_templates", problems, true)
-		r.editor_size = _int(item, "editor_size", problems)
-		r.mono_size = _int(item, "mono_size", problems)
-		r.templates_size = _int(item, "templates_size", problems)
-		r.url = _str(item, "url", problems, "")
+		r.editor = GmJson.bool_field(item, "editor", problems, true)
+		r.mono = GmJson.bool_field(item, "mono", problems, true)
+		r.debug_symbols = GmJson.bool_field(item, "debug_symbols", problems, true)
+		r.templates = GmJson.bool_field(item, "templates", problems, true)
+		r.mono_templates = GmJson.bool_field(item, "mono_templates", problems, true)
+		r.editor_size = GmJson.int_field(item, "editor_size", problems)
+		r.mono_size = GmJson.int_field(item, "mono_size", problems)
+		r.templates_size = GmJson.int_field(item, "templates_size", problems)
+		r.url = GmJson.str_field(item, "url", problems, "")
 		out.append(r)
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(out)
 
 
@@ -88,15 +88,15 @@ static func parse_which(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto", text)
+		return GmJson.bad("se esperaba un objeto", text)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var r := Resolution.new()
-	r.path = _str(d, "path", problems, null)
-	r.version = _str(d, "version", problems, null)
-	r.source = _str(d, "source", problems, "")
+	r.path = GmJson.str_field(d, "path", problems, null)
+	r.version = GmJson.str_field(d, "version", problems, null)
+	r.source = GmJson.str_field(d, "source", problems, "")
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(r)
 
 
@@ -106,19 +106,19 @@ static func parse_update_check(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto", text)
+		return GmJson.bad("se esperaba un objeto", text)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var u := UpdateInfo.new()
-	u.current = _str(d, "current", problems, null)
-	u.latest = _str(d, "latest", problems, null)
-	u.update_available = _bool(d, "update_available", problems, false)
-	u.can_update = _bool(d, "can_update", problems, false)
-	u.reason = _str(d, "reason", problems, "")
-	u.url = _str(d, "url", problems, "")
-	u.dir = _str(d, "dir", problems, "")
+	u.current = GmJson.str_field(d, "current", problems, null)
+	u.latest = GmJson.str_field(d, "latest", problems, null)
+	u.update_available = GmJson.bool_field(d, "update_available", problems, false)
+	u.can_update = GmJson.bool_field(d, "can_update", problems, false)
+	u.reason = GmJson.str_field(d, "reason", problems, "")
+	u.url = GmJson.str_field(d, "url", problems, "")
+	u.dir = GmJson.str_field(d, "dir", problems, "")
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(u)
 
 
@@ -128,23 +128,23 @@ static func parse_outdated(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto con 'updates'", text)
+		return GmJson.bad("se esperaba un objeto con 'updates'", text)
 	var problems: Array[String] = []
 	var out: Array[VersionUpdate] = []
-	var items := _arr(root.value, "updates", problems, true)
+	var items := GmJson.arr_field(root.value, "updates", problems, true)
 	for i in items.size():
 		if not items[i] is Dictionary:
 			problems.append("updates[%d] no es un objeto" % i)
 			continue
 		var item: Dictionary = items[i]
 		var u := VersionUpdate.new()
-		u.version = _str(item, "version", problems, null)
-		u.latest = _str(item, "latest", problems, null)
-		u.installed = _bool(item, "installed", problems, false)
-		u.url = _str(item, "url", problems, "")
+		u.version = GmJson.str_field(item, "version", problems, null)
+		u.latest = GmJson.str_field(item, "latest", problems, null)
+		u.installed = GmJson.bool_field(item, "installed", problems, false)
+		u.url = GmJson.str_field(item, "url", problems, "")
 		out.append(u)
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(out)
 
 
@@ -156,22 +156,22 @@ static func parse_prune(text: String) -> GmResult:
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var report := PruneReport.new()
-	report.total = _int(d, "total", problems)
-	report.removed = _bool(d, "removed", problems, false)
-	var items := _arr(d, "versions", problems, true)
+	report.total = GmJson.int_field(d, "total", problems)
+	report.removed = GmJson.bool_field(d, "removed", problems, false)
+	var items := GmJson.arr_field(d, "versions", problems, true)
 	for i in items.size():
 		if not items[i] is Dictionary:
 			problems.append("versions[%d] no es un objeto" % i)
 			continue
 		var item: Dictionary = items[i]
 		var c := PruneReport.Candidate.new()
-		c.version = _str(item, "version", problems, null)
-		c.size = _int(item, "size", problems)
-		c.templates_dir = _str(item, "templates_dir", problems, "")
-		c.templates_size = _int(item, "templates_size", problems)
+		c.version = GmJson.str_field(item, "version", problems, null)
+		c.size = GmJson.int_field(item, "size", problems)
+		c.templates_dir = GmJson.str_field(item, "templates_dir", problems, "")
+		c.templates_size = GmJson.int_field(item, "templates_size", problems)
 		report.candidates.append(c)
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(report)
 
 
@@ -181,16 +181,16 @@ static func parse_path(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto", text)
+		return GmJson.bad("se esperaba un objeto", text)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var st := PathStatus.new()
-	st.dir = _str(d, "dir", problems, null)
-	st.on_path = _bool(d, "on_path", problems, false)
-	st.target = _str(d, "target", problems, "")
-	st.managed = _str(d, "managed", problems, "")
+	st.dir = GmJson.str_field(d, "dir", problems, null)
+	st.on_path = GmJson.bool_field(d, "on_path", problems, false)
+	st.target = GmJson.str_field(d, "target", problems, "")
+	st.managed = GmJson.str_field(d, "managed", problems, "")
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(st)
 
 
@@ -201,16 +201,16 @@ static func parse_dirs(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un objeto", text)
+		return GmJson.bad("se esperaba un objeto", text)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var dirs := {
-		"godot_dir": _str(d, "godot_dir", problems, null),
-		"default_godot_dir": _str(d, "default_godot_dir", problems, ""),
-		"custom": _bool(d, "custom", problems, false),
+		"godot_dir": GmJson.str_field(d, "godot_dir", problems, null),
+		"default_godot_dir": GmJson.str_field(d, "default_godot_dir", problems, ""),
+		"custom": GmJson.bool_field(d, "custom", problems, false),
 	}
 	if not problems.is_empty():
-		return _bad("; ".join(problems), text)
+		return GmJson.bad("; ".join(problems), text)
 	return GmResult.success(dirs)
 
 
@@ -221,7 +221,7 @@ static func parse_ok(text: String) -> GmResult:
 	if not root.ok:
 		return root
 	if not root.value is Dictionary or (root.value as Dictionary).get("ok") != true:
-		return _bad("se esperaba {\"ok\":true,…}", text)
+		return GmJson.bad("se esperaba {\"ok\":true,…}", text)
 	return GmResult.success(root.value)
 
 
@@ -238,33 +238,33 @@ static func parse_event(line: String) -> GmResult:
 			return GmResult.success(err_ev)
 		return root
 	if not root.value is Dictionary:
-		return _bad("se esperaba un evento", line)
+		return GmJson.bad("se esperaba un evento", line)
 	var d: Dictionary = root.value
 	var problems: Array[String] = []
 	var ev := CliEvent.new()
-	match _str(d, "event", problems, null):
+	match GmJson.str_field(d, "event", problems, null):
 		"step":
 			ev.kind = CliEvent.Kind.STEP
-			ev.message = _str(d, "message", problems, "")
+			ev.message = GmJson.str_field(d, "message", problems, "")
 		"warn":
 			ev.kind = CliEvent.Kind.WARN
-			ev.message = _str(d, "message", problems, "")
+			ev.message = GmJson.str_field(d, "message", problems, "")
 		"download":
 			ev.kind = CliEvent.Kind.DOWNLOAD
-			ev.file = _str(d, "file", problems, "")
-			ev.done = _int(d, "done", problems)
-			ev.total = _int(d, "total", problems)
+			ev.file = GmJson.str_field(d, "file", problems, "")
+			ev.done = GmJson.int_field(d, "done", problems)
+			ev.total = GmJson.int_field(d, "total", problems)
 		"done":
 			ev.kind = CliEvent.Kind.DONE
 			ev.data = d
 		"error":
 			ev.kind = CliEvent.Kind.ERROR
-			ev.error = _error_from(d)
+			ev.error = GmJson.error_from(d)
 		var other:
 			if problems.is_empty():
 				problems.append("evento desconocido '%s'" % other)
 	if not problems.is_empty():
-		return _bad("; ".join(problems), line)
+		return GmJson.bad("; ".join(problems), line)
 	return GmResult.success(ev)
 
 
@@ -365,86 +365,12 @@ static func _parse_json(text: String) -> GmResult:
 		var why := json.get_error_message()
 		if why.length() > 80:
 			why = why.left(80) + "…"
-		return _bad("JSON inválido (%s, línea %d)" % [why, json.get_error_line()], text)
+		return GmJson.bad("JSON inválido (%s, línea %d)" % [why, json.get_error_line()], text)
 	var data: Variant = json.data
 	if data is Dictionary and (data as Dictionary).has("error"):
 		var err: Variant = (data as Dictionary)["error"]
 		if err is Dictionary:
-			return GmResult.failure(_error_from(err))
-		return _bad("'error' no es un objeto", text)
+			return GmResult.failure(GmJson.error_from(err))
+		return GmJson.bad("'error' no es un objeto", text)
 	return GmResult.success(data)
 
-
-static func _error_from(d: Dictionary) -> CliError:
-	var extra := d.duplicate()
-	extra.erase("code")
-	extra.erase("message")
-	extra.erase("event")
-	var code: Variant = d.get("code", "")
-	var message: Variant = d.get("message", "")
-	return CliError.make(str(code), str(message), extra)
-
-
-static func _bad(why: String, original: String) -> GmResult:
-	var shown := original.strip_edges()
-	if shown.length() > MAX_ORIGINAL:
-		shown = shown.left(MAX_ORIGINAL) + "…"
-	var msg := TranslationServer.translate("Salida inesperada del CLI: %s\n%s") % [why, shown]
-	return GmResult.failure(CliError.make(CliError.BAD_OUTPUT, msg, {"original": original}))
-
-
-## `fallback` null = campo obligatorio.
-static func _str(d: Dictionary, key: String, problems: Array[String], fallback: Variant) -> String:
-	if not d.has(key) or d[key] == null:
-		if fallback == null:
-			problems.append("falta '%s'" % key)
-			return ""
-		return fallback
-	if not d[key] is String:
-		problems.append("'%s' no es texto" % key)
-		return ""
-	return d[key]
-
-
-static func _bool(d: Dictionary, key: String, problems: Array[String], fallback: bool) -> bool:
-	if not d.has(key) or d[key] == null:
-		return fallback
-	if not d[key] is bool:
-		problems.append("'%s' no es true/false" % key)
-		return fallback
-	return d[key]
-
-
-## Números del JSON (llegan como float) a int; falta → 0.
-static func _int(d: Dictionary, key: String, problems: Array[String]) -> int:
-	if not d.has(key) or d[key] == null:
-		return 0
-	var v: Variant = d[key]
-	if v is int:
-		return v
-	if v is float and is_equal_approx(v, roundf(v)):
-		return int(v)
-	problems.append("'%s' no es un entero" % key)
-	return 0
-
-
-static func _arr(d: Dictionary, key: String, problems: Array[String], required: bool) -> Array:
-	if not d.has(key) or d[key] == null:
-		if required:
-			problems.append("falta '%s'" % key)
-		return []
-	if not d[key] is Array:
-		problems.append("'%s' no es una lista" % key)
-		return []
-	return d[key]
-
-
-static func _str_list(d: Dictionary, key: String, problems: Array[String]) -> PackedStringArray:
-	var out: PackedStringArray = []
-	for item: Variant in _arr(d, key, problems, false):
-		if item is String:
-			out.append(item)
-		else:
-			problems.append("'%s' tiene algo que no es texto" % key)
-			break
-	return out

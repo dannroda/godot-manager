@@ -176,3 +176,60 @@ static func with_name(failure: Dictionary, name: String) -> Dictionary:
 
 static func versions(list: Array) -> Array:
 	return list.map(func(r: Dictionary) -> String: return r.version)
+
+
+static func plan_updates(kit: Object, manifest: Dictionary, lock: Dictionary, targets: Array) -> Dictionary:
+	var skipped := []
+	var plans := {}
+	for name: String in targets:
+		var wanted: Dictionary = manifest[name]
+		var locked: Dictionary = lock.get(name, {})
+		if wanted.has("version"):
+			skipped.append({"name": name, "reason": "pinned", "version": wanted.version})
+			continue
+		if locked.is_empty():
+			skipped.append({"name": name, "reason": "not_installed"})
+			continue
+		var source := Sources.parse(str(wanted.get("source", "")))
+		if source.has("error"):
+			return fail("invalid_source", {"name": name, "source": wanted.get("source", "")})
+		if source.kind == "file":
+			skipped.append({"name": name, "reason": "latest", "version": str(locked.get("version", ""))})
+			continue
+		kit.progress.emit("check", {"name": name})
+		var listed := await releases(kit.http, source)
+		if listed.has("error"):
+			return with_name(listed, name)
+		var latest := Sources.pick(listed.releases, kit.godot, "", bool(wanted.get("prerelease", false)))
+		var locked_ver := str(locked.get("version", ""))
+		if latest.is_empty() or Versions.compare(latest.version, locked_ver) <= 0:
+			skipped.append({"name": name, "reason": "latest", "version": locked_ver})
+			continue
+		plans[name] = {"source": source, "release": latest, "locked": locked}
+	var blocked := true
+	while blocked:
+		blocked = false
+		for name: String in plans.keys():
+			for other: String in Lockfile.partners(lock, name):
+				if not plans.has(other) or not Versions.same(plans[other].release.version, plans[name].release.version):
+					plans.erase(name)
+					skipped.append({"name": name, "reason": "shared", "with": other})
+					blocked = true
+					break
+	return {"plans": plans, "skipped": skipped}
+
+
+static func apply_preset(kit: Object, path: String) -> Dictionary:
+	if not Lockfile.file_error(path).is_empty() or not FileAccess.file_exists(path):
+		return fail("bad_preset", {"path": path})
+	var check := kit._check_files() as Dictionary
+	if not check.is_empty():
+		return check
+	var merged := kit.Presets.merge(kit.project, path) as Dictionary
+	if merged.has("error"):
+		return merged
+	var done := await kit.install() as Dictionary
+	if done.has("error"):
+		return done
+	done.merge(merged)
+	return done

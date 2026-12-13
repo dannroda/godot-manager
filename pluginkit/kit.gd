@@ -223,43 +223,11 @@ func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 		for other: String in Lockfile.partners(lock, name):
 			if manifest.has(other) and not other in targets:
 				targets.append(other)
-	var skipped := []
-	var plans := {}
-	for name: String in targets:
-		var wanted: Dictionary = manifest[name]
-		var locked: Dictionary = lock.get(name, {})
-		if wanted.has("version"):
-			skipped.append({"name": name, "reason": "pinned", "version": wanted.version})
-			continue
-		if locked.is_empty():
-			skipped.append({"name": name, "reason": "not_installed"})
-			continue
-		var source := Sources.parse(str(wanted.get("source", "")))
-		if source.has("error"):
-			return _fail("invalid_source", {"name": name, "source": wanted.get("source", "")})
-		if source.kind == "file":
-			skipped.append({"name": name, "reason": "latest", "version": str(locked.get("version", ""))})
-			continue
-		progress.emit("check", {"name": name})
-		var listed := await Resolver.releases(http, source)
-		if listed.has("error"):
-			return Resolver.with_name(listed, name)
-		var latest := Sources.pick(listed.releases, godot, "", bool(wanted.get("prerelease", false)))
-		var locked_ver := str(locked.get("version", ""))
-		if latest.is_empty() or Versions.compare(latest.version, locked_ver) <= 0:
-			skipped.append({"name": name, "reason": "latest", "version": locked_ver})
-			continue
-		plans[name] = {"source": source, "release": latest, "locked": locked}
-	var blocked := true
-	while blocked:
-		blocked = false
-		for name: String in plans.keys():
-			for other: String in Lockfile.partners(lock, name):
-				if not plans.has(other) or not Versions.same(plans[other].release.version, plans[name].release.version):
-					plans.erase(name)
-					skipped.append({"name": name, "reason": "shared", "with": other})
-					blocked = true
-					break
+	var planned := await Resolver.plan_updates(self, manifest, lock, targets)
+	if planned.has("error"):
+		return planned
+	var plans: Dictionary = planned.plans
+	var skipped: Array = planned.skipped
 	var updated := []
 	for name: String in _sorted(plans):
 		var plan: Dictionary = plans[name]
@@ -412,19 +380,7 @@ func status() -> Dictionary:
 ## Suma los plugins del preset de `path` a plugins.json (los que ya están quedan como estaban) e
 ## instala. `{added: [name], kept: [name], installed: [...], ok: [name], extra: [name]}`.
 func apply(path: String) -> Dictionary:
-	if not Lockfile.file_error(path).is_empty() or not FileAccess.file_exists(path):
-		return _fail("bad_preset", {"path": path})
-	var check := _check_files()
-	if not check.is_empty():
-		return check
-	var merged := Presets.merge(project, path)
-	if merged.has("error"):
-		return merged
-	var done := await install()
-	if done.has("error"):
-		return done
-	done.merge(merged)
-	return done
+	return await Resolver.apply_preset(self, path)
 
 
 ## Agrega fuentes al preset de `path` (ver Presets.add).
