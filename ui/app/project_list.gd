@@ -25,6 +25,8 @@ var paths := PackedStringArray()
 ## Última carpeta escaneada, para abrir ahí el selector la próxima vez.
 var last_scan_dir := ""
 var sort := Sort.MODIFIED
+## true si el archivo del disco estaba corrupto al cargar (al guardar hace copia .bak).
+var corrupted := false
 
 
 ## Agrega la carpeta si no estaba. Devuelve si la agregó.
@@ -58,27 +60,55 @@ func has(dir: String) -> bool:
 
 
 func save(path := PATH) -> Error:
-	var cfg := ConfigFile.new()
-	cfg.set_value("projects", "paths", paths)
-	cfg.set_value("projects", "last_scan_dir", last_scan_dir)
-	cfg.set_value("projects", "sort", int(sort))
-	return cfg.save(path)
+	var doc := {
+		"schema": 1,
+		"paths": Array(paths),
+		"last_scan_dir": last_scan_dir,
+		"sort": Sort.keys()[sort],
+	}
+	var err := JsonStore.write_atomic(path, doc, corrupted)
+	if err == OK:
+		corrupted = false
+	return err
 
 
 ## Carga la lista; si falta o está rota, vacía.
 static func load_from(path := PATH) -> ProjectList:
 	var l := ProjectList.new()
-	var cfg := ConfigFile.new()
-	if cfg.load(path) != OK:
+	var res := JsonStore.read_dict(path)
+	if res.missing:
 		return l
-	var saved: Variant = cfg.get_value("projects", "paths", PackedStringArray())
+	var data: Dictionary = res.data
+	if not res.ok:
+		var legacy := JsonStore.parse_legacy_ini(res.text)
+		if not legacy.ok:
+			l.corrupted = true
+			return l
+		var sec: Variant = legacy.data.get("projects", {})
+		data = sec if sec is Dictionary else {}
+	var saved: Variant = data.get("paths", [])
 	if saved is PackedStringArray:
 		l.add_all(saved)
-	l.last_scan_dir = str(cfg.get_value("projects", "last_scan_dir", ""))
-	var s := int(cfg.get_value("projects", "sort", Sort.MODIFIED))
-	if s in Sort.values():
-		l.sort = s as Sort
+	elif saved is Array:
+		var arr := PackedStringArray()
+		for item: Variant in saved:
+			arr.append(str(item))
+		l.add_all(arr)
+	l.last_scan_dir = str(data.get("last_scan_dir", ""))
+	l.sort = _parse_sort(data.get("sort", Sort.MODIFIED))
 	return l
+
+
+static func _parse_sort(val: Variant) -> Sort:
+	if val is String:
+		var idx: int = Sort.keys().find(val)
+		if idx >= 0:
+			return idx as Sort
+	if val is int or val is float:
+		var s := int(val)
+		if s in Sort.values():
+			return s as Sort
+	return Sort.MODIFIED
 
 
 ## Carpetas con project.godot debajo de `root` (incluida), hasta `max_depth`
@@ -137,11 +167,13 @@ static func start_dir(wanted: String) -> String:
 ## demás. Si el archivo no está o no se puede leer, las dos vacías.
 static func read_pm_list(path: String) -> Dictionary:
 	var out := {"existing": PackedStringArray(), "gone": PackedStringArray()}
-	var cfg := ConfigFile.new()
-	if not FileAccess.file_exists(path) or cfg.load(path) != OK:
+	if not FileAccess.file_exists(path):
 		return out
-	for section in cfg.get_sections():
-		var dir := ProjectEntry.normalize(section)
+	for raw_line: String in FileAccess.get_file_as_string(path).split("\n"):
+		var line := raw_line.strip_edges()
+		if not (line.begins_with("[") and line.ends_with("]")):
+			continue
+		var dir := ProjectEntry.normalize(line.substr(1, line.length() - 2))
 		if dir.is_empty():
 			continue
 		if FileAccess.file_exists(dir.path_join(ProjectEntry.PROJECT_FILE)):

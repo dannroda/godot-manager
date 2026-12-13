@@ -1,8 +1,8 @@
 class_name AppSettings
 extends RefCounted
-## Ajustes de la UI en `user://settings.cfg` (ConfigFile: no ejecuta código al
-## cargar). El GITHUB_TOKEN queda en texto plano: Godot no tiene acceso al
-## llavero del sistema.
+## Ajustes de la UI en `user://settings.cfg` (JSON con escritura atómica).
+## El GITHUB_TOKEN queda en texto plano: Godot no tiene acceso al llavero del
+## sistema.
 
 const PATH := "user://settings.cfg"
 const DEFAULT_BINARY := "godot-manager"
@@ -26,6 +26,8 @@ var check_updates := true
 var last_update_check := 0
 ## Desplazamientos de las barras laterales redimensionables (clave -> split_offset).
 var split_offsets: Dictionary = {}
+## true si el archivo del disco estaba corrupto al cargar (al guardar hace copia .bak).
+var corrupted := false
 
 
 ## Lo que GmCli tiene que ejecutar: el nombre (se busca en PATH) o la ruta.
@@ -47,36 +49,54 @@ func apply_to(cli: Node) -> void:
 
 
 func save(path := PATH) -> Error:
-	var cfg := ConfigFile.new()
-	cfg.set_value("cli", "binary_mode", "fixed" if binary_mode == BinaryMode.FIXED else "path")
-	cfg.set_value("cli", "binary_path", binary_path)
-	cfg.set_value("cli", "github_token", github_token)
-	cfg.set_value("cli", "godot_dir", godot_dir)
-	cfg.set_value("projects", "dir", projects_dir)
-	cfg.set_value("ui", "language", language)
+	var ui_doc: Dictionary = {"language": language}
 	for key: String in split_offsets:
-		cfg.set_value("ui", "split_" + key, int(split_offsets[key]))
-	cfg.set_value("updates", "check", check_updates)
-	cfg.set_value("updates", "last_check", last_update_check)
-	return cfg.save(path)
+		ui_doc["split_" + key] = int(split_offsets[key])
+	var doc := {
+		"schema": 1,
+		"cli": {
+			"binary_mode": "fixed" if binary_mode == BinaryMode.FIXED else "path",
+			"binary_path": binary_path,
+			"github_token": github_token,
+			"godot_dir": godot_dir,
+		},
+		"projects": {"dir": projects_dir},
+		"ui": ui_doc,
+		"updates": {"check": check_updates, "last_check": last_update_check},
+	}
+	var err := JsonStore.write_atomic(path, doc, corrupted)
+	if err == OK:
+		corrupted = false
+	return err
 
 
 ## Carga los ajustes; si el archivo no existe o está roto, los de fábrica.
 static func load_from(path := PATH) -> AppSettings:
 	var s := AppSettings.new()
-	var cfg := ConfigFile.new()
-	if cfg.load(path) != OK:
+	var res := JsonStore.read_dict(path)
+	if res.missing:
 		return s
-	s.binary_mode = BinaryMode.FIXED if str(cfg.get_value("cli", "binary_mode", "path")) == "fixed" else BinaryMode.SEARCH_PATH
-	s.binary_path = str(cfg.get_value("cli", "binary_path", ""))
-	s.github_token = str(cfg.get_value("cli", "github_token", ""))
-	s.godot_dir = str(cfg.get_value("cli", "godot_dir", ""))
-	s.projects_dir = str(cfg.get_value("projects", "dir", ""))
-	s.language = str(cfg.get_value("ui", "language", ""))
-	if cfg.has_section("ui"):
-		for key: String in cfg.get_section_keys("ui"):
-			if key.begins_with("split_"):
-				s.split_offsets[key.trim_prefix("split_")] = int(cfg.get_value("ui", key, 0))
-	s.check_updates = bool(cfg.get_value("updates", "check", true))
-	s.last_update_check = int(cfg.get_value("updates", "last_check", 0))
+	var data: Dictionary = res.data
+	if not res.ok:
+		var legacy := JsonStore.parse_legacy_ini(res.text)
+		if not legacy.ok:
+			s.corrupted = true
+			return s
+		data = legacy.data
+	var cli: Dictionary = data.get("cli", {}) if data.get("cli") is Dictionary else {}
+	var projects: Dictionary = data.get("projects", {}) if data.get("projects") is Dictionary else {}
+	var ui_sec: Dictionary = data.get("ui", {}) if data.get("ui") is Dictionary else {}
+	var updates: Dictionary = data.get("updates", {}) if data.get("updates") is Dictionary else {}
+	s.binary_mode = BinaryMode.FIXED if str(cli.get("binary_mode", "path")) == "fixed" else BinaryMode.SEARCH_PATH
+	s.binary_path = str(cli.get("binary_path", ""))
+	s.github_token = str(cli.get("github_token", ""))
+	s.godot_dir = str(cli.get("godot_dir", ""))
+	s.projects_dir = str(projects.get("dir", ""))
+	s.language = str(ui_sec.get("language", ""))
+	for key: Variant in ui_sec:
+		var k := str(key)
+		if k.begins_with("split_"):
+			s.split_offsets[k.trim_prefix("split_")] = int(ui_sec[key])
+	s.check_updates = bool(updates.get("check", true))
+	s.last_update_check = int(updates.get("last_check", 0))
 	return s

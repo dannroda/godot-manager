@@ -15,6 +15,7 @@ func before_each() -> void:
 func after_each() -> void:
 	_remove_tree(root)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(CFG + ".bak"))
 
 
 func _remove_tree(dir: String) -> void:
@@ -139,6 +140,7 @@ func test_save_and_load() -> void:
 	l.last_scan_dir = "/a"
 	l.sort = ProjectList.Sort.NAME
 	assert_eq(l.save(CFG), OK)
+	assert_has(FileAccess.get_file_as_string(CFG), "\"sort\": \"NAME\"", "enum guardado por nombre")
 	var r := ProjectList.load_from(CFG)
 	assert_eq(r.paths, l.paths)
 	assert_eq(r.last_scan_dir, "/a")
@@ -146,6 +148,25 @@ func test_save_and_load() -> void:
 	var empty := ProjectList.load_from("user://no_existe_456.cfg")
 	assert_eq(empty.paths.size(), 0)
 	assert_eq(empty.sort, ProjectList.Sort.MODIFIED)
+
+
+func test_legacy_ini_and_corrupt_backup() -> void:
+	var f := FileAccess.open(CFG, FileAccess.WRITE)
+	f.store_string("[projects]\npaths=PackedStringArray(\"/x/one\", \"/x/two\")\nlast_scan_dir=\"/x\"\nsort=2\n")
+	f.close()
+	var legacy := ProjectList.load_from(CFG)
+	assert_false(legacy.corrupted)
+	assert_eq(legacy.paths, PackedStringArray(["/x/one", "/x/two"]))
+	assert_eq(legacy.last_scan_dir, "/x")
+	assert_eq(legacy.sort, ProjectList.Sort.PATH)
+
+	var broken := FileAccess.open(CFG, FileAccess.WRITE)
+	broken.store_string("{not valid json")
+	broken.close()
+	var bad := ProjectList.load_from(CFG)
+	assert_true(bad.corrupted)
+	assert_eq(bad.save(CFG), OK)
+	assert_true(FileAccess.file_exists(CFG + ".bak"))
 
 
 func _entry(n: String, p: String, mod: int) -> ProjectEntry:

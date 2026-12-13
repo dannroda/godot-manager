@@ -6,6 +6,7 @@ const TMP := "user://test_settings.cfg"
 
 func after_each() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP + ".bak"))
 
 
 func test_defaults_when_missing() -> void:
@@ -47,6 +48,25 @@ func test_broken_file_gives_defaults() -> void:
 	f.close()
 	var s := AppSettings.load_from(TMP)
 	assert_eq(s.binary(), "godot-manager")
+	assert_true(s.corrupted, "archivo corrupto marca corrupted")
+	assert_eq(s.save(TMP), OK)
+	assert_false(s.corrupted)
+	assert_true(FileAccess.file_exists(TMP + ".bak"), "respalda el corrupto antes de sobrescribir")
+
+
+func test_migrates_legacy_ini_settings() -> void:
+	var f := FileAccess.open(TMP, FileAccess.WRITE)
+	f.store_string("[cli]\nbinary_mode=\"fixed\"\nbinary_path=\"/usr/local/bin/gm\"\n[projects]\ndir=\"/home/u/p\"\n[ui]\nlanguage=\"en\"\nsplit_sidebar=95\n[updates]\ncheck=false\nlast_check=1234\n")
+	f.close()
+	var s := AppSettings.load_from(TMP)
+	assert_false(s.corrupted)
+	assert_eq(s.binary_mode, AppSettings.BinaryMode.FIXED)
+	assert_eq(s.binary_path, "/usr/local/bin/gm")
+	assert_eq(s.projects_dir, "/home/u/p")
+	assert_eq(s.language, "en")
+	assert_eq(s.split_offsets, {"sidebar": 95})
+	assert_false(s.check_updates)
+	assert_eq(s.last_update_check, 1234)
 
 
 func test_settings_reach_child_env() -> void:
@@ -133,3 +153,14 @@ static func _job(code: int, out: String, err := "") -> CliJob:
 	j.stderr = err
 	j.state = CliJob.State.DONE
 	return j
+
+
+func test_settings_clear_test_reenables_probe_button() -> void:
+	var screen := preload("res://screens/settings_screen.tscn").instantiate()
+	tree.root.add_child(screen)
+	var btn := screen.get_node("%TestBinary") as Button
+	btn.disabled = true
+	screen._clear_test()
+	assert_false(btn.disabled, "editar la ruta vuelve a habilitar Probar")
+	screen.queue_free()
+	await wait_frames(1)
