@@ -117,11 +117,13 @@ func show_plugin(p: ProjectPlugin, u: PluginUpdate) -> void:
 func set_busy(value: bool) -> void:
 	# Los que quedan: _drop() sacó los que no van con este plugin.
 	for b: BaseButton in _actions.get_children():
-		b.disabled = value or (b == _enabled and _toggle_locked)
+		b.disabled = value or (is_instance_valid(_enabled) and b == _enabled and _toggle_locked)
 
 
 ## Saca un botón que no va con este plugin (no queda oculto: los tests y el
 ## foco no lo encuentran).
 func _drop(button: BaseButton) -> void:
+	if button == _enabled:
+		_enabled = null
 	button.get_parent().remove_child(button)
 	button.free()

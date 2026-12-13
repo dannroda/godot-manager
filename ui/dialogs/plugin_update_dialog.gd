@@ -21,6 +21,7 @@ var _names := PackedStringArray()
 @onready var _summary: Label = %Summary
 @onready var _tree: Tree = %Files
 @onready var _notes: RichTextLabel = %Notes
+@onready var _notes_box: Control = $Content/NotesBox
 
 
 func _ready() -> void:
@@ -75,7 +76,7 @@ func fill(list: Array[PluginChanges]) -> void:
 				_notes.append_text(_unsafe_bbcode.sub(c.notes, "", true).strip_edges() + "\n\n")
 			else:
 				_notes.add_text(c.notes.strip_edges() + "\n\n")
-	_notes.get_parent().visible = _notes.get_parsed_text().strip_edges() != ""
+	_notes_box.visible = _notes.get_parsed_text().strip_edges() != ""
 	var force := needs_force()
 	var text := tr("Se actualizan %d plugins; cambian %d archivos. Lo que se pisa o se borra se guarda para poder deshacer la actualización.") % [list.size(), files]
 	if force:
