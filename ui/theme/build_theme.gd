@@ -375,18 +375,14 @@ func _focus_ring(radius: int, color: Color) -> StyleBoxFlat:
 
 func _empty(margin_h: int, margin_v: int) -> StyleBoxEmpty:
 	var e := StyleBoxEmpty.new()
-	e.content_margin_left = margin_h
-	e.content_margin_right = margin_h
-	e.content_margin_top = margin_v
-	e.content_margin_bottom = margin_v
+	e.content_margin_left = margin_h; e.content_margin_right = margin_h
+	e.content_margin_top = margin_v; e.content_margin_bottom = margin_v
 	return e
 
 
 func _line(color: Color, vertical := false) -> StyleBoxLine:
 	var l := StyleBoxLine.new()
-	l.color = color
-	l.thickness = 1
-	l.vertical = vertical
+	l.color = color; l.thickness = 1; l.vertical = vertical
 	return l
 
 
@@ -395,9 +391,7 @@ func _box(color: Color, radius: int = RADIUS, margin_h: int = -1, margin_v: int 
 	b.bg_color = color
 	b.set_corner_radius_all(radius)
 	if margin_h >= 0:
-		b.content_margin_left = margin_h
-		b.content_margin_right = margin_h
+		b.content_margin_left = margin_h; b.content_margin_right = margin_h
 	if margin_v >= 0:
-		b.content_margin_top = margin_v
-		b.content_margin_bottom = margin_v
+		b.content_margin_top = margin_v; b.content_margin_bottom = margin_v
 	return b

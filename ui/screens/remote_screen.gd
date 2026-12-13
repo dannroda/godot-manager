@@ -381,19 +381,7 @@ func _update_inspector() -> void:
 	if selected == null:
 		return
 	%InspName.text = selected.tag
-	var info := PackedStringArray()
-	var day := RemoteFilter.day_of(selected.published_at)
-	if not day.is_empty():
-		info.append(tr("Publicada: %s") % day)
-	if selected.editor_size > 0:
-		info.append(tr("Editor: %s") % String.humanize_size(selected.editor_size))
-	if selected.mono_size > 0:
-		info.append(tr("Mono: %s") % String.humanize_size(selected.mono_size))
-	if selected.templates_size > 0:
-		info.append(tr("Export templates: %s") % String.humanize_size(selected.templates_size))
-	if not selected.editor:
-		info.append(tr("godot-manager no instala el editor de esta versión en este sistema."))
-	%InspInfo.text = "\n".join(info)
+	%InspInfo.text = "\n".join(RemoteFilter.inspector_info(selected))
 	var installed_now := PackedStringArray()
 	var m: RemoteFilter.Marks = _marks.get(selected.tag)
 	if m != null and m.normal:

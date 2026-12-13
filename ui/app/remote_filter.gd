@@ -83,3 +83,19 @@ static func release_url(rel: RemoteVersion) -> String:
 	if not rel.url.is_empty():
 		return rel.url
 	return "https://github.com/godotengine/godot-builds/releases/tag/" + rel.tag.uri_encode()
+
+
+static func inspector_info(rel: RemoteVersion) -> PackedStringArray:
+	var info := PackedStringArray()
+	var day := day_of(rel.published_at)
+	if not day.is_empty():
+		info.append(TranslationServer.translate("Publicada: %s") % day)
+	if rel.editor_size > 0:
+		info.append(TranslationServer.translate("Editor: %s") % String.humanize_size(rel.editor_size))
+	if rel.mono_size > 0:
+		info.append(TranslationServer.translate("Mono: %s") % String.humanize_size(rel.mono_size))
+	if rel.templates_size > 0:
+		info.append(TranslationServer.translate("Export templates: %s") % String.humanize_size(rel.templates_size))
+	if not rel.editor:
+		info.append(TranslationServer.translate("godot-manager no instala el editor de esta versión en este sistema."))
+	return info

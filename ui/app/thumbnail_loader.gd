@@ -70,7 +70,7 @@ static func texture_from_bytes(data: PackedByteArray) -> Texture2D:
 
 static func _show(target: TextureRect, texture: Texture2D, placeholder: CanvasItem = null) -> void:
 	target.texture = texture
-	if placeholder != null and is_instance_valid(placeholder):
+	if is_instance_valid(placeholder):
 		placeholder.visible = false
 
 
