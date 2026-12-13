@@ -4,6 +4,13 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Fixed
+
+- **Plugins panel:** fixed a busy-counter leak that could leave plugin actions permanently disabled, and captured the active project path in confirmation dialogs so switching projects mid-prompt cannot target the wrong project.
+- **Settings:** editing the binary path while a **Test** probe is running now re-enables the button.
+- **Persistence & safety:** migrated UI settings and project lists to atomic JSON writes (with one-way migration from legacy `.cfg` files and `.bak` backup on corruption), replaced `ConfigFile` parsing of `project.godot` and zip `plugin.cfg` files with safe line-based readers, and rejected backslash path traversal in `pluginkit`.
+- **Keyboard navigation & contrast:** switching to **Settings**, opening confirmation/error dialogs, and focusing empty lists now places keyboard focus cleanly; selected rows distinguish keyboard focus from inactive selection; and muted placeholder text meets WCAG AA 4.5:1 contrast.
+
 ## [2.9.1] - 2026-12-12
 
 ### Fixed
