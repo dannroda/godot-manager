@@ -24,6 +24,7 @@ var updates := {}
 var presets: Array[PluginPreset] = []
 
 @onready var _status: Label = %PluginsStatus
+@onready var _list_panel: Control = $ListPanel
 @onready var _rows: VBoxContainer = %Plugins
 @onready var _reload: Button = %Reload
 @onready var _remove_dialog: ConfirmationDialog = %RemoveDialog
@@ -38,7 +39,7 @@ var presets: Array[PluginPreset] = []
 @onready var _preset_name: LineEdit = %PresetName
 @onready var _preset_pin: CheckBox = %PresetPin
 
-var _to_remove: ProjectPlugin
+var _remove_cb: Callable
 
 const PLUGIN_ROW := preload("res://rows/plugin_row.tscn")
 
@@ -58,9 +59,6 @@ func _ready() -> void:
 			load_plugins())
 	# Los presets son los mismos para todos los proyectos: una vez, no por proyecto.
 	load_presets()
-	_remove_dialog.confirmed.connect(func() -> void:
-		if _to_remove != null:
-			remove_plugin(_to_remove))
 	_add.pressed.connect(func() -> void:
 		if project != null:
 			_add_dialog.open_for(project.path))
@@ -167,39 +165,12 @@ func show_plugins(list: Array) -> void:
 		row.link_pressed.connect(func() -> void: _add_dialog.open_for(project.path, p.display_name()))
 		row.pin_pressed.connect(func() -> void: set_pinned(p, not p.pinned))
 		row.remove_pressed.connect(func() -> void: ask_remove(p))
-	_rows.get_parent().get_parent().visible = not plugins.is_empty()
-	var installed := 0
-	var active := 0
-	var broken := 0
-	var pending := 0
-	var assets := 0
-	for p in plugins:
-		if p.pending:
-			pending += 1
-			continue
-		if p.asset:
-			assets += 1
-			continue
-		installed += 1
-		if p.enabled:
-			active += 1
-		if p.has_problems():
-			broken += 1
-	var text := ""
-	if plugins.is_empty():
-		text = tr("El proyecto no tiene plugins en addons/.")
-	elif broken > 0:
-		text = tr("Plugins: %d · activos: %d · con problemas: %d") % [installed, active, broken]
-	else:
-		text = tr("Plugins: %d · activos: %d") % [installed, active]
-	if assets > 0:
-		text += " · " + tr("recursos: %d") % assets
-	if pending > 0:
-		text += " · " + tr("sin instalar: %d") % pending
-	_set_status(text)
-	_install.visible = pending > 0
+	_list_panel.visible = not plugins.is_empty()
+	_set_status(PluginDialogs.status_summary(plugins))
+	var pending := plugins.any(func(p: ProjectPlugin) -> bool: return p.pending)
+	_install.visible = pending
 	_update_all.visible = not updatable().is_empty()
-	_set_busy(busy)
+	_apply_busy()
 
 
 ## Los nombres (de plugins.lock) que tienen una versión nueva y no están fijados.
@@ -231,9 +202,12 @@ func add_plugin(source: String, pin := false) -> CliJob:
 ## Pide confirmación para vincular a `source` el plugin instalado a mano `name`:
 ## se instala encima la más nueva, sin hashes para saber qué se cambió a mano.
 func ask_link(source: String, name: String) -> ConfirmationDialog:
+	var path := project.path if project != null else ""
 	return _ask("LinkDialog", tr("Vincular plugin"),
 		tr("¿Vincular «%s» a %s?\nSe instala encima la versión más nueva que ande con este Godot: se pierden los cambios hechos a mano en sus archivos.") % [name, source],
-		tr("Vincular e instalar"), true, func() -> void: link_plugin(source, name))
+		tr("Vincular e instalar"), true, func() -> void:
+			if project != null and project.path == path:
+				link_plugin(source, name))
 
 
 ## Vincula y, si en sus carpetas quedan archivos que no son de la versión
@@ -263,10 +237,12 @@ func offer_clean(p: ProjectPlugin) -> void:
 	var files: PackedStringArray = r.value
 	if files.is_empty():
 		return
+	var clean_path := project.path
 	_ask("CleanDialog", tr("Archivos de más"),
 		tr("Estos archivos de «%s» no son de la versión que se instaló: restos de la instalación a mano, o archivos que creó el plugin (como su configuración).\n\n%s\n\n¿Borrarlos?") % [p.display_name(), files_list(files)],
 		tr("Borrar"), true, func() -> void:
-			_write(GmCommands.plugin_clean(project.path, p.managed_name), tr("Se borraron %d archivos de «%s».") % [files.size(), p.display_name()]))
+			if project != null and project.path == clean_path:
+				_write(GmCommands.plugin_clean(clean_path, p.managed_name), tr("Se borraron %d archivos de «%s».") % [files.size(), p.display_name()]))
 
 
 ## Muestra qué archivos cambia la actualización (`update --dry-run`) y pide
@@ -335,19 +311,17 @@ func check_plugins(names: PackedStringArray) -> void:
 		_set_status(tr("%s Los plugins cargan sin errores.") % before)
 		return
 	_set_status(tr("Después de actualizar, con errores: %s") % ", ".join(PackedStringArray(broken.keys())))
-	var lines: PackedStringArray = []
-	var undo: ProjectPlugin = null
-	for name: String in broken:
-		lines.append("%s:\n  %s" % [name, "\n  ".join((broken[name] as PackedStringArray).slice(0, 5))])
-		for p in plugins:
-			if undo == null and p.managed_name == name and not p.rollback_version.is_empty():
-				undo = p
-	var text := tr("Después de actualizar, estos plugins tienen errores de scripts:\n\n%s") % "\n\n".join(lines)
+	var report := PluginDialogs.broken_report(broken, plugins)
+	var text: String = report["text"]
+	var undo: ProjectPlugin = report["undo"]
 	if undo == null:
 		_ask("BrokenDialog", tr("Plugins con errores"), text, tr("Aceptar"), false, func() -> void: pass)
 		return
+	var broken_path := project.path
 	_ask("BrokenDialog", tr("Plugins con errores"), text + "\n\n" + tr("¿Volver «%s» a %s?") % [undo.display_name(), undo.rollback_version],
-		tr("Deshacer actualización"), true, func() -> void: rollback_plugin(undo))
+		tr("Deshacer actualización"), true, func() -> void:
+			if project != null and project.path == broken_path:
+				rollback_plugin(undo))
 
 
 ## Pide al CLI qué se perdería al volver `p` atrás (`rollback --dry-run`) y pregunta.
@@ -371,46 +345,22 @@ func preview_rollback(p: ProjectPlugin) -> void:
 ## actualización; `list`: lo que dijo `rollback --dry-run` (los que vuelven
 ## juntos y los cambios a mano que se pierden).
 func ask_rollback(p: ProjectPlugin, list: Array[PluginChanges] = []) -> ConfirmationDialog:
-	var text := tr("¿Volver «%s» a %s?\nSe borra lo que agregó la actualización y vuelve lo que pisó o borró.") % [p.display_name(), p.rollback_version]
-	var others: PackedStringArray = []
-	var lost: PackedStringArray = []
-	for c in list:
-		if c.name != p.managed_name:
-			others.append("%s %s" % [c.name, c.version])
-		lost.append_array(c.lost)
-	if not others.is_empty():
-		text += "\n" + tr("Vuelve también (se actualizó junto con este): %s") % ", ".join(others)
-	if not lost.is_empty():
-		text += "\n\n" + tr("Se pierden los cambios a mano en:\n%s") % files_list(lost)
-	return _ask("RollbackDialog", tr("Deshacer actualización"), text, tr("Deshacer"), not lost.is_empty(),
-		func() -> void: rollback_plugin(p))
+	var prompt := PluginDialogs.rollback_prompt(p, list)
+	var rollback_path := project.path if project != null else ""
+	return _ask("RollbackDialog", tr("Deshacer actualización"), prompt["text"], tr("Deshacer"), prompt["danger"],
+		func() -> void:
+			if project != null and project.path == rollback_path:
+				rollback_plugin(p))
 
 
 ## Hasta `shown` rutas, una por línea, y cuántas más.
 static func files_list(files: PackedStringArray, shown := 12) -> String:
-	var text := "\n".join(files.slice(0, shown))
-	if files.size() > shown:
-		text += "\n" + TranslationServer.translate("y %d más") % (files.size() - shown)
-	return text
+	return PluginDialogs.files_list(files, shown)
 
 
 ## Un diálogo de confirmación que se borra solo al cerrarse.
 func _ask(node_name: String, title: String, text: String, ok_text: String, danger: bool, on_ok: Callable) -> ConfirmationDialog:
-	var ask := ConfirmationDialog.new()
-	ask.name = node_name
-	ask.title = title
-	ask.dialog_text = text
-	ask.ok_button_text = ok_text
-	if danger:
-		ask.get_ok_button().theme_type_variation = &"DangerButton"
-	add_child(ask)
-	ask.confirmed.connect(on_ok)
-	ask.visibility_changed.connect(func() -> void:
-		if not ask.visible:
-			ask.queue_free())
-	ask.popup_centered()
-	ask.get_cancel_button().grab_focus()
-	return ask
+	return PluginDialogs.ask(self, node_name, title, text, ok_text, danger, on_ok)
 
 
 ## Corre una lectura del CLI con el panel ocupado y `status` en la línea de
@@ -445,6 +395,8 @@ func apply_preset(preset: PluginPreset) -> CliJob:
 
 func save_preset(name: String, pin: bool) -> CliJob:
 	var job := await _write(GmCommands.preset_save(project.path, name, pin), tr("Se guardó el preset «%s».") % name, false)
+	if not is_instance_valid(self):
+		return job
 	load_presets()
 	return job
 
@@ -487,24 +439,14 @@ func show_updates(list: Array) -> void:
 
 ## Pide confirmación para desinstalar `p`.
 func ask_remove(p: ProjectPlugin) -> void:
-	_to_remove = p
-	if p.pending:
-		_remove_dialog.dialog_text = tr("¿Sacar «%s» de plugins.json?\nTodavía no está instalado.") % p.display_name()
-	elif p.missing:
-		_remove_dialog.dialog_text = tr("¿Quitar «%s» de project.godot?\nSu carpeta ya no existe.") % p.display_name()
-	elif p.asset:
-		_remove_dialog.dialog_text = tr("¿Desinstalar «%s»?\nSe borran sus carpetas:\n%s\n\nNo se puede deshacer.") % [
-			p.display_name(), "\n".join(p.folders)]
-	else:
-		_remove_dialog.dialog_text = tr("¿Desinstalar «%s»?\nSe desactiva y se borra la carpeta:\n%s\n\nNo se puede deshacer.") % [
-			p.display_name(), p.path]
-	# El botón dice lo que hace: Quitar solo saca la entrada; Desinstalar borra.
-	var deletes := p.asset or not (p.pending or p.missing)
-	_remove_dialog.ok_button_text = tr("Desinstalar") if deletes else tr("Quitar")
-	_remove_dialog.get_ok_button().theme_type_variation = &"DangerButton" if deletes else &""
-	_remove_dialog.reset_size()
-	_remove_dialog.popup_centered()
-	_remove_dialog.get_cancel_button().grab_focus()
+	var path := project.path if project != null else ""
+	if _remove_cb.is_valid() and _remove_dialog.confirmed.is_connected(_remove_cb):
+		_remove_dialog.confirmed.disconnect(_remove_cb)
+	_remove_cb = func() -> void:
+		if project != null and project.path == path:
+			remove_plugin(p)
+	_remove_dialog.confirmed.connect(_remove_cb, CONNECT_ONE_SHOT)
+	PluginDialogs.configure_remove_dialog(_remove_dialog, p)
 
 
 func _on_preset_menu(id: int) -> void:
@@ -562,9 +504,7 @@ func _write(args: PackedStringArray, done_text: String, reload := true) -> CliJo
 
 ## Las primeras carpetas y cuántas más ("A, B y 5 más").
 static func folders_summary(folders: PackedStringArray, shown := 2) -> String:
-	if folders.size() <= shown + 1:
-		return ", ".join(folders)
-	return TranslationServer.translate("%s y %d más") % [", ".join(folders.slice(0, shown)), folders.size() - shown]
+	return PluginDialogs.folders_summary(folders, shown)
 
 
 func _set_busy(value: bool) -> void:
@@ -589,6 +529,4 @@ func _set_status(text: String) -> void:
 func _error_text(err: CliError, job: CliJob) -> String:
 	if err == null:
 		return tr("godot-manager terminó con código %d") % job.exit_code
-	if err.code == "unknown_command" or (err.code == "invalid_args" and err.message.contains("subcomando desconocido")):
-		return tr("Este godot-manager no maneja esto: hace falta una versión más nueva (Ajustes).")
 	return err.message

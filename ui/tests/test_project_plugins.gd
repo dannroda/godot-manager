@@ -339,3 +339,36 @@ func test_save_preset_and_pending_with_cli() -> void:
 	assert_eq(dialog.presets.size(), 1)
 	assert_eq(dialog.presets[0].summary(), "later")
 	fx.teardown()
+
+
+func test_show_plugins_while_busy_does_not_leak_busy_count() -> void:
+	dialog._set_busy(true)
+	assert_true(dialog.busy)
+	dialog.show_plugins([_plugin("a")] as Array[ProjectPlugin])
+	assert_true((_rows()[0].find_child("Remove", true, false) as Button).disabled)
+	dialog._set_busy(false)
+	assert_false(dialog.busy, "show_plugins() no debe incrementar _busy_count")
+	assert_false((_rows()[0].find_child("Remove", true, false) as Button).disabled)
+
+
+func test_confirm_dialog_ignores_project_switch() -> void:
+	var a := ProjectEntry.new()
+	a.path = "/tmp/project_a"
+	a.name = "A"
+	var b := ProjectEntry.new()
+	b.path = "/tmp/project_b"
+	b.name = "B"
+	dialog.fill(a)
+	var p := _plugin("x")
+	p.managed_name = "x"
+	p.rollback_version = "1.0.0"
+	var ask_rem: ConfirmationDialog = dialog.get_node("%RemoveDialog")
+	dialog.ask_remove(p)
+	var ask_rb := dialog.ask_rollback(p)
+	dialog.fill(b)
+	var before := GmCli.history.size()
+	ask_rem.confirmed.emit()
+	ask_rb.confirmed.emit()
+	ask_rem.hide()
+	ask_rb.hide()
+	assert_eq(GmCli.history.size(), before, "al cambiar de proyecto, confirmar no debe correr comandos")
