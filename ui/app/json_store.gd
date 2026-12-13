@@ -59,14 +59,14 @@ static func parse_legacy_ini(text: String) -> Dictionary:
 			return {"ok": false, "data": {}}
 		var key := line.left(eq).strip_edges()
 		var raw_val := line.substr(eq + 1).strip_edges()
-		var parsed := _parse_ini_value(raw_val)
+		var parsed := parse_ini_value(raw_val)
 		if not parsed.ok:
 			return {"ok": false, "data": {}}
 		(sections[section] as Dictionary)[key] = parsed.value
 	return {"ok": saw_section, "data": sections}
 
 
-static func _parse_ini_value(raw: String) -> Dictionary:
+static func parse_ini_value(raw: String) -> Dictionary:
 	if raw == "true":
 		return {"ok": true, "value": true}
 	if raw == "false":

@@ -88,6 +88,9 @@ func test_read_missing_and_broken() -> void:
 	var b := ProjectEntry.read(_project("roto", "[application\nconfig/name=\"x"))
 	assert_true(b.unreadable)
 	assert_eq(b.name, "roto")
+	var obj := ProjectEntry.read(_project("con_obj", "config_version=5\n[application]\nconfig/name=\"Seguro\"\n[input]\nsaltar={\"events\": [Object(Node)]}\n"))
+	assert_false(obj.unreadable)
+	assert_eq(obj.name, "Seguro")
 
 
 func test_icon_paths() -> void:

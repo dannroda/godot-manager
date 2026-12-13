@@ -44,19 +44,55 @@ static func read(dir: String) -> ProjectEntry:
 		e.missing = true
 		return e
 	e.modified = FileAccess.get_modified_time(file)
-	var cfg := ConfigFile.new()
-	if cfg.load(file) != OK:
+	var parsed := _read_project_godot(FileAccess.get_file_as_string(file))
+	if not parsed.ok:
 		e.unreadable = true
 		return e
-	e._config_version = int(cfg.get_value("", "config_version", 0))
-	var n := str(cfg.get_value("application", "config/name", "")).strip_edges()
+	e._config_version = int(parsed.config_version)
+	var n := str(parsed.name).strip_edges()
 	if not n.is_empty():
 		e.name = n
-	var feats: Variant = cfg.get_value("application", "config/features", PackedStringArray())
-	if feats is PackedStringArray:
-		e.features = feats
-	e.icon_path = resolve_res(e.path, str(cfg.get_value("application", "config/icon", "")))
+	e.features = parsed.features
+	e.icon_path = resolve_res(e.path, str(parsed.icon))
 	return e
+
+
+static func _read_project_godot(text: String) -> Dictionary:
+	var out := {"ok": true, "config_version": 0, "name": "", "features": PackedStringArray(), "icon": ""}
+	var section := ""
+	for raw_line: String in text.split("\n"):
+		var line := raw_line.strip_edges()
+		if line.is_empty() or line.begins_with(";"):
+			continue
+		if line.begins_with("["):
+			if not line.ends_with("]"):
+				out.ok = false
+				return out
+			section = line.substr(1, line.length() - 2).strip_edges()
+			continue
+		if not line.contains("="):
+			continue
+		var eq := line.find("=")
+		var key := line.left(eq).strip_edges()
+		var raw_val := line.substr(eq + 1).strip_edges()
+		if section.is_empty() and key == "config_version":
+			var v := JsonStore.parse_ini_value(raw_val)
+			if not v.ok or not v.value is int:
+				out.ok = false
+				return out
+			out.config_version = v.value
+		elif section == "application" and key in ["config/name", "config/features", "config/icon"]:
+			var v := JsonStore.parse_ini_value(raw_val)
+			if not v.ok:
+				out.ok = false
+				return out
+			if key == "config/name" and v.value is String:
+				out.name = v.value
+			elif key == "config/features" and v.value is PackedStringArray:
+				out.features = v.value
+			elif key == "config/icon" and v.value is String:
+				out.icon = v.value
+	return out
 
 
 ## `res://icon.svg` → `<proyecto>/icon.svg`. Los `uid://` no se resuelven
