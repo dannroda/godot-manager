@@ -1,7 +1,7 @@
 {
   "max": {
     "gd_hardcoded_colors": 0,
-    "gd_max_file_lines": 597,
+    "gd_max_file_lines": 400,
     "gd_old_cli_compat_markers": 0,
     "gd_screen_bool_flags": 1,
     "gd_versions_changed_emits": 1,
@@ -22,7 +22,6 @@
   "allow_unused_gd": [
     "ui/cli/cli_event.gd:is_final",
     "ui/rows/list_state.gd:action_labels",
-    "ui/rows/list_state.gd:first_action",
     "ui/screens/projects_screen.gd:is_resolving"
   ]
 }

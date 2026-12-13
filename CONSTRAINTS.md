@@ -162,7 +162,7 @@ mismo commit.
 
 | Qué | Regla | Motivo | Dueño | Vence |
 |---|---|---|---|---|
-| `CliEvent.is_final`, `ListState.action_labels`, `ListState.first_action`, `ProjectsScreen.is_resolving`, usadas solo por tests (en `allow_unused_gd`) | Piso: sin código muerto | Los tests las usan para leer el estado sin tocar nodos internos | mantenedor (dannroda) | 2027-06-01 (revisar si siguen haciendo falta) |
+| `CliEvent.is_final`, `ListState.action_labels`, `ProjectsScreen.is_resolving`, usadas solo por tests (en `allow_unused_gd`) | Piso: sin código muerto | Los tests las usan para leer el estado sin tocar nodos internos | mantenedor (dannroda) | 2027-06-01 (revisar si siguen haciendo falta) |
 | `tools/packaging.go` fuera de `gofmt` | Piso: gofmt | `gofmt` reescribe mal la lista de su comentario de uso | mantenedor (dannroda) | 2027-01-31 (rehacer el comentario) |
 | `ui/addons/` fuera de gitleaks (`.gitleaks.toml`) | Piso: secretos | Addons de terceros; sus constantes `KEY_*` son falsos positivos | mantenedor (dannroda) | 2027-06-01 |
 | Los números de `max` por encima de su meta | Números | Son la deuda de `docs/AUDIT.md`; bajan con cada arreglo y `-ratchet` | mantenedor (dannroda) | 2027-03-31 |
