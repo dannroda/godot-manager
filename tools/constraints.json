@@ -1,7 +1,7 @@
 {
   "max": {
-    "gd_hardcoded_colors": 4,
-    "gd_max_file_lines": 636,
+    "gd_hardcoded_colors": 0,
+    "gd_max_file_lines": 598,
     "gd_old_cli_compat_markers": 0,
     "gd_screen_bool_flags": 1,
     "gd_versions_changed_emits": 1,
@@ -16,8 +16,8 @@
   "min": {
     "go_coverage_percent": 49.6,
     "go_tests": 62,
-    "gui_tests": 246,
-    "pluginkit_checks_calls": 228
+    "gui_tests": 252,
+    "pluginkit_checks_calls": 233
   },
   "allow_unused_gd": [
     "ui/cli/cli_event.gd:is_final",
