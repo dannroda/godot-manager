@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-13
+
 ### Fixed
 
 - **Plugins panel:** fixed a busy-counter leak that could leave plugin actions permanently disabled, and captured the active project path in confirmation dialogs so switching projects mid-prompt cannot target the wrong project.
