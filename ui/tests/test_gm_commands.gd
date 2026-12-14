@@ -60,6 +60,8 @@ func test_launch_and_open_project() -> void:
 	assert_eq(GmCommands.launch("4.3", ["-p"]), PackedStringArray(["--json", "launch", "--detach", "4.3", "-p"]))
 	assert_eq(GmCommands.open_project("/home/yo/a b"),
 		PackedStringArray(["--json", "--dir", "/home/yo/a b", "run", "--detach", "-e"]))
+	assert_eq(GmCommands.run_project("/p", ["--display-driver", "x11"]),
+		PackedStringArray(["--json", "--dir", "/p", "run", "--detach", "--display-driver", "x11"]), "extra va a Godot")
 
 
 func test_plugins() -> void:

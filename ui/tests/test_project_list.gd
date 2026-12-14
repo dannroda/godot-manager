@@ -153,6 +153,19 @@ func test_save_and_load() -> void:
 	assert_eq(empty.sort, ProjectList.Sort.MODIFIED)
 
 
+func test_display_drivers_saved_per_project() -> void:
+	var l := ProjectList.new()
+	l.add_all(PackedStringArray(["/a/uno", "/b/dos"]))
+	l.display_drivers = {"/a/uno": "x11", "/b/dos": "wayland"}
+	assert_eq(l.save(CFG), OK)
+	var r := ProjectList.load_from(CFG)
+	assert_eq(r.display_drivers, {"/a/uno": "x11", "/b/dos": "wayland"})
+	r.remove("/b/dos")
+	assert_eq(r.display_drivers, {"/a/uno": "x11"}, "quitar el proyecto borra su elección")
+	JsonStore.write_atomic(CFG, {"paths": ["/a/uno"], "display_drivers": {"/a/uno": "metal", "/z": "x11"}}, false)
+	assert_eq(ProjectList.load_from(CFG).display_drivers, {}, "valores raros y proyectos que no están: afuera")
+
+
 func test_legacy_ini_and_corrupt_backup() -> void:
 	var f := FileAccess.open(CFG, FileAccess.WRITE)
 	f.store_string("[projects]\npaths=PackedStringArray(\"/x/one\", \"/x/two\")\nlast_scan_dir=\"/x\"\nsort=2\n")

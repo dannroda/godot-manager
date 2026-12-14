@@ -89,6 +89,23 @@ func test_add_select_and_persist() -> void:
 	other.queue_free()
 
 
+func test_display_driver_selector_and_foldable_plugins() -> void:
+	var a := _project("a", "Alfa")
+	screen.add_project(a)
+	var pick: OptionButton = screen.get_node("%DisplayDriver")
+	assert_eq(pick.selected, 0, "Automático por defecto")
+	pick.select(2)
+	pick.item_selected.emit(2)
+	var other := _new_screen()
+	assert_eq(other.list.display_drivers, {a: "x11"}, "se guardó")
+	other._select(other.entries[0])
+	assert_eq((other.get_node("%DisplayDriver") as OptionButton).selected, 2, "el panel muestra la elección")
+	other.queue_free()
+	pick.item_selected.emit(0)
+	assert_eq(screen.list.display_drivers, {}, "Automático la borra")
+	assert_true((screen.get_node("%PluginsFold") as FoldableContainer).visible, "los plugins van en un plegable")
+
+
 func test_add_folder_without_project() -> void:
 	DirAccess.make_dir_recursive_absolute(root.path_join("vacia"))
 	assert_false(screen.add_project(root.path_join("vacia")))

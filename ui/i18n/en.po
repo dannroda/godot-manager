@@ -1814,3 +1814,27 @@ msgstr "Changes made by hand are lost in:\n%s"
 
 msgid "y %d más"
 msgstr "and %d more"
+
+#: screens/projects_screen.tscn
+msgid "Servidor gráfico"
+msgstr "Display server"
+
+#: screens/projects_screen.tscn
+msgid "Automático"
+msgstr "Automatic"
+
+#: screens/projects_screen.tscn
+msgid "Solo en Linux: fuerza Wayland o X11 al abrir y correr este proyecto (--display-driver). Wayland necesita Godot 4.3 o más nuevo."
+msgstr "Linux only: forces Wayland or X11 when opening and running this project (--display-driver). Wayland needs Godot 4.3 or newer."
+
+#: screens/projects_screen.tscn
+msgid "Wayland"
+msgstr "Wayland"
+
+#: screens/projects_screen.tscn
+msgid "X11"
+msgstr "X11"
+
+#: screens/projects_screen.tscn
+msgid "Plugins"
+msgstr "Plugins"

@@ -90,6 +90,7 @@ func _ready() -> void:
 	%Run.pressed.connect(func() -> void: open_selected(false))
 	%ImportPM.pressed.connect(func() -> void: import_from_pm(ProjectList.pm_config_path()))
 	%ChangeVersion.pressed.connect(open_change_version)
+	ProjectFlows.setup_display_driver(self)
 	%InstallDialog.install_requested.connect(install_requested.emit)
 	_resolver.status_updated.connect(_update_row)
 	_resolver.all_finished.connect(func() -> void:
@@ -353,8 +354,9 @@ func _select(e: ProjectEntry) -> void:
 	if changed:
 		# Los plugins del seleccionado, en el panel (no los de uno que falta).
 		var plugins: ProjectPlugins = %Plugins
-		plugins.visible = e != null and not e.missing
-		if plugins.visible:
+		var fold: FoldableContainer = %PluginsFold
+		fold.visible = e != null and not e.missing
+		if fold.visible:
 			plugins.open_for(e)
 		selection_changed.emit(e)
 

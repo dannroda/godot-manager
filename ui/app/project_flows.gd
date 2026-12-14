@@ -9,7 +9,9 @@ static func open_selected(screen: Control, edit: bool) -> CliJob:
 	if screen.selected == null or screen.selected.missing:
 		return null
 	var e: ProjectEntry = screen.selected
-	var job := GmCli.read(GmCommands.open_project(e.path) if edit else GmCommands.run_project(e.path))
+	var driver: String = screen.list.display_drivers.get(e.path, "") if OS.get_name() == "Linux" else ""
+	var extra := PackedStringArray() if driver.is_empty() else PackedStringArray(["--display-driver", driver])
+	var job := GmCli.read(GmCommands.open_project(e.path, extra) if edit else GmCommands.run_project(e.path, extra))
 	job.notify_on_error = false
 	screen._set_status((TranslationServer.translate("Abriendo «%s»…") if edit else TranslationServer.translate("Corriendo «%s»…")) % e.name)
 	await job.finished
@@ -249,4 +251,19 @@ static func update_inspector(screen: Control) -> void:
 		uses.text = TranslationServer.translate("Abre con %s") % st.text() if has_version else ("⚠ " + st.text() if st.is_error() else st.text())
 		uses.theme_type_variation = &"ErrorLabel" if st.is_error() else &""
 	(screen.get_node("%Open") as Button).text = TranslationServer.translate("Abrir en %s") % st.resolution.version if has_version else TranslationServer.translate("Abrir")
+	var driver: String = screen.list.display_drivers.get(sel.path, "")
+	(screen.get_node("%DisplayDriver") as OptionButton).select(ProjectList.DISPLAY_DRIVERS.find(driver) + 1)
+
+
+## Linux: el selector Automático/Wayland/X11 del panel guarda la elección del proyecto seleccionado.
+static func setup_display_driver(screen: Control) -> void:
+	screen.get_node("%DisplayRow").visible = OS.get_name() == "Linux"
+	(screen.get_node("%DisplayDriver") as OptionButton).item_selected.connect(func(i: int) -> void:
+		if screen.selected == null:
+			return
+		if i == 0:
+			screen.list.display_drivers.erase(screen.selected.path)
+		else:
+			screen.list.display_drivers[screen.selected.path] = ProjectList.DISPLAY_DRIVERS[i - 1]
+		screen._save())
 

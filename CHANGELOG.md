@@ -4,6 +4,14 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **Wayland or X11 per project (Linux):** the project panel has a **Display server** choice (Automatic, Wayland, X11). **Open** and **Run** pass it to Godot as `--display-driver`; Automatic leaves Godot's own choice. Wayland needs Godot 4.3 or newer. The plugin list in the panel can now be folded.
+
+### Fixed
+
+- **ForgeAgent and AnvilMcp 0.7:** the plugin list no longer flags them when their shared library moves into `addons/anvil_mcp/common`. From 0.7.0 on, it checks AnvilMcp against that folder and no longer requires ForgeAgent to be on the same version.
+
 ## [2.9.2] - 2026-12-13
 
 ### Fixed
@@ -11,7 +19,6 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 - **Plugins panel:** fixed a busy-counter leak that could leave plugin actions permanently disabled, and captured the active project path in confirmation dialogs so switching projects mid-prompt cannot target the wrong project.
 - **Settings:** editing the binary path while a **Test** probe is running now re-enables the button.
 - **Persistence & safety:** migrated UI settings and project lists to atomic JSON writes (with one-way migration from legacy `.cfg` files and `.bak` backup on corruption), replaced `ConfigFile` parsing of `project.godot` and zip `plugin.cfg` files with safe line-based readers, and rejected backslash path traversal in `pluginkit`.
-- **ForgeAgent and AnvilMcp 0.7:** the plugin list no longer flags them when their shared library moves into `addons/anvil_mcp/common`. From 0.7.0 on, it checks AnvilMcp against that folder and no longer requires ForgeAgent to be on the same version.
 - **Keyboard navigation & contrast:** switching to **Settings**, opening confirmation/error dialogs, and focusing empty lists now places keyboard focus cleanly; selected rows distinguish keyboard focus from inactive selection; and muted placeholder text meets WCAG AA 4.5:1 contrast.
 
 ## [2.9.1] - 2026-12-12

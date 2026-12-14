@@ -9,6 +9,7 @@ const PATH := "user://projects.cfg"
 const SCAN_DEPTH := 5
 ## Carpetas que el escaneo no recorre (además de las que empiezan con punto,
 ## como .godot y .git).
+const DISPLAY_DRIVERS: PackedStringArray = ["wayland", "x11"]
 const SKIP_DIRS: PackedStringArray = ["node_modules", "__pycache__"]
 
 ## STATUS: primero los que no se pueden abrir (versión sin instalar o error).
@@ -25,6 +26,8 @@ var paths := PackedStringArray()
 ## Última carpeta escaneada, para abrir ahí el selector la próxima vez.
 var last_scan_dir := ""
 var sort := Sort.MODIFIED
+## Linux: servidor gráfico forzado por proyecto (ruta -> uno de DISPLAY_DRIVERS); sin entrada, el de Godot.
+var display_drivers := {}
 ## true si el archivo del disco estaba corrupto al cargar (al guardar hace copia .bak).
 var corrupted := false
 
@@ -51,6 +54,7 @@ func remove(dir: String) -> bool:
 	var i := paths.find(ProjectEntry.normalize(dir))
 	if i < 0:
 		return false
+	display_drivers.erase(paths[i])
 	paths.remove_at(i)
 	return true
 
@@ -65,6 +69,7 @@ func save(path := PATH) -> Error:
 		"paths": Array(paths),
 		"last_scan_dir": last_scan_dir,
 		"sort": Sort.keys()[sort],
+		"display_drivers": display_drivers,
 	}
 	var err := JsonStore.write_atomic(path, doc, corrupted)
 	if err == OK:
@@ -96,6 +101,11 @@ static func load_from(path := PATH) -> ProjectList:
 		l.add_all(arr)
 	l.last_scan_dir = str(data.get("last_scan_dir", ""))
 	l.sort = _parse_sort(data.get("sort", Sort.MODIFIED))
+	var drivers: Variant = data.get("display_drivers", {})
+	if drivers is Dictionary:
+		for dir: Variant in drivers:
+			if l.has(str(dir)) and str(drivers[dir]) in DISPLAY_DRIVERS:
+				l.display_drivers[ProjectEntry.normalize(str(dir))] = str(drivers[dir])
 	return l
 
 

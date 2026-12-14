@@ -120,14 +120,14 @@ static func launch(version: String, extra: PackedStringArray = [], dir := "") ->
 	return args
 
 
-## Abre el proyecto de `dir` en el editor con la versión que le corresponde.
-static func open_project(dir: String) -> PackedStringArray:
-	return _with_dir(dir, ["run", "--detach", "-e"])
+## Abre el proyecto de `dir` en el editor con la versión que le corresponde; `extra` va a Godot.
+static func open_project(dir: String, extra: PackedStringArray = []) -> PackedStringArray:
+	return _with_dir(dir, PackedStringArray(["run", "--detach", "-e"]) + extra)
 
 
-## Corre el proyecto de `dir` (sin editor) con la versión que le corresponde.
-static func run_project(dir: String) -> PackedStringArray:
-	return _with_dir(dir, ["run", "--detach"])
+## Corre el proyecto de `dir` (sin editor) con la versión que le corresponde; `extra` va a Godot.
+static func run_project(dir: String, extra: PackedStringArray = []) -> PackedStringArray:
+	return _with_dir(dir, PackedStringArray(["run", "--detach"]) + extra)
 
 
 ## Los plugins del proyecto de `dir`.
