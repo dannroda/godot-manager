@@ -357,3 +357,33 @@ func TestSharedLibVersion(t *testing.T) {
 		}
 	}
 }
+
+// Desde la 0.7.0 la librería está en addons/anvil_mcp/common y las versiones de los dos divergen.
+func TestSharedLibVersionSplit(t *testing.T) {
+	proj := t.TempDir()
+	cfg := func(v string) string { return "[plugin]\nname=\"P\"\nscript=\"p.gd\"\nversion=\"" + v + "\"\n" }
+	writeFiles(t, proj, map[string]string{
+		"project.godot":                 "",
+		"addons/forge_agent/plugin.cfg": cfg("0.7.1"), "addons/forge_agent/p.gd": "",
+		"addons/anvil_mcp/plugin.cfg": cfg("0.7.0"), "addons/anvil_mcp/p.gd": "",
+		"addons/anvil_mcp/common/version.cfg": "[plugin]\nversion=\"0.7.0\"\n",
+	})
+	problems := func() map[string][]string {
+		ps, err := projectPlugins(proj)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := map[string][]string{}
+		for _, p := range ps {
+			m[p.ID] = p.Problems
+		}
+		return m
+	}
+	if got := problems(); len(got["forge_agent"])+len(got["anvil_mcp"]) > 0 {
+		t.Errorf("0.7.1 con AnvilMcp 0.7.0 y su common: %v", got)
+	}
+	writeFiles(t, proj, map[string]string{"addons/anvil_mcp/common/version.cfg": "[plugin]\nversion=\"0.6.7\"\n"})
+	if got := problems(); len(got["anvil_mcp"]) != 1 || !strings.Contains(got["anvil_mcp"][0], "anvil_mcp/common") || len(got["forge_agent"]) > 0 {
+		t.Errorf("common en otra versión: %v", got)
+	}
+}

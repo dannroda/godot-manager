@@ -596,14 +596,23 @@ func removeManaged(proj, arg string) (map[string]any, bool, error) {
 }
 
 // Plugin -> la carpeta sin plugin.cfg que comparte y que tiene que estar en su misma versión.
-// shortcut: solo godot-agent 0.5 (ForgeAgent y AnvilMcp); si otro plugin hace lo mismo, que lo
+// godot-agent 0.5-0.6: ForgeAgent y AnvilMcp comparten addons/forge_anvil_common. Desde la 0.7.0
+// la librería va en addons/anvil_mcp/common y ForgeAgent controla él mismo el rango de AnvilMcp.
+// shortcut: solo ForgeAgent y AnvilMcp; si otro plugin hace lo mismo, que lo
 // diga en su plugin.cfg en vez de sumarlo acá.
 func checkSharedVersion(proj string, ps []plugin) {
 	for i := range ps {
 		if (ps[i].ID != "forge_agent" && ps[i].ID != "anvil_mcp") || ps[i].Version == "" {
 			continue
 		}
+		split := compareTags(ps[i].Version+"-stable", "0.7.0-stable") >= 0
+		if split && ps[i].ID == "forge_agent" {
+			continue
+		}
 		lib := "forge_anvil_common"
+		if split {
+			lib = "anvil_mcp/common"
+		}
 		data, err := os.ReadFile(filepath.Join(proj, "addons", lib, "version.cfg"))
 		if err != nil {
 			ps[i].Problems = append(ps[i].Problems, fmt.Sprintf("falta addons/%s/version.cfg, que necesita", lib))
