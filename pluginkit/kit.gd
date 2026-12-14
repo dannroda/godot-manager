@@ -79,7 +79,7 @@ func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = 
 	if name.is_empty():
 		name = source.name
 	var manifest := Lockfile.read_manifest(project)
-	if manifest.has(name) and manifest[name].get("source", "") != source.source:
+	if manifest.has(name) and Sources.parse(str(manifest[name].get("source", ""))).get("source", "") != source.source:
 		return _fail("name_taken", {"name": name, "source": manifest[name].get("source", "")})
 	var listed := await Resolver.releases(http, source)
 	if listed.has("error"):
@@ -129,7 +129,7 @@ func install() -> Dictionary:
 		var release: Dictionary
 		var expected := ""
 		var locked_ver := str(locked.get("version", ""))
-		if not locked.is_empty() and locked.get("source") == source.source and (requested.is_empty() or Versions.same(requested, locked_ver)):
+		if not locked.is_empty() and Sources.parse(str(locked.get("source", ""))).get("source", "") == source.source and (requested.is_empty() or Versions.same(requested, locked_ver)):
 			var state := Installer.check(project, locked)
 			# Un archivo cambiado a mano es config local: solo se reinstala si falta alguno.
 			if state.missing.is_empty():

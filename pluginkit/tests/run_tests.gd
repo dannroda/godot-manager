@@ -238,10 +238,10 @@ func test_github_releases() -> void:
 
 
 func test_github_asset_prefix() -> void:
-	var anvil := Sources.parse("github:dannroda/godot-agent#anvil-mcp")
+	var anvil := Sources.parse("github:test/godot-agent#anvil-mcp")
 	eq(anvil.name, "anvil-mcp", "con #prefijo se llama como el prefijo")
-	eq(anvil.source, "github:dannroda/godot-agent#anvil-mcp", "la fuente guarda el prefijo")
-	eq(Sources.split_version("github:dannroda/godot-agent#anvil-mcp@v0.5.0")[1], "v0.5.0", "con @versión")
+	eq(anvil.source, "github:test/godot-agent#anvil-mcp", "la fuente guarda el prefijo")
+	eq(Sources.split_version("github:test/godot-agent#anvil-mcp@v0.5.0")[1], "v0.5.0", "con @versión")
 	check(Sources.parse("store:a/b#x").has("error"), "#prefijo solo en GitHub")
 	check(Sources.parse("github:a/b#").has("error"), "prefijo vacío")
 	check(Sources.parse("github:a/b#../x").has("error"), "prefijo con /")
@@ -252,7 +252,7 @@ func test_github_asset_prefix() -> void:
 		{"name": "update-from-0.4-v0.5.0.zip", "browser_download_url": "bridge"},
 	]
 	var data := [{"tag_name": "v0.5.0", "assets": assets, "zipball_url": "code"}]
-	eq(Sources.releases(Sources.parse("github:dannroda/godot-agent"), data)[0].url, "harness", "sin prefijo, el que empieza con el nombre del repo")
+	eq(Sources.releases(Sources.parse("github:test/godot-agent"), data)[0].url, "harness", "sin prefijo, el que empieza con el nombre del repo")
 	eq(Sources.releases(anvil, data)[0].url, "anvil", "con prefijo, el suyo")
 	eq(Sources.github_releases(data, "nada").size(), 0, "sin el zip pedido no hay release")
 	eq(Sources.github_releases([{"tag_name": "v1", "assets": [assets[2]], "zipball_url": "code"}])[0].url, "code", "update-from-* no se instala nunca")
@@ -583,7 +583,7 @@ func agent_kit(project: String) -> Kit:
 			{"name": "anvil-mcp-v%s.zip" % v, "browser_download_url": "https://gh/a-" + v},
 			{"name": "godot-agent-harness-v%s.zip" % v, "browser_download_url": "https://gh/h-" + v},
 		]})
-	http.json[Sources.GITHUB_API + "/repos/dannroda/godot-agent/releases?per_page=100"] = list
+	http.json[Sources.GITHUB_API + "/repos/test/godot-agent/releases?per_page=100"] = list
 	return Kit.new(project, http, base.path_join("tmp"))
 
 
@@ -591,11 +591,11 @@ func test_shared_folder_moves_together() -> void:
 	var project := make_project("agent")
 	var kit := agent_kit(project)
 	var common := project.path_join("addons/forge_anvil_common/version.cfg")
-	eq((await kit.add("github:dannroda/godot-agent@v0.5.0")).plugins, ["addons/forge_agent/plugin.cfg"], "ForgeAgent")
-	var anvil: Dictionary = await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.0")
+	eq((await kit.add("github:test/godot-agent@v0.5.0")).plugins, ["addons/forge_agent/plugin.cfg"], "ForgeAgent")
+	var anvil: Dictionary = await kit.add("github:test/godot-agent#anvil-mcp@v0.5.0")
 	eq(anvil.plugins, ["addons/anvil_mcp/plugin.cfg"], "AnvilMcp, sin conflicto por la carpeta común")
 	eq(Lockfile.partners(Lockfile.read_lock(project), "anvil-mcp"), ["godot-agent"], "comparten archivos")
-	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.1")).get("error", ""), "mixed_versions", "no se mezclan versiones")
+	eq((await kit.add("github:test/godot-agent#anvil-mcp@v0.5.1")).get("error", ""), "mixed_versions", "no se mezclan versiones")
 	kit.unpin("godot-agent")
 	var up: Dictionary = await kit.update(PackedStringArray(["godot-agent"]))
 	eq(up.updated, [], "el otro está fijado: ninguno se actualiza")
@@ -616,21 +616,57 @@ func test_shared_folder_moves_together() -> void:
 func test_same_repo_same_tag() -> void:
 	var project := make_project("same-tag")
 	var kit := agent_kit(project)
-	var url := Sources.GITHUB_API + "/repos/dannroda/godot-agent/releases?per_page=100"
+	var url := Sources.GITHUB_API + "/repos/test/godot-agent/releases?per_page=100"
 	var list: Array = kit.http.json[url]
 	for r: Dictionary in list:
 		r["prerelease"] = true
 	kit.http.zips["https://gh/old"] = make_zip("old.zip", {"addons/godot_agent/plugin.cfg": "[plugin]\nversion=\"0.4.2\"\n"})
 	list.append({"tag_name": "v0.4.2", "prerelease": false, "assets": [{"name": "godot-agent-harness-v0.4.2.zip", "browser_download_url": "https://gh/old"}]})
-	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.5.0")).version, "v0.5.0", "AnvilMcp")
-	var forge: Dictionary = await kit.add("github:dannroda/godot-agent")
+	eq((await kit.add("github:test/godot-agent#anvil-mcp@v0.5.0")).version, "v0.5.0", "AnvilMcp")
+	var forge: Dictionary = await kit.add("github:test/godot-agent")
 	eq(forge.get("version", ""), "v0.5.0", "ForgeAgent sale del mismo tag, no de la estable")
 	check(not DirAccess.dir_exists_absolute(project.path_join("addons/godot_agent")), "sin el layout viejo")
 	eq((await kit.pin("godot-agent", "v0.4.2")).get("error", ""), "mixed_versions", "otro tag no")
 	kit.remove("godot-agent")
-	Lockfile.write_manifest(project, {"anvil-mcp": Lockfile.read_manifest(project)["anvil-mcp"], "godot-agent": {"source": "github:dannroda/godot-agent"}})
+	Lockfile.write_manifest(project, {"anvil-mcp": Lockfile.read_manifest(project)["anvil-mcp"], "godot-agent": {"source": "github:test/godot-agent"}})
 	var done: Dictionary = await kit.install()
 	eq(done.installed.map(func(d: Dictionary) -> String: return d.version), ["v0.5.0"], "install también sigue al otro")
+
+
+## AnvilMcp salió del repo de ForgeAgent (godot-agent, renombrado forge-agent) a dannroda/anvil-mcp
+## con las releases copiadas: la fuente vieja se lee como la nueva y ya no se actualizan juntos.
+func test_moved_sources() -> void:
+	for old: String in ["github:dannroda/godot-agent#anvil-mcp", "github:dannroda/forge-agent#anvil-mcp"]:
+		var s := Sources.parse(old)
+		eq([s.source, s.id, s.name], ["github:dannroda/anvil-mcp", "dannroda/anvil-mcp", "anvil-mcp"], old)
+	check(not Sources.parse("github:dannroda/anvil-mcp").has("asset"), "la nueva, sin prefijo")
+	var forge := Sources.parse("github:dannroda/forge-agent")
+	var harness := {"name": "godot-agent-harness-v0.6.7.zip", "browser_download_url": "harness"}
+	var data := [
+		{"tag_name": "v0.6.7", "assets": [{"name": "anvil-mcp-v0.6.7.zip", "browser_download_url": "anvil"}, harness]},
+		{"tag_name": "v0.7.0", "assets": [harness, {"name": "anvil-mcp-v0.7.0.zip", "browser_download_url": "anvil"}, {"name": "forge-agent-v0.7.0.zip", "browser_download_url": "forge"}]},
+		{"tag_name": "v0.7.1", "assets": [{"name": "update-from-0.4-v0.7.1.zip", "browser_download_url": "bridge"}, {"name": "forge-agent-v0.7.1.zip", "browser_download_url": "forge"}]},
+	]
+	eq(Sources.releases(forge, data).map(func(r: Dictionary) -> String: return r.url), ["forge", "forge", "harness"],
+		"forge-agent: su zip; en las viejas, el godot-agent-*, nunca el de anvil")
+	var lock := {"godot-agent": {"source": "github:dannroda/godot-agent", "files": {"addons/forge_agent/plugin.cfg": "x"}},
+		"anvil-mcp": {"source": "github:dannroda/godot-agent#anvil-mcp", "files": {"addons/anvil_mcp/plugin.cfg": "y"}}}
+	eq(Lockfile.partners(lock, "godot-agent"), [], "ya no salen del mismo repo")
+	var project := make_project("moved")
+	var http := FakeHttp.new()
+	http.zips["https://gh/a"] = make_zip("a.zip", {"addons/anvil_mcp/plugin.cfg": "[plugin]\nversion=\"0.6.7\"\n"})
+	http.json[Sources.GITHUB_API + "/repos/dannroda/anvil-mcp/releases?per_page=100"] = [
+		{"tag_name": "v0.6.7", "assets": [{"name": "anvil-mcp-v0.6.7.zip", "browser_download_url": "https://gh/a"}]}]
+	var kit := Kit.new(project, http, base.path_join("tmp"))
+	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp")).get("version", ""), "v0.6.7", "la fuente vieja baja del repo nuevo")
+	var old := {"source": "github:dannroda/godot-agent#anvil-mcp"}
+	Lockfile.write_manifest(project, {"anvil-mcp": old})
+	var locked := Lockfile.read_lock(project)
+	locked["anvil-mcp"]["source"] = old.source
+	Lockfile.write_lock(project, locked)
+	var done: Dictionary = await kit.install()
+	eq([done.installed, done.ok], [[], ["anvil-mcp"]], "un lock con la fuente vieja no se reinstala")
+	check((await kit.add("github:dannroda/anvil-mcp")).get("error", "") != "name_taken", "la nueva no choca con la vieja")
 
 
 func test_github_source_keeps_url() -> void:

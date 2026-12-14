@@ -1,6 +1,6 @@
 # pluginkit
 
-Installs, updates, and pins Godot plugins from the [Godot Asset Store](https://store.godotengine.org) and from GitHub releases. Each project records its plugins in two JSON files that any tool can read. The library is plain GDScript with no editor APIs. godot-manager runs it from its CLI with a headless Godot, and an editor addon (such as godot-agent) can load the same files directly. Both therefore share one implementation and one file format, and neither depends on the other.
+Installs, updates, and pins Godot plugins from the [Godot Asset Store](https://store.godotengine.org) and from GitHub releases. Each project records its plugins in two JSON files that any tool can read. The library is plain GDScript with no editor APIs. godot-manager runs it from its CLI with a headless Godot, and an editor addon (such as ForgeAgent) can load the same files directly. Both therefore share one implementation and one file format, and neither depends on the other.
 
 Requires Godot 4.2 or newer. The tests run on 4.2.2 and 4.7.2.
 
@@ -12,7 +12,7 @@ Requires Godot 4.2 or newer. The tests run on 4.2.2 and 4.7.2.
 {
   "plugins": {
     "dialogue-manager": {"source": "store:nathanhoad/dialogue-manager"},
-    "godot-agent": {"source": "github:dannroda/godot-agent", "version": "v0.1.32"},
+    "forge-agent": {"source": "github:dannroda/forge-agent", "version": "v0.6.7"},
     "scope-compass": {"source": "github:dannroda/scope-compass", "prerelease": true}
   }
 }

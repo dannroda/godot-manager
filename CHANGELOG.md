@@ -10,6 +10,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ### Fixed
 
+- **ForgeAgent and AnvilMcp in their own repos:** the suggested plugins now install ForgeAgent from `dannroda/forge-agent` and AnvilMcp from `dannroda/anvil-mcp`. Projects that installed AnvilMcp from the agent's repo (`github:dannroda/godot-agent#anvil-mcp`) follow it to `dannroda/anvil-mcp` without reinstalling, and the two plugins no longer have to update together, so ForgeAgent keeps getting updates. `github:dannroda/forge-agent` also installs the older releases, whose zip is `godot-agent-harness-*`.
 - **ForgeAgent and AnvilMcp 0.7:** the plugin list no longer flags them when their shared library moves into `addons/anvil_mcp/common`. From 0.7.0 on, it checks AnvilMcp against that folder and no longer requires ForgeAgent to be on the same version.
 
 ## [2.9.2] - 2026-12-13

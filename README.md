@@ -126,8 +126,8 @@ godot-manager plugins                   # plugins of the current project
 godot-manager plugins disable broken    # disable one without opening the editor
 godot-manager plugins search dialogue   # search the Godot Asset Store (no text: the top-rated ones)
 godot-manager plugins add nathanhoad/dialogue-manager
-godot-manager plugins add github:dannroda/godot-agent@v0.1.32   # pinned to that version
-godot-manager plugins add github:dannroda/godot-agent#anvil-mcp   # the release zip that starts with anvil-mcp-
+godot-manager plugins add github:dannroda/forge-agent@v0.6.7   # pinned to that version
+godot-manager plugins add github:owner/repo#tool   # the release zip that starts with tool-
 godot-manager plugins outdated          # newer versions that work with the project's Godot
 godot-manager plugins update            # update everything that isn't pinned
 godot-manager plugins install           # what plugins.json asks for, at the plugins.lock versions

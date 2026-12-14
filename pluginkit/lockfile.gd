@@ -15,6 +15,7 @@ extends RefCounted
 ## La copia de lo que pisó o borró la última actualización de cada plugin, para deshacerla:
 ## <BACKUP>/<nombre>/backup.json ({entry: la entrada anterior del lock, added: [path],
 ## files: [path]}) y <BACKUP>/<nombre>/files/<path>. En .godot/: el editor no la ve ni va a git.
+const Sources := preload("sources.gd")
 const BACKUP := ".godot/pluginkit/backup"
 const MANIFEST := "plugins.json"
 const LOCK := "plugins.lock"
@@ -136,10 +137,10 @@ static func partners(lock: Dictionary, name: String) -> Array:
 	return result
 
 
-## "github:owner/repo" de una entrada de GitHub (sin #prefijo); "" si no es de GitHub.
+## "owner/repo" de una entrada de GitHub (sin #prefijo y con los repos movidos ya resueltos); "" si no es de GitHub.
 static func _repo(entry: Dictionary) -> String:
-	var source := str(entry.get("source", ""))
-	return source.get_slice("#", 0) if source.begins_with("github:") else ""
+	var source := Sources.parse(str(entry.get("source", "")))
+	return str(source.id) if source.get("kind", "") == "github" else ""
 
 
 static func _plugins(data: Variant) -> Dictionary:

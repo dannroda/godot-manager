@@ -70,7 +70,7 @@ func test_featured_filter() -> void:
 	assert_eq(dialog.featured().size(), 3)
 	assert_eq(dialog.featured("compass").size(), 1)
 	assert_eq(dialog.featured("MCP")[0].name, "AnvilMcp", "también por etiqueta")
-	assert_eq(dialog.featured("anvil")[0].source, "github:dannroda/godot-agent#anvil-mcp", "su zip de la release")
+	assert_eq(dialog.featured("anvil")[0].source, "github:dannroda/anvil-mcp", "su propio repo")
 	assert_true(dialog.featured("terrain").is_empty())
 
 

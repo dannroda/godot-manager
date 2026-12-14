@@ -21,7 +21,7 @@ static func merge(project: String, path: String) -> Dictionary:
 	for name: String in names:
 		var wanted: Dictionary = preset[name]
 		if manifest.has(name):
-			if manifest[name].get("source", "") != wanted.get("source", ""):
+			if Sources.parse(str(manifest[name].get("source", ""))).get("source", "") != Sources.parse(str(wanted.get("source", ""))).get("source", ""):
 				return {"error": "name_taken", "details": {"name": name, "source": manifest[name].get("source", "")}}
 			kept.append(name)
 			continue

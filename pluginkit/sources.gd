@@ -9,7 +9,7 @@ extends RefCounted
 ##   qué Godot anda; sus links de descarga vencen a los 10 minutos, así que se guarda el id.
 ## - `github:owner/repo`: los releases de un repo; el .zip adjunto que empieza con el nombre del
 ##   repo (si no hay, el primero), o el zip del código. `github:owner/repo#prefijo` elige el .zip
-##   que empieza con `prefijo-`, para un repo que publica varios plugins (godot-agent: anvil-mcp);
+##   que empieza con `prefijo-`, para un repo que publica varios plugins;
 ##   el plugin se llama como el prefijo.
 ## - `file:/ruta/al/plugin.zip` (o la ruta absoluta sola): un .zip del disco. Tiene una sola
 ##   "release", con la versión de su plugin.cfg; no se actualiza ni se baja en otra máquina.
@@ -18,6 +18,13 @@ const Versions := preload("versions.gd")
 
 const STORE_API := "https://store.godotengine.org/api/v1"
 const GITHUB_API := "https://api.github.com"
+## `owner/repo#prefijo` que pasó a su propio repo, con las releases viejas copiadas con los mismos
+## bytes: la fuente vieja se lee como la nueva y un lock viejo no se reinstala.
+## shortcut: solo AnvilMcp, que salió del repo de ForgeAgent en la 0.7.0; otro repo partido se suma acá.
+const MOVED := {"dannroda/godot-agent#anvil-mcp": "dannroda/anvil-mcp", "dannroda/forge-agent#anvil-mcp": "dannroda/anvil-mcp"}
+## Prefijo de los zips de un repo antes de renombrarse: forge-agent (antes godot-agent) publicó
+## godot-agent-harness-*.zip hasta la 0.7.0.
+const OLD_ZIP_PREFIX := {"forge-agent": "godot-agent-"}
 
 
 ## `{kind: "store"|"github"|"file", id: "a/b" (o la ruta), name, source}` o `{error}`. Acepta las URLs de cada sitio
@@ -48,6 +55,9 @@ static func parse(text: String) -> Dictionary:
 	var id := "%s/%s" % [parts[0], parts[1]]
 	if not _valid_id(id) or (not asset.is_empty() and kind != "github"):
 		return {"error": "invalid_source"}
+	var moved: String = MOVED.get("%s#%s" % [id.to_lower(), asset], "") if kind == "github" else ""
+	if not moved.is_empty():
+		return {"kind": kind, "id": moved, "name": asset, "source": "github:" + moved}
 	if not asset.is_empty():
 		return {"kind": kind, "id": id, "name": asset, "asset": asset, "source": "%s:%s#%s" % [kind, id, asset]}
 	return {"kind": kind, "id": id, "name": parts[1].to_lower(), "source": "%s:%s" % [kind, id]}
@@ -145,26 +155,25 @@ static func github_releases(data: Variant, asset: String = "", repo: String = ""
 	return result
 
 
-## El link del .zip adjunto que empieza con `asset-` (o, sin `asset`, con `repo-`, si no el
-## primero); "" si no hay.
+## El link del .zip adjunto que empieza con `asset-` (o, sin `asset`, con `repo-`, después con el
+## prefijo viejo del repo y si no el primero); "" si no hay.
 static func _zip_asset(assets: Variant, asset: String, repo: String) -> String:
 	if not assets is Array:
 		return ""
-	var prefix := (asset if not asset.is_empty() else repo) + "-"
-	var first := ""
+	var zips := []
 	for a: Variant in assets:
 		if not a is Dictionary:
 			continue
 		var name := str(a.get("name", "")).to_lower()
 		# update-from-*: el puente de godot-agent 0.4 para su botón Update, no se instala
-		if not name.ends_with(".zip") or name.begins_with("update-from-"):
-			continue
-		var url := str(a.get("browser_download_url", ""))
-		if prefix.length() > 1 and name.begins_with(prefix):
-			return url
-		if first.is_empty():
-			first = url
-	return first if asset.is_empty() else ""
+		if name.ends_with(".zip") and not name.begins_with("update-from-"):
+			zips.append([name, str(a.get("browser_download_url", ""))])
+	var prefixes := [asset + "-"] if not asset.is_empty() else [repo + "-", OLD_ZIP_PREFIX.get(repo, "")]
+	for prefix: String in prefixes:
+		for z: Array in zips:
+			if prefix.length() > 1 and z[0].begins_with(prefix):
+				return z[1]
+	return zips[0][1] if asset.is_empty() and not zips.is_empty() else ""
 
 
 ## Las que andan con `godot` ("" = todas).

@@ -16,15 +16,14 @@ signal link_requested(source: String, name: String)
 
 ## Los nuestros: van primero entre los sugeridos, como una tarjeta más.
 const FEATURED: Array[Dictionary] = [
-	{"name": "ForgeAgent", "source": "github:dannroda/godot-agent", "publisher": "dannroda",
+	{"name": "ForgeAgent", "source": "github:dannroda/forge-agent", "publisher": "dannroda",
 		"description": "Corre Claude Code, Codex y otros agentes de IA dentro del editor.",
 		"tags": ["IA", "Editor"], "license": "MIT",
-		"url": "https://github.com/dannroda/godot-agent", "thumbnail": ""},
-	# AnvilMcp sale en la misma release que ForgeAgent, en su propio zip
-	{"name": "AnvilMcp", "source": "github:dannroda/godot-agent#anvil-mcp", "publisher": "dannroda",
+		"url": "https://github.com/dannroda/forge-agent", "thumbnail": ""},
+	{"name": "AnvilMcp", "source": "github:dannroda/anvil-mcp", "publisher": "dannroda",
 		"description": "Servidor MCP con las herramientas del editor, para conectar cualquier agente de IA a Godot.",
 		"tags": ["IA", "Editor", "MCP"], "license": "MIT",
-		"url": "https://github.com/dannroda/godot-agent", "thumbnail": ""},
+		"url": "https://github.com/dannroda/anvil-mcp", "thumbnail": ""},
 	{"name": "Scope Compass", "source": "github:dannroda/scope-compass", "publisher": "dannroda",
 		"description": "Tareas, hitos y playtests del proyecto en archivos JSON versionados con git, con un dock en el editor y una web local.",
 		"tags": ["Productividad", "Editor"], "license": "MIT",
