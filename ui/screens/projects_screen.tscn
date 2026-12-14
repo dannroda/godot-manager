@@ -203,6 +203,13 @@ tooltip_text = "Fija con qué versión se abre el proyecto (.godot-version)"
 disabled = true
 text = "Cambiar versión…"
 
+[node name="UpgradeFiles" type="Button" parent="Layout/Body/Inspector/Scroll/Actions" unique_id=2010798066]
+unique_name_in_owner = true
+layout_mode = 2
+tooltip_text = "Con Godot 4.8 o más nuevo: vuelve a guardar las escenas y los recursos con el formato de la versión con que abre el proyecto, y después abre el editor"
+disabled = true
+text = "Actualizar archivos del proyecto…"
+
 [node name="DisplayRow" type="HBoxContainer" parent="Layout/Body/Inspector/Scroll/Actions" unique_id=2010798063]
 unique_name_in_owner = true
 layout_mode = 2

@@ -90,7 +90,7 @@ func _ready() -> void:
 	%Run.pressed.connect(func() -> void: open_selected(false))
 	%ImportPM.pressed.connect(func() -> void: import_from_pm(ProjectList.pm_config_path()))
 	%ChangeVersion.pressed.connect(open_change_version)
-	ProjectFlows.setup_display_driver(self)
+	ProjectFlows.setup_panel_options(self)
 	%InstallDialog.install_requested.connect(install_requested.emit)
 	_resolver.status_updated.connect(_update_row)
 	_resolver.all_finished.connect(func() -> void:

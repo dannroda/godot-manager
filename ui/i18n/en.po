@@ -1838,3 +1838,19 @@ msgstr "X11"
 #: screens/projects_screen.tscn
 msgid "Plugins"
 msgstr "Plugins"
+
+#: app/project_flows.gd
+msgid "Actualizar archivos del proyecto"
+msgstr "Upgrade project files"
+
+#: app/project_flows.gd
+msgid "Godot %s vuelve a guardar todas las escenas y recursos de «%s» con su formato y después abre el editor.\n\nNo se puede deshacer: conviene commitear o hacer una copia antes."
+msgstr "Godot %s saves every scene and resource of “%s” again in its format, then opens the editor.\n\nThis can't be undone: commit or make a copy first."
+
+#: screens/projects_screen.tscn
+msgid "Actualizar archivos del proyecto…"
+msgstr "Upgrade project files…"
+
+#: screens/projects_screen.tscn
+msgid "Con Godot 4.8 o más nuevo: vuelve a guardar las escenas y los recursos con el formato de la versión con que abre el proyecto, y después abre el editor"
+msgstr "With Godot 4.8 or newer: saves the scenes and resources again in the format of the version the project opens with, then opens the editor"

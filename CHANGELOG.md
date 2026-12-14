@@ -7,6 +7,7 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 ### Added
 
 - **Wayland or X11 per project (Linux):** the project panel has a **Display server** choice (Automatic, Wayland, X11). **Open** and **Run** pass it to Godot as `--display-driver`; Automatic leaves Godot's own choice. Wayland needs Godot 4.3 or newer. The plugin list in the panel can now be folded.
+- **Upgrade project files:** a button in the project panel runs Godot's **Upgrade Project Files** tool (`--run-upgrade-tool`) with the version the project opens with, after asking: Godot saves every scene and resource again in its format, then opens the editor. It needs Godot 4.8 or newer; on 4.5 to 4.7 the tool is only in the editor's **Project > Tools** menu.
 
 ### Fixed
 

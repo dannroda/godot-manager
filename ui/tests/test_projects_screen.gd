@@ -106,6 +106,25 @@ func test_display_driver_selector_and_foldable_plugins() -> void:
 	assert_true((screen.get_node("%PluginsFold") as FoldableContainer).visible, "los plugins van en un plegable")
 
 
+func test_upgrade_files_needs_godot_48() -> void:
+	var a := _project("a", "Alfa")
+	screen.add_project(a)
+	var button: Button = screen.get_node("%UpgradeFiles")
+	assert_true(button.disabled, "sin versión resuelta, no")
+	for case: Array in [["4.7.2-stable", true], ["4.8-stable", false], ["4.9-dev2-mono", false]]:
+		var st := ProjectStatus.new()
+		st.resolution = Resolution.new()
+		st.resolution.version = case[0]
+		screen.statuses[a] = st
+		screen._update_actions()
+		assert_eq(button.disabled, case[1], case[0])
+	button.pressed.emit()
+	var dialog: ConfirmationDialog = screen.get_node_or_null("UpgradeDialog")
+	assert_true(dialog != null and dialog.visible, "pregunta antes")
+	assert_has(dialog.dialog_text, "4.9-dev2-mono")
+	dialog.hide()
+
+
 func test_add_folder_without_project() -> void:
 	DirAccess.make_dir_recursive_absolute(root.path_join("vacia"))
 	assert_false(screen.add_project(root.path_join("vacia")))

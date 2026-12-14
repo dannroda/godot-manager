@@ -3,14 +3,19 @@ extends RefCounted
 ## Flujos asíncronos y de escaneo para ProjectsScreen.
 
 const MissingVersionDialog := preload("res://dialogs/missing_version_dialog.gd")
+## Desde 4.8, `--run-upgrade-tool` corre «Actualizar archivos del proyecto» y después abre el editor.
+## 4.5-4.7 lo tienen solo en el menú del editor: arrancarlo desde afuera necesita la lista de archivos
+## que arma el editor.
+const UPGRADE_SINCE := "4.8-stable"
 
 
-static func open_selected(screen: Control, edit: bool) -> CliJob:
+## `godot_args`: más argumentos para Godot (como `--run-upgrade-tool`).
+static func open_selected(screen: Control, edit: bool, godot_args := PackedStringArray()) -> CliJob:
 	if screen.selected == null or screen.selected.missing:
 		return null
 	var e: ProjectEntry = screen.selected
 	var driver: String = screen.list.display_drivers.get(e.path, "") if OS.get_name() == "Linux" else ""
-	var extra := PackedStringArray() if driver.is_empty() else PackedStringArray(["--display-driver", driver])
+	var extra := (PackedStringArray() if driver.is_empty() else PackedStringArray(["--display-driver", driver])) + godot_args
 	var job := GmCli.read(GmCommands.open_project(e.path, extra) if edit else GmCommands.run_project(e.path, extra))
 	job.notify_on_error = false
 	screen._set_status((TranslationServer.translate("Abriendo «%s»…") if edit else TranslationServer.translate("Corriendo «%s»…")) % e.name)
@@ -253,10 +258,13 @@ static func update_inspector(screen: Control) -> void:
 	(screen.get_node("%Open") as Button).text = TranslationServer.translate("Abrir en %s") % st.resolution.version if has_version else TranslationServer.translate("Abrir")
 	var driver: String = screen.list.display_drivers.get(sel.path, "")
 	(screen.get_node("%DisplayDriver") as OptionButton).select(ProjectList.DISPLAY_DRIVERS.find(driver) + 1)
+	(screen.get_node("%UpgradeFiles") as Button).disabled = not has_version or sel.missing or GmParse.is_newer(UPGRADE_SINCE, st.resolution.version)
 
 
-## Linux: el selector Automático/Wayland/X11 del panel guarda la elección del proyecto seleccionado.
-static func setup_display_driver(screen: Control) -> void:
+## Las opciones del panel: el selector Automático/Wayland/X11 (Linux), que guarda la elección del
+## proyecto seleccionado, y «Actualizar archivos del proyecto…».
+static func setup_panel_options(screen: Control) -> void:
+	(screen.get_node("%UpgradeFiles") as Button).pressed.connect(func() -> void: ask_upgrade(screen))
 	screen.get_node("%DisplayRow").visible = OS.get_name() == "Linux"
 	(screen.get_node("%DisplayDriver") as OptionButton).item_selected.connect(func(i: int) -> void:
 		if screen.selected == null:
@@ -267,3 +275,14 @@ static func setup_display_driver(screen: Control) -> void:
 			screen.list.display_drivers[screen.selected.path] = ProjectList.DISPLAY_DRIVERS[i - 1]
 		screen._save())
 
+
+static func ask_upgrade(screen: Control) -> void:
+	var e: ProjectEntry = screen.selected
+	if e == null or not screen.statuses.has(e.path) or screen.statuses[e.path].resolution == null:
+		return
+	var version: String = screen.statuses[e.path].resolution.version
+	PluginDialogs.ask(screen, "UpgradeDialog", TranslationServer.translate("Actualizar archivos del proyecto"),
+		TranslationServer.translate("Godot %s vuelve a guardar todas las escenas y recursos de «%s» con su formato y después abre el editor.\n\nNo se puede deshacer: conviene commitear o hacer una copia antes.") % [version, e.name],
+		TranslationServer.translate("Actualizar"), true, func() -> void:
+			if screen.selected == e:
+				open_selected(screen, true, PackedStringArray(["--run-upgrade-tool"])))
