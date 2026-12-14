@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-14
+
 ### Added
 
 - **Wayland or X11 per project (Linux):** the project panel has a **Display server** choice (Automatic, Wayland, X11). **Open** and **Run** pass it to Godot as `--display-driver`; Automatic leaves Godot's own choice. Wayland needs Godot 4.3 or newer. The plugin list in the panel can now be folded.
