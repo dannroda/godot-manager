@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.4] - 2026-12-15
+
 ### Fixed
 
 - **ForgeAgent and AnvilMcp 0.6 updates:** projects with both plugins on 0.6.x, which share `addons/forge_anvil_common`, said they were up to date when ForgeAgent and AnvilMcp had different latest versions (0.7.1 and 0.7.0). Now the update moves both together, each to its own latest version.
