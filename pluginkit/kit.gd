@@ -206,8 +206,8 @@ func outdated() -> Dictionary:
 
 ## Actualiza a la versión más nueva que anda con este Godot. Sin `names`, todos los que no están
 ## fijados; un plugin fijado no se actualiza (hay que soltarlo con unpin o fijar otra versión).
-## Los que comparten archivos (Lockfile.partners) van juntos y a la misma versión: si uno no puede,
-## no se actualiza ninguno. `{updated: [...], skipped: [{name, reason}]}`; reason: pinned, latest,
+## Los que comparten archivos (Lockfile.partners) van juntos, y a la misma versión si salen del mismo
+## repo: si uno no puede, no se actualiza ninguno. `{updated: [...], skipped: [{name, reason}]}`; reason: pinned, latest,
 ## not_installed, shared (con `with`, el que no puede ir a la misma versión).
 func update(names: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var bad := _check_files()

@@ -669,6 +669,35 @@ func test_moved_sources() -> void:
 	check((await kit.add("github:dannroda/anvil-mcp")).get("error", "") != "name_taken", "la nueva no choca con la vieja")
 
 
+## ForgeAgent 0.7.1 y AnvilMcp 0.7.0 (repos distintos) desde 0.6.6, que comparten forge_anvil_common:
+## se actualizan juntos aunque no salgan al mismo tag.
+func test_split_repos_update_together() -> void:
+	var project := make_project("split")
+	var http := FakeHttp.new()
+	var cfg := func(v: String) -> String: return "[plugin]\nversion=\"%s\"\n" % v
+	http.zips["https://gh/f6"] = make_zip("f6.zip", {"addons/forge_agent/plugin.cfg": cfg.call("0.6.6"), "addons/forge_anvil_common/version.cfg": "0.6.6"})
+	http.zips["https://gh/f7"] = make_zip("f7.zip", {"addons/forge_agent/plugin.cfg": cfg.call("0.7.1")})
+	http.zips["https://gh/a6"] = make_zip("a6.zip", {"addons/anvil_mcp/plugin.cfg": cfg.call("0.6.6"), "addons/forge_anvil_common/version.cfg": "0.6.6"})
+	http.zips["https://gh/a7"] = make_zip("a7.zip", {"addons/anvil_mcp/plugin.cfg": cfg.call("0.7.0"), "addons/anvil_mcp/common/version.cfg": "0.7.0"})
+	http.json[Sources.GITHUB_API + "/repos/dannroda/godot-agent/releases?per_page=100"] = [
+		{"tag_name": "v0.7.1", "assets": [{"name": "forge-agent-v0.7.1.zip", "browser_download_url": "https://gh/f7"}]},
+		{"tag_name": "v0.6.6", "assets": [{"name": "godot-agent-harness-v0.6.6.zip", "browser_download_url": "https://gh/f6"}]}]
+	http.json[Sources.GITHUB_API + "/repos/dannroda/anvil-mcp/releases?per_page=100"] = [
+		{"tag_name": "v0.7.0", "assets": [{"name": "anvil-mcp-v0.7.0.zip", "browser_download_url": "https://gh/a7"}]},
+		{"tag_name": "v0.6.6", "assets": [{"name": "anvil-mcp-v0.6.6.zip", "browser_download_url": "https://gh/a6"}]}]
+	var kit := Kit.new(project, http, base.path_join("tmp"))
+	eq((await kit.add("github:dannroda/godot-agent@v0.6.6")).get("version", ""), "v0.6.6", "ForgeAgent 0.6.6")
+	eq((await kit.add("github:dannroda/godot-agent#anvil-mcp@v0.6.6")).get("version", ""), "v0.6.6", "AnvilMcp 0.6.6")
+	kit.unpin("godot-agent")
+	var up: Dictionary = await kit.update(PackedStringArray(["godot-agent"]))
+	eq(up.updated, [], "AnvilMcp fijado: ninguno")
+	kit.unpin("anvil-mcp")
+	up = await kit.update(PackedStringArray(["godot-agent"]))
+	eq(up.updated.map(func(d: Dictionary) -> String: return d.version), ["v0.7.0", "v0.7.1"], "los dos, cada uno a su versión")
+	check(not DirAccess.dir_exists_absolute(project.path_join("addons/forge_anvil_common")), "sin la carpeta común vieja")
+	check(FileAccess.file_exists(project.path_join("addons/anvil_mcp/common/version.cfg")), "con la nueva de AnvilMcp")
+
+
 func test_github_source_keeps_url() -> void:
 	var project := make_project("github")
 	var http := FakeHttp.new()

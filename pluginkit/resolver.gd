@@ -211,7 +211,9 @@ static func plan_updates(kit: Object, manifest: Dictionary, lock: Dictionary, ta
 		blocked = false
 		for name: String in plans.keys():
 			for other: String in Lockfile.partners(lock, name):
-				if not plans.has(other) or not Versions.same(plans[other].release.version, plans[name].release.version):
+				# De repos distintos (ForgeAgent y AnvilMcp 0.6 con forge_anvil_common) van juntos, cada uno a su versión.
+				var same_repo: bool = plans.has(other) and plans[other].source.get("id") == plans[name].source.get("id")
+				if not plans.has(other) or (same_repo and not Versions.same(plans[other].release.version, plans[name].release.version)):
 					plans.erase(name)
 					skipped.append({"name": name, "reason": "shared", "with": other})
 					blocked = true
