@@ -55,6 +55,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Actualizar"
 
+[node name="Switch" type="Button" parent="Box/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Usar GitHub…"
+
 [node name="Rollback" type="Button" parent="Box/Actions"]
 unique_name_in_owner = true
 layout_mode = 2

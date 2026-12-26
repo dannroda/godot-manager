@@ -176,3 +176,23 @@ static func load_presets(panel: ProjectPlugins) -> void:
 		return
 	var r := GmParsePlugins.parse_presets(job.stdout) if job.start_error == null else null
 	panel.show_presets(r.value if r != null and r.ok else [])
+
+
+## Pide confirmación para pasar `p` del Store al repo de GitHub de su ficha (`u.upstream_source`).
+static func ask_switch(panel: ProjectPlugins, p: ProjectPlugin, u: PluginUpdate) -> ConfirmationDialog:
+	var path := panel.project.path if panel.project != null else ""
+	return panel._ask("SwitchDialog", TranslationServer.translate("Usar GitHub"),
+		TranslationServer.translate("¿Instalar «%s» desde %s?\nSe instala %s encima y desde ahora se actualiza con los releases de GitHub, que pueden salir antes que en el Asset Store.") % [p.display_name(), u.upstream_source, u.upstream_version],
+		TranslationServer.translate("Usar GitHub"), false, func() -> void:
+			if is_instance_valid(panel) and panel.project != null and panel.project.path == path:
+				switch_source(panel, p, u))
+
+
+static func switch_source(panel: ProjectPlugins, p: ProjectPlugin, u: PluginUpdate) -> CliJob:
+	var done := TranslationServer.translate("«%s» ahora viene de %s.") % [p.display_name(), u.upstream_source]
+	var job := await panel._write(GmCommands.plugin_switch(panel.project.path, u.upstream_source, p.managed_name), done)
+	if job != null and job.succeeded() and is_instance_valid(panel):
+		panel.updates.erase(p.managed_name)
+		panel.show_plugins(panel.plugins)
+		panel._set_status(done)
+	return job

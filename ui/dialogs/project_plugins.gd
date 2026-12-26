@@ -133,6 +133,7 @@ func show_plugins(list: Array) -> void:
 		row.show_plugin(p, updates.get(p.managed_name) if p.is_managed() else null)
 		row.enabled_toggled.connect(func(on: bool) -> void: set_enabled(p, on))
 		row.update_pressed.connect(func() -> void: update_plugins(PackedStringArray([p.managed_name])))
+		row.switch_pressed.connect(func() -> void: PluginFlows.ask_switch(self, p, updates.get(p.managed_name)))
 		row.rollback_pressed.connect(func() -> void: preview_rollback(p))
 		row.link_pressed.connect(func() -> void: _add_dialog.open_for(project.path, p.display_name()))
 		row.pin_pressed.connect(func() -> void: set_pinned(p, not p.pinned))

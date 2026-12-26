@@ -38,8 +38,7 @@ func TestKitErrors(t *testing.T) {
 			map[string]any{"path": "addons/x/a.gd", "reason": "modified"},
 			map[string]any{"path": "addons/x/b.gd", "reason": "owned", "owner": "y"},
 		}}, codePluginConflicts, []string{"--force", "addons/x/a.gd (se cambió a mano)", "es de y"}},
-		{"no_release", map[string]any{"name": "x", "godot": "4.2", "newest": "v2", "godot_min": "4.6"},
-			codeNoRelease, []string{"Godot 4.2", "v2, pide Godot 4.6+"}},
+		{"no_release", map[string]any{"name": "x"}, codeNoRelease, []string{"x no tiene ninguna versión"}},
 		{"incompatible", map[string]any{"name": "x", "version": "v2", "godot": "4.5", "godot_min": "4.6", "godot_max": "4.7"},
 			codeIncompatible, []string{"Godot 4.6 a 4.7", "Godot 4.5"}},
 		{"rate_limited", map[string]any{"source": "github:a/b"}, codeRateLimited, []string{"github:a/b", "GITHUB_TOKEN"}},
@@ -57,6 +56,19 @@ func TestKitErrors(t *testing.T) {
 			if !strings.Contains(err.Error(), s) {
 				t.Errorf("%s: %q no dice %q", c.code, err.Error(), s)
 			}
+		}
+	}
+}
+
+func TestReportInstalledWarnsUnverified(t *testing.T) {
+	for _, unverified := range []bool{true, false} {
+		stdout, stderr := capture(t, modeText)
+		reportInstalled(map[string]any{"name": "x", "version": "v2", "from": "", "folders": []any{"addons/x"}, "unverified": unverified})
+		if !strings.Contains(stdout.String()+stderr.String(), "Instalado x v2 en addons/x") {
+			t.Errorf("no dice qué instaló: %q", stdout.String())
+		}
+		if got := strings.Contains(stdout.String()+stderr.String(), "no está verificado"); got != unverified {
+			t.Errorf("unverified=%v: aviso=%v", unverified, got)
 		}
 	}
 }

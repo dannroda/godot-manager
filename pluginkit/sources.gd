@@ -8,7 +8,8 @@ extends RefCounted
 ## - `store:publisher/slug`: el Asset Store de Godot (store.godotengine.org). Cada release dice con
 ##   qué Godot anda; sus links de descarga vencen a los 10 minutos, así que se guarda el id.
 ## - `github:owner/repo`: los releases de un repo; el .zip adjunto que empieza con el nombre del
-##   repo (si no hay, el primero), o el zip del código. `github:owner/repo#prefijo` elige el .zip
+##   repo (si no hay, el primero), salteando demos, editores y plantillas de exportación, o el zip
+##   del código. Un `gdextension-4.6` en el nombre del zip es el Godot mínimo. `github:owner/repo#prefijo` elige el .zip
 ##   que empieza con `prefijo-`, para un repo que publica varios plugins;
 ##   el plugin se llama como el prefijo.
 ## - `file:/ruta/al/plugin.zip` (o la ruta absoluta sola): un .zip del disco. Tiene una sola
@@ -25,6 +26,10 @@ const MOVED := {"dannroda/godot-agent#anvil-mcp": "dannroda/anvil-mcp", "dannrod
 ## Prefijo de los zips de un repo antes de renombrarse: forge-agent (antes godot-agent) publicó
 ## godot-agent-harness-*.zip hasta la 0.7.0.
 const OLD_ZIP_PREFIX := {"forge-agent": "godot-agent-"}
+## Zips de un release que no son el plugin (LimboAI publica el demo, editores con el módulo y
+## plantillas de exportación junto al de la GDExtension).
+static var _not_plugin_re: RegEx = RegEx.create_from_string("(?:^|[-_.+])(?:demo|demo-project|editor|export-templates|templates|android-lib)(?:[-_.+]|$)")
+static var _gdextension_godot_re: RegEx = RegEx.create_from_string("gdextension[-_]v?(\\d+\\.\\d+)")
 
 
 ## `{kind: "store"|"github"|"file", id: "a/b" (o la ruta), name, source}` o `{error}`. Acepta las URLs de cada sitio
@@ -93,6 +98,18 @@ static func store_search_url(query: String, page: int, godot: String) -> String:
 	return url
 
 
+## La ficha de un asset del Store; su `source` es el repo que declara el autor.
+static func store_asset_url(source: Dictionary) -> String:
+	return STORE_API + "/assets/%s/" % source.id
+
+
+## La fuente de GitHub que declara la ficha de un asset del Store ({} si no hay o no es de GitHub).
+static func store_upstream(data: Variant) -> Dictionary:
+	var url := _text(data.get("source")) if data is Dictionary else ""
+	var parsed := parse(url) if url.contains("github.com/") else {}
+	return parsed if not parsed.is_empty() and not parsed.has("error") and parsed.kind == "github" else {}
+
+
 static func releases_url(source: Dictionary) -> String:
 	if source.kind == "github":
 		return GITHUB_API + "/repos/%s/releases?per_page=100" % source.id
@@ -136,7 +153,9 @@ static func github_releases(data: Variant, asset: String = "", repo: String = ""
 	for item: Variant in data:
 		if not item is Dictionary or bool(item.get("draft", false)):
 			continue
-		var url := _zip_asset(item.get("assets"), asset, repo)
+		var zip := _zip_asset(item.get("assets"), asset, repo)
+		var url: String = zip[1] if not zip.is_empty() else ""
+		var found: RegExMatch = _gdextension_godot_re.search(zip[0]) if not zip.is_empty() else null
 		if url.is_empty() and asset.is_empty():
 			url = _text(item.get("zipball_url"))
 		if url.is_empty():
@@ -145,7 +164,7 @@ static func github_releases(data: Variant, asset: String = "", repo: String = ""
 			"version": str(item.get("tag_name", "")),
 			"id": str(item.get("tag_name", "")),
 			"stable": not bool(item.get("prerelease", false)),
-			"godot_min": "",
+			"godot_min": found.get_string(1) if found != null else "",
 			"godot_max": "",
 			"url": url,
 			"date": str(item.get("published_at", "")).left(10),
@@ -155,25 +174,30 @@ static func github_releases(data: Variant, asset: String = "", repo: String = ""
 	return result
 
 
-## El link del .zip adjunto que empieza con `asset-` (o, sin `asset`, con `repo-`, después con el
-## prefijo viejo del repo y si no el primero); "" si no hay.
-static func _zip_asset(assets: Variant, asset: String, repo: String) -> String:
+## `[nombre, link]` del .zip adjunto que empieza con `asset-` (o, sin `asset`, con el nombre del
+## repo seguido de `-` o `+`, después con el prefijo viejo del repo y si no el primero), prefiriendo
+## los que no son demos, editores ni plantillas; [] si no hay.
+## shortcut: un release con una GDExtension por versión de Godot usa la primera; elegir por el Godot del proyecto si aparece uno.
+static func _zip_asset(assets: Variant, asset: String, repo: String) -> Array:
 	if not assets is Array:
-		return ""
+		return []
 	var zips := []
+	var others := []
 	for a: Variant in assets:
 		if not a is Dictionary:
 			continue
 		var name := str(a.get("name", "")).to_lower()
 		# update-from-*: el puente de godot-agent 0.4 para su botón Update, no se instala
 		if name.ends_with(".zip") and not name.begins_with("update-from-"):
-			zips.append([name, str(a.get("browser_download_url", ""))])
-	var prefixes := [asset + "-"] if not asset.is_empty() else [repo + "-", OLD_ZIP_PREFIX.get(repo, "")]
+			(others if asset.is_empty() and _not_plugin_re.search(name) != null else zips).append([name, str(a.get("browser_download_url", ""))])
+	if zips.is_empty():
+		zips = others
+	var prefixes := [asset + "-"] if not asset.is_empty() else [repo + "-", repo + "+", OLD_ZIP_PREFIX.get(repo, "")]
 	for prefix: String in prefixes:
 		for z: Array in zips:
 			if prefix.length() > 1 and z[0].begins_with(prefix):
-				return z[1]
-	return zips[0][1] if asset.is_empty() and not zips.is_empty() else ""
+				return z
+	return zips[0] if asset.is_empty() and not zips.is_empty() else []
 
 
 ## Las que andan con `godot` ("" = todas).
@@ -195,6 +219,17 @@ static func pick(list: Array, godot: String, version: String = "", prerelease: b
 			if r.stable:
 				return r
 	return usable[0] if not usable.is_empty() else {}
+
+
+## Cuando ninguna anda con `godot`: la más nueva que no pide un Godot posterior o, si todas lo
+## piden, la más nueva de las que piden el menor. {} si `list` está vacía.
+static func closest(list: Array, godot: String, prerelease: bool) -> Dictionary:
+	var near := list.filter(func(r: Dictionary) -> bool: return Versions.godot_in_range(godot, r.godot_min, ""))
+	if near.is_empty() and not list.is_empty():
+		var lows := list.map(func(r: Dictionary) -> String: return r.godot_min)
+		lows.sort_custom(func(a: String, b: String) -> bool: return Versions.compare(a, b) < 0)
+		near = list.filter(func(r: Dictionary) -> bool: return Versions.same(r.godot_min, lows[0]))
+	return pick(near, "", "", prerelease)
 
 
 ## Una del Store por su id (para reinstalar lo del lock con un link nuevo). {} si no está.

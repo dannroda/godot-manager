@@ -18,6 +18,8 @@ var thumbnail := ""
 ## Qué es, estimado por las etiquetas: Kind.PLUGIN (trae código), Kind.CONTENT
 ## (arte, sonido…) o Kind.UNKNOWN. El Store no lo dice; al instalarlo se sabe.
 var kind := Kind.UNKNOWN
+## El Store no lo tiene verificado con el Godot del proyecto (puede andar igual).
+var unverified := false
 ## Uno de los nuestros (sugerido), de GitHub: no viene del Store.
 var featured := false
 ## Dónde verlo (la página del Store o el repo).

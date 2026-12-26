@@ -181,6 +181,13 @@ static func parse_plugin_outdated(text: String) -> GmResult:
 			u.blocked_version = GmJson.str_field(blocked, "version", problems, "")
 			u.blocked_min = GmJson.str_field(blocked, "godot_min", problems, "")
 			u.blocked_max = GmJson.str_field(blocked, "godot_max", problems, "")
+		var upstream: Variant = item.get("upstream")
+		if upstream is Dictionary and not (upstream as Dictionary).is_empty():
+			u.upstream_source = GmJson.str_field(upstream, "source", problems, null)
+			u.upstream_version = GmJson.str_field(upstream, "version", problems, null)
+			u.upstream_min = GmJson.str_field(upstream, "godot_min", problems, "")
+			u.upstream_max = GmJson.str_field(upstream, "godot_max", problems, "")
+			u.upstream_ok = GmJson.bool_field(upstream, "compatible", problems, false)
 		out.append(u)
 	if not problems.is_empty():
 		return GmJson.bad("; ".join(problems), text)
@@ -211,6 +218,7 @@ static func parse_plugin_search(text: String) -> GmResult:
 		a.tags = GmJson.str_list(item, "tags", problems) if item.has("tags") else PackedStringArray()
 		a.thumbnail = GmJson.str_field(item, "thumbnail", problems, "")
 		a.kind = StoreAsset.kind_from(GmJson.str_field(item, "kind", problems, ""))
+		a.unverified = GmJson.bool_field(item, "unverified", problems, false)
 		assets.append(a)
 	var pages := GmJson.int_field(root.value, "pages", problems)
 	if not problems.is_empty():

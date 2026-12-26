@@ -19,6 +19,64 @@ static func releases(http: Object, source: Dictionary) -> Dictionary:
 	return {"releases": Sources.releases(source, response.data)}
 
 
+## Una página de la búsqueda del Store: `{assets, count, pages}`, con los no verificados marcados.
+static func search(http: Object, query: String, page: int, godot: String) -> Dictionary:
+	var response: Dictionary = await http.get_json(Sources.store_search_url(query, page, ""))
+	if not response.error.is_empty():
+		return fail(response.error, {"status": response.status})
+	var data: Variant = response.data
+	var count := int(str(data.get("count", 0))) if data is Dictionary else 0
+	var assets := Sources.store_hits(data)
+	var failed := await mark_unverified(http, assets, query, page, godot)
+	return failed if not failed.is_empty() else {"assets": assets, "count": count, "pages": ceili(count / 24.0)}
+
+
+## Pone `unverified` en cada uno de `assets` (la página `page` de una búsqueda sin filtrar): el Store
+## no lo tiene verificado con `godot`. Solo lo dice su búsqueda con compatibility=, que es la misma
+## lista en el mismo orden pero sin esos: los demás están en esa página o en una anterior.
+## Devuelve {} o el error.
+static func mark_unverified(http: Object, assets: Array, query: String, page: int, godot: String) -> Dictionary:
+	var known := not Versions.godot_number(godot).is_empty()
+	var by_source := {}
+	for asset: Dictionary in assets:
+		asset["unverified"] = known
+		by_source[asset.source] = asset
+	var left := by_source.size() if known else 0
+	# shortcut: en páginas muy profundas pide varias; estimar por dónde empezar si se vuelve lento.
+	while left > 0 and page > 0:
+		var response: Dictionary = await http.get_json(Sources.store_search_url(query, page, godot))
+		if not response.error.is_empty():
+			return fail(response.error, {"status": response.status})
+		var verified := Sources.store_hits(response.data)
+		for hit: Dictionary in verified:
+			if by_source.has(hit.source) and by_source[hit.source].unverified:
+				by_source[hit.source].unverified = false
+				left -= 1
+		# Ya se encontró alguno y esta página empieza antes que `assets`: no queda nada más atrás.
+		if left < by_source.size() and not verified.is_empty() and not by_source.has(verified[0].source):
+			break
+		page -= 1
+	return {}
+
+
+## De un asset del Store, la release más nueva del repo de GitHub de su ficha si es más nueva que
+## `than` (la más nueva del Store): `{source, version, godot_min, godot_max, compatible}` ({} si no). Un error de
+## red o de la API no hace fallar `outdated`: es un dato de más.
+static func upstream(kit: Object, store: Dictionary, than: String, prerelease: bool) -> Dictionary:
+	if store.kind != "store":
+		return {}
+	var asset: Dictionary = await kit.http.get_json(Sources.store_asset_url(store))
+	var github := Sources.store_upstream(asset.data) if asset.error.is_empty() else {}
+	if github.is_empty():
+		return {}
+	var listed := await releases(kit.http, github)
+	var newest := Sources.pick(listed.get("releases", []), "", "", prerelease)
+	if newest.is_empty() or Versions.compare(newest.version, than) <= 0:
+		return {}
+	return {"source": github.source, "version": newest.version, "godot_min": newest.godot_min,
+		"godot_max": newest.godot_max, "compatible": Versions.godot_in_range(kit.godot, newest.godot_min, newest.godot_max)}
+
+
 ## La única "release" de un .zip del disco: la versión de su plugin.cfg ("0" si no tiene) y su
 ## sha256 de id, así `install` en otra máquina (o con otro zip) avisa en vez de instalar otra cosa.
 static func file_releases(source: Dictionary) -> Dictionary:
@@ -62,15 +120,15 @@ static func plugin_cfg_version(text: String) -> String:
 	return ""
 
 
-## La release pedida (o la que corresponde) con el error que toca si no hay.
+## La release pedida (o la que corresponde) con el error que toca si no hay. Sin versión pedida, si
+## ninguna está verificada con `godot` va la más cercana: que no esté verificada no es que no ande.
 static func choose(list: Array, godot: String, force: bool, version: String, prerelease: bool) -> Dictionary:
 	var release := Sources.pick(list, godot, version, prerelease)
 	if release.is_empty():
 		if not version.is_empty():
 			return fail("no_such_version", {"version": version, "available": versions(list)})
-		var newest := Sources.pick(list, "", "", true)
-		return fail("no_release", {"godot": godot, "newest": newest.get("version", ""),
-			"godot_min": newest.get("godot_min", ""), "godot_max": newest.get("godot_max", "")})
+		release = Sources.closest(list, godot, prerelease)
+		return release if not release.is_empty() else fail("no_release")
 	if not force and not Versions.godot_in_range(godot, release.godot_min, release.godot_max):
 		return fail("incompatible", {"version": release.version, "godot": godot,
 			"godot_min": release.godot_min, "godot_max": release.godot_max})
@@ -162,6 +220,7 @@ static func install_one(kit: Object, name: String, source: Dictionary, release: 
 		"from": str(previous.get("version", "")), "written": applied.written, "removed": applied.removed,
 		"folders": the_plan.folders, "plugins": the_plan.plugins, "skipped": the_plan.skipped.size(),
 		"overwritten": the_plan.conflicts,
+		"unverified": not Versions.godot_in_range(kit.godot, release.godot_min, release.godot_max),
 	}
 
 

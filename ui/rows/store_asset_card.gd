@@ -12,6 +12,7 @@ var asset: StoreAsset
 @onready var _title: Label = %Title
 @onready var _kind: PanelContainer = %Kind
 @onready var _featured: PanelContainer = %Featured
+@onready var _unverified: PanelContainer = %Unverified
 @onready var _meta: Label = %Meta
 @onready var _description: Label = %Description
 @onready var _tags: Label = %Tags
@@ -37,6 +38,13 @@ func setup(a: StoreAsset, linking: bool, thumbnails: ThumbnailLoader) -> void:
 	else:
 		_drop(_featured)
 		_featured = null
+
+	if a.unverified:
+		(_unverified.get_child(0) as Label).text = tr("Sin verificar")
+		_unverified.tooltip_text = tr("El Asset Store no lo tiene verificado para la versión de Godot del proyecto. Puede andar igual.")
+	else:
+		_drop(_unverified)
+		_unverified = null
 
 	var bits: PackedStringArray = []
 	if not a.publisher.is_empty():

@@ -102,6 +102,9 @@ func cmdPluginsSearch(proj string, args []string) (map[string]any, error) {
 		case "content":
 			kind = " [recursos]"
 		}
+		if a["unverified"] == true {
+			kind += fmt.Sprintf(" [sin verificar para Godot %s]", k.godot)
+		}
 		fmt.Printf("%s  %s (%s)%s\n", str(a["source"]), str(a["name"]), str(a["publisher"]), kind)
 		if d := str(a["description"]); d != "" {
 			fmt.Println("    " + d)
@@ -225,7 +228,14 @@ func cmdPluginsOutdated(proj string, args []string) (map[string]any, error) {
 			notes = append(notes, fmt.Sprintf("%s pide %s", str(b["version"]), godotRange(str(b["godot_min"]), str(b["godot_max"]))))
 		}
 		if p["incompatible"] == true {
-			notes = append(notes, fmt.Sprintf("la instalada no anda con Godot %s", k.godot))
+			notes = append(notes, fmt.Sprintf("la instalada no está verificada para Godot %s", k.godot))
+		}
+		if u := anyMap(p["upstream"]); str(u["version"]) != "" {
+			hint := " y pide " + godotRange(str(u["godot_min"]), str(u["godot_max"]))
+			if u["compatible"] == true {
+				hint = fmt.Sprintf(": godot-manager plugins add %s --name %s", str(u["source"]), str(p["name"]))
+			}
+			notes = append(notes, fmt.Sprintf("%s tiene %s%s", str(u["source"]), str(u["version"]), hint))
 		}
 		if len(notes) > 0 {
 			line += " (" + strings.Join(notes, "; ") + ")"
@@ -324,6 +334,9 @@ func reportInstalled(r map[string]any) {
 	}
 	if n := len(anySlice(r["overwritten"])); n > 0 {
 		out.warn("se pisaron %d archivos que no eran de %s o se habían cambiado a mano", n, name)
+	}
+	if r["unverified"] == true {
+		out.warn("%s %s no está verificado para el Godot del proyecto: puede no andar", name, version)
 	}
 	if r["pinned"] == true {
 		out.step("Queda fijado en %s (plugins.json)", version)

@@ -258,6 +258,46 @@ func test_github_asset_prefix() -> void:
 	eq(Sources.github_releases([{"tag_name": "v1", "assets": [assets[2]], "zipball_url": "code"}])[0].url, "code", "update-from-* no se instala nunca")
 
 
+func test_github_zip_skips_demo_and_editors() -> void:
+	# los adjuntos de LimboAI v1.9.0, en el orden de GitHub
+	var names := ["limboai+v1.9.0.demo-project.zip", "limboai+v1.9.0.gdextension-4.8.zip",
+		"limboai+v1.9.0.godot-4.8.android-lib.zip", "limboai+v1.9.0.godot-4.8.dotnet.editor.linux.x86_64.zip",
+		"limboai+v1.9.0.godot-4.8.editor.windows.x86_64.zip", "limboai+v1.9.0.godot-4.8.export-templates.zip"]
+	var assets := names.map(func(n: String) -> Dictionary: return {"name": n, "browser_download_url": n})
+	var list := Sources.releases(Sources.parse("github:limbonaut/limboai"), [{"tag_name": "v1.9.0", "assets": assets}])
+	eq(list[0].url, "limboai+v1.9.0.gdextension-4.8.zip", "el de la GDExtension, no el demo ni un editor")
+	eq(list[0].godot_min, "4.8", "gdextension-4.8 pide Godot 4.8")
+	var only_editor := Sources.github_releases([{"tag_name": "v1", "assets": [{"name": "my-editor-tools.zip", "browser_download_url": "e"}]}])
+	eq(only_editor[0].url, "e", "si todos parecen editores, uno igual")
+
+
+func test_outdated_upstream_and_switch() -> void:
+	var project := make_project("upstream")
+	var kit := store_kit(project)
+	kit.godot = "4.6"
+	await kit.add("pub/thing")
+	var report: Dictionary = await kit.outdated()
+	eq(report.plugins[0].upstream, {}, "sin ficha del Store, nada")
+	var http: FakeHttp = kit.http
+	http.json[Sources.STORE_API + "/assets/pub/thing/"] = {"source": "https://github.com/pub/thing"}
+	http.json[Sources.GITHUB_API + "/repos/pub/thing/releases?per_page=100"] = [
+		{"tag_name": "v3.0.0", "assets": [{"name": "thing+v3.0.0.gdextension-4.6.zip", "browser_download_url": "https://x/thing-3.zip"},
+			{"name": "thing+v3.0.0.demo-project.zip", "browser_download_url": "demo"}]},
+		{"tag_name": "v4.0.0", "assets": [{"name": "thing+v4.0.0.gdextension-4.9.zip", "browser_download_url": "https://x/thing-4.zip"}]},
+	]
+	report = await kit.outdated()
+	var up: Dictionary = report.plugins[0].upstream
+	eq(up.source, "github:pub/thing", "el repo de la ficha")
+	eq(up.version, "v4.0.0", "la más nueva de GitHub")
+	check(not up.compatible, "v4 pide Godot 4.9")
+	http.zips["https://x/thing-3.zip"] = make_zip("thing-3.zip", {"addons/thing/plugin.cfg": "[plugin]\nversion=\"3.0.0\"\n", "addons/thing/main.gd": "v3"})
+	eq((await kit.add("github:pub/thing")).get("error", ""), "name_taken", "sin nombre no pisa el del Store")
+	var switched: Dictionary = await kit.add("github:pub/thing", "thing")
+	eq(switched.get("version", ""), "v3.0.0", "la más nueva de GitHub que anda con 4.6")
+	eq(Lockfile.read_manifest(project).thing.source, "github:pub/thing", "plugins.json con la fuente nueva")
+	eq(read(project.path_join("addons/thing/main.gd")), "v3", "instalada encima")
+
+
 # --- instalación ---------------------------------------------------------------------------------
 
 func test_plan_strips_root_and_keeps_addons() -> void:
@@ -336,12 +376,53 @@ func test_add_pinned_and_incompatible() -> void:
 	eq(up.skipped[0].reason, "pinned", "fijada no se actualiza")
 
 
-func test_no_release_for_old_godot() -> void:
+func test_add_unverified_installs_closest() -> void:
 	var kit := store_kit(make_project("old"))
 	kit.godot = "4.2"
-	var refused: Dictionary = await kit.add("pub/thing")
-	eq(refused.get("error", ""), "no_release", "ninguna anda con 4.2")
-	eq(refused.details.godot_min, "4.6", "dice qué pide la más nueva")
+	var done: Dictionary = await kit.add("pub/thing")
+	eq(done.get("version", ""), "v1.0.0", "ninguna está verificada con 4.2: la que pide el Godot más bajo")
+	check(done.get("unverified", false), "avisa")
+	kit.godot = "4.6"
+	check(not (await kit.update()).updated[0].unverified, "una verificada no avisa")
+	kit = store_kit(make_project("newer"))
+	kit.godot = "4.8"
+	kit.http.json[Sources.STORE_API + "/releases/pub/thing/"] = [
+		store_release(3, "v3.0.0-beta", "https://x/thing-3.zip", "4.6", "4.7", false),
+		store_release(2, "v2.0.0", "https://x/thing-2.zip", "4.6", "4.7"),
+		store_release(1, "v1.0.0", "https://x/thing-1.zip", "4.3", "4.5"),
+	]
+	eq((await kit.add("pub/thing")).get("version", ""), "v2.0.0", "verificadas hasta 4.7: la estable más nueva")
+	kit = store_kit(make_project("empty"))
+	kit.http.json[Sources.STORE_API + "/releases/pub/thing/"] = []
+	eq((await kit.add("pub/thing")).get("error", ""), "no_release", "sin releases no hay qué instalar")
+
+
+func store_page(slugs: Array) -> Dictionary:
+	return {"count": 30, "hits": slugs.map(func(s: String) -> Dictionary: return {"asset": {"slug": s, "publisher": {"slug": "pub"}}})}
+
+
+func test_search_marks_unverified() -> void:
+	var http := FakeHttp.new()
+	var kit := Kit.new(make_project("search"), http, base.path_join("tmp"))
+	http.json[Sources.store_search_url("x", 1, "")] = store_page(["a", "b", "c", "d"])
+	http.json[Sources.store_search_url("x", 2, "")] = store_page(["e", "f", "g", "h"])
+	http.json[Sources.store_search_url("x", 3, "")] = store_page(["i", "j"])
+	http.json[Sources.store_search_url("x", 1, "4.8")] = store_page(["a", "c", "d", "e"])
+	http.json[Sources.store_search_url("x", 2, "4.8")] = store_page(["g", "h", "i"])
+	http.json[Sources.store_search_url("x", 3, "4.8")] = store_page([])
+	var unverified := func(page: int) -> Array:
+		var found: Dictionary = await kit.search("x", page)
+		return found.assets.filter(func(a: Dictionary) -> bool: return a.unverified).map(func(a: Dictionary) -> String: return a.source)
+	kit.godot = "4.8"
+	eq(await unverified.call(1), ["store:pub/b"], "la que no está en la filtrada")
+	eq(await unverified.call(2), ["store:pub/f"], "e quedó en la página anterior de la filtrada")
+	http.asked.clear()
+	eq(await unverified.call(3), ["store:pub/j"], "i está en la 2")
+	eq(http.asked.size(), 3, "no sigue hasta la 1: la 2 ya empieza antes")
+	kit.godot = ""
+	eq(await unverified.call(1), [], "sin saber el Godot no marca nada")
+	kit.godot = "4.9"
+	eq((await kit.search("x")).get("error", ""), "not_found", "si no se puede saber, falla en vez de adivinar")
 
 
 func test_outdated_and_update() -> void:

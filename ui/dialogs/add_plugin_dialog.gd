@@ -1,7 +1,7 @@
 extends AcceptDialog
 ## Agregar un plugin al proyecto. Al abrirlo muestra sugeridos: los nuestros
-## (de GitHub) y los mejor puntuados del Asset Store que andan con el Godot
-## del proyecto (`plugins search` sin texto). Al buscar, los del Store que
+## (de GitHub) y los mejor puntuados del Asset Store (`plugins search` sin
+## texto). Los que el Store no verificó con el Godot del proyecto van marcados. Al buscar, los del Store que
 ## coinciden (y los nuestros, si coinciden). Cada tarjeta dice qué es: plugin
 ## de editor o recursos (arte, sonido…), estimado por las etiquetas del Store.
 ## También se puede escribir una fuente a mano (github:owner/repo, una URL…) o
@@ -167,9 +167,9 @@ func show_results(assets: Array, append := false) -> void:
 		if not (child as StoreAssetCard).asset.featured:
 			store += 1
 	if query.is_empty():
-		_status.text = tr("Sugeridos: los nuestros y los mejor puntuados del Asset Store que andan con el Godot del proyecto.")
+		_status.text = tr("Sugeridos: los nuestros y los mejor puntuados del Asset Store.")
 	elif _results.get_child_count() == 0:
-		_status.text = tr("No hay resultados para «%s» que anden con este Godot.") % query
+		_status.text = tr("No hay resultados para «%s».") % query
 	else:
 		_status.text = tr("Resultados para «%s»: %d") % [query, _results.get_child_count()]
 	_more.visible = page < pages and store > 0

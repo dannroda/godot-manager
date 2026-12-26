@@ -93,6 +93,16 @@ func test_cards_say_what_each_is() -> void:
 	assert_eq((dialog.get_node("%SearchStatus") as Label).text, "Resultados para «x»: 3")
 
 
+func test_unverified_is_shown_with_a_tag() -> void:
+	var a := _asset("Vieja", StoreAsset.Kind.PLUGIN)
+	a.unverified = true
+	dialog.show_results([a, _asset("Camera", StoreAsset.Kind.PLUGIN)])
+	var cards := _cards()
+	assert_eq(_text(cards[0], "Unverified"), "Sin verificar")
+	assert_false((cards[0].find_child("Add", true, false) as Button).disabled, "se puede agregar igual")
+	assert_true(cards[1].find_child("Unverified", true, false) == null)
+
+
 func test_add_emits_source() -> void:
 	var got: Array = []
 	dialog.add_requested.connect(func(source: String, pin: bool) -> void: got.append([source, pin]))

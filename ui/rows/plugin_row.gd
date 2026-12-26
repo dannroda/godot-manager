@@ -6,6 +6,7 @@ extends PanelContainer
 
 signal enabled_toggled(on: bool)
 signal update_pressed
+signal switch_pressed
 signal rollback_pressed
 signal link_pressed
 signal pin_pressed
@@ -20,6 +21,7 @@ var _toggle_locked := false
 @onready var _problems: VBoxContainer = %Problems
 @onready var _enabled: CheckButton = %Enabled
 @onready var _update: Button = %Update
+@onready var _switch: Button = %Switch
 @onready var _rollback: Button = %Rollback
 @onready var _link: Button = %Link
 @onready var _pin: Button = %Pin
@@ -30,6 +32,7 @@ var _toggle_locked := false
 func _ready() -> void:
 	_enabled.toggled.connect(func(on: bool) -> void: enabled_toggled.emit(on))
 	_update.pressed.connect(func() -> void: update_pressed.emit())
+	_switch.pressed.connect(func() -> void: switch_pressed.emit())
 	_rollback.pressed.connect(func() -> void: rollback_pressed.emit())
 	_link.pressed.connect(func() -> void: link_pressed.emit())
 	_pin.pressed.connect(func() -> void: pin_pressed.emit())
@@ -63,10 +66,15 @@ func show_plugin(p: ProjectPlugin, u: PluginUpdate) -> void:
 		var notes: PackedStringArray = []
 		if u.newer:
 			notes.append(tr("Nueva: %s") % u.latest)
+		elif not u.latest.is_empty():
+			notes.append(tr("Última: %s") % u.latest)
 		if not u.blocked_version.is_empty():
 			notes.append(tr("%s pide %s") % [u.blocked_version, u.blocked_godot()])
 		if u.incompatible:
-			notes.append(tr("la instalada no anda con el Godot del proyecto"))
+			notes.append(tr("la instalada no está verificada para el Godot del proyecto"))
+		if not u.upstream_version.is_empty():
+			notes.append(tr("En GitHub: %s") % u.upstream_version if u.upstream_ok
+				else tr("En GitHub: %s (pide %s)") % [u.upstream_version, PluginUpdate.godot_range(u.upstream_min, u.upstream_max)])
 		_note.text = " · ".join(notes)
 		_note.visible = not notes.is_empty()
 	for problem in p.problems:
@@ -87,6 +95,10 @@ func show_plugin(p: ProjectPlugin, u: PluginUpdate) -> void:
 		_update.tooltip_text = tr("Instala %s (no pisa archivos cambiados a mano)") % u.latest
 	else:
 		_drop(_update)
+	if u != null and u.upstream_ok and not u.upstream_version.is_empty() and not p.pinned:
+		_switch.tooltip_text = tr("Pasa a instalarlo desde %s: instala %s encima") % [u.upstream_source, u.upstream_version]
+	else:
+		_drop(_switch)
 	if p.is_managed() and not p.rollback_version.is_empty():
 		_rollback.tooltip_text = tr("Vuelve a %s, la versión de antes de la última actualización") % p.rollback_version
 	else:

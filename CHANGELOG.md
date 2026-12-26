@@ -4,6 +4,18 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Added
+
+- **Plugin list shows the latest version and the GitHub repo's releases:** after **Check for updates**, each plugin shows its latest version even when it is up to date. For an Asset Store plugin whose store page links a GitHub repo, the list also shows when the repo has a newer release than the Store (LimboAI 1.9.0 on GitHub while the Store has 1.8.1), and what Godot it needs. **Use GitHub…** switches the plugin to the repo and installs that release over it; on the CLI, `plugins add github:owner/repo --name <plugin>` changes the source of a plugin already in `plugins.json`, and `plugins outdated` lists the repo's release.
+
+### Changed
+
+- **Plugin search no longer hides plugins the Asset Store hasn't verified for your Godot:** they are listed with an **Unverified** tag (`[sin verificar para Godot X]` on the CLI, `unverified` in `--json`). Adding one installs the release closest to the project's Godot, with a warning on the CLI, instead of failing.
+
+### Fixed
+
+- **GitHub releases with several zips:** installing from a release that also ships a demo project, editor builds or export templates (LimboAI) picked the first zip, the demo. It now picks the plugin's zip, and a `gdextension-4.8` in its name sets the Godot version it needs.
+
 ## [2.9.4] - 2026-12-15
 
 ### Fixed

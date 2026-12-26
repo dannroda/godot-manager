@@ -1057,8 +1057,8 @@ msgstr "Searching for “%s”…"
 msgid "La búsqueda falló."
 msgstr "The search failed."
 
-msgid "No hay resultados para «%s» que anden con este Godot."
-msgstr "No results for “%s” that work with this Godot."
+msgid "No hay resultados para «%s»."
+msgstr "No results for “%s”."
 
 msgid "Resultados para «%s»: %d"
 msgstr "Results for “%s”: %d"
@@ -1255,8 +1255,8 @@ msgstr "pinned"
 msgid "%s pide %s"
 msgstr "%s needs %s"
 
-msgid "la instalada no anda con el Godot del proyecto"
-msgstr "the installed version doesn't work with the project's Godot"
+msgid "la instalada no está verificada para el Godot del proyecto"
+msgstr "the installed version isn't verified for the project's Godot"
 
 msgid "Instala %s (no pisa archivos cambiados a mano)"
 msgstr "Installs %s (files changed by hand are not overwritten)"
@@ -1421,8 +1421,14 @@ msgstr "Assets"
 msgid "Sugerido"
 msgstr "Suggested"
 
-msgid "Sugeridos: los nuestros y los mejor puntuados del Asset Store que andan con el Godot del proyecto."
-msgstr "Suggested: ours and the top-rated Asset Store items that work with the project's Godot."
+msgid "Sugeridos: los nuestros y los mejor puntuados del Asset Store."
+msgstr "Suggested: ours and the top-rated Asset Store items."
+
+msgid "Sin verificar"
+msgstr "Unverified"
+
+msgid "El Asset Store no lo tiene verificado para la versión de Godot del proyecto. Puede andar igual."
+msgstr "The Asset Store doesn't list it as verified for the project's Godot version. It may still work."
 
 msgid "Trae código (un plugin, una librería o una herramienta del editor), según sus etiquetas del Store. Al instalarlo se ve si tiene un plugin de editor para activar."
 msgstr "Has code (a plugin, a library or an editor tool), judging by its Store tags. Once installed, you'll see whether it has an editor plugin to enable."
@@ -1854,3 +1860,39 @@ msgstr "Upgrade project files…"
 #: screens/projects_screen.tscn
 msgid "Con Godot 4.8 o más nuevo: vuelve a guardar las escenas y los recursos con el formato de la versión con que abre el proyecto, y después abre el editor"
 msgstr "With Godot 4.8 or newer: saves the scenes and resources again in the format of the version the project opens with, then opens the editor"
+
+#: rows/plugin_row.gd
+msgid "Última: %s"
+msgstr "Latest: %s"
+
+#: rows/plugin_row.gd
+msgid "En GitHub: %s"
+msgstr "On GitHub: %s"
+
+#: rows/plugin_row.gd
+msgid "En GitHub: %s (pide %s)"
+msgstr "On GitHub: %s (needs %s)"
+
+#: rows/plugin_row.gd
+msgid "Pasa a instalarlo desde %s: instala %s encima"
+msgstr "Switches it to %s: installs %s over it"
+
+#: rows/plugin_row.tscn
+msgid "Usar GitHub…"
+msgstr "Use GitHub…"
+
+#: dialogs/project_plugins.gd
+msgid "Usar GitHub"
+msgstr "Use GitHub"
+
+#: dialogs/project_plugins.gd
+msgid ""
+"¿Instalar «%s» desde %s?\n"
+"Se instala %s encima y desde ahora se actualiza con los releases de GitHub, que pueden salir antes que en el Asset Store."
+msgstr ""
+"Install «%s» from %s?\n"
+"%s is installed over it, and from now on it updates from the GitHub releases, which can come out before the Asset Store ones."
+
+#: dialogs/project_plugins.gd
+msgid "«%s» ahora viene de %s."
+msgstr "«%s» now comes from %s."

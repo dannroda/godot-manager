@@ -48,12 +48,7 @@ func _init(project_dir: String, http_client: Object, temp: String) -> void:
 
 
 func search(query: String, page: int = 1) -> Dictionary:
-	var response: Dictionary = await http.get_json(Sources.store_search_url(query, page, godot))
-	if not response.error.is_empty():
-		return _fail(response.error, {"status": response.status})
-	var data: Variant = response.data
-	var count := int(str(data.get("count", 0))) if data is Dictionary else 0
-	return {"assets": Sources.store_hits(data), "count": count, "pages": ceili(count / 24.0)}
+	return await Resolver.search(http, query, page, godot)
 
 
 func _check_files() -> Dictionary:
@@ -67,7 +62,7 @@ func _check_files() -> Dictionary:
 
 
 ## Agrega un plugin a plugins.json y lo instala. `spec`: fuente con @versión opcional (fija esa
-## versión). Con `pin`, fija la versión que se instale.
+## versión). Con `pin`, fija la versión que se instale. Con `name` de uno con otra fuente, se la cambia.
 func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = false) -> Dictionary:
 	var bad := _check_files()
 	if not bad.is_empty():
@@ -76,10 +71,10 @@ func add(spec: String, name: String = "", pin: bool = false, prerelease: bool = 
 	var source := Sources.parse(parts[0])
 	if source.has("error"):
 		return _fail("invalid_source", {"source": spec})
-	if name.is_empty():
-		name = source.name
+	var switching := not name.is_empty()
+	name = name if switching else source.name
 	var manifest := Lockfile.read_manifest(project)
-	if manifest.has(name) and Sources.parse(str(manifest[name].get("source", ""))).get("source", "") != source.source:
+	if not switching and manifest.has(name) and Sources.parse(str(manifest[name].get("source", ""))).get("source", "") != source.source:
 		return _fail("name_taken", {"name": name, "source": manifest[name].get("source", "")})
 	var listed := await Resolver.releases(http, source)
 	if listed.has("error"):
@@ -167,7 +162,7 @@ func install() -> Dictionary:
 ## Versiones nuevas que andan con el Godot del proyecto. Para cada plugin instalado:
 ## `{name, source, version, latest, newer, pinned, incompatible, blocked}`; `blocked` es la más
 ## nueva que no anda con este Godot ({version, godot_min, godot_max}) si es más nueva que `latest`;
-## `incompatible`, si la instalada ya no anda con este Godot.
+## `incompatible`, si la instalada ya no anda con este Godot; `upstream`, ver Resolver.upstream.
 func outdated() -> Dictionary:
 	var bad := _check_files()
 	if not bad.is_empty():
@@ -196,7 +191,7 @@ func outdated() -> Dictionary:
 			"newer": not latest.is_empty() and Versions.compare(latest.version, current) > 0,
 			"pinned": manifest[name].has("version"),
 			"incompatible": not Versions.godot_in_range(godot, str(locked.get("godot_min", "")), str(locked.get("godot_max", ""))),
-			"blocked": {},
+			"blocked": {}, "upstream": await Resolver.upstream(self, source, newest.get("version", current), prerelease),
 		}
 		if not newest.is_empty() and Versions.compare(newest.version, item.latest if not item.latest.is_empty() else current) > 0:
 			item.blocked = {"version": newest.version, "godot_min": newest.godot_min, "godot_max": newest.godot_max}

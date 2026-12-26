@@ -308,7 +308,29 @@ func test_updates_show_on_rows() -> void:
 	assert_eq((_rows()[0].find_child("UpdateNote", true, false) as Label).text, "Nueva: v2.0.0")
 	assert_true(_rows()[0].find_child("Update", true, false) != null)
 	assert_true(_rows()[1].find_child("Update", true, false) == null, "fijado: sin botón Actualizar")
-	assert_eq((_rows()[2].find_child("UpdateNote", true, false) as Label).text, "v3.0.0 pide Godot 4.6+")
+	assert_eq((_rows()[2].find_child("UpdateNote", true, false) as Label).text, "Última: v1.0.0 · v3.0.0 pide Godot 4.6+")
+
+
+func test_upstream_on_rows() -> void:
+	dialog.show_plugins([_managed("a"), _managed("b")] as Array[ProjectPlugin])
+	var ok := _update("a-plugin", "v1.0.0", false)
+	ok.upstream_source = "github:pub/a"
+	ok.upstream_version = "v1.1.0"
+	ok.upstream_ok = true
+	var blocked := _update("b-plugin", "v1.0.0", false)
+	blocked.upstream_source = "github:pub/b"
+	blocked.upstream_version = "v2.0.0"
+	blocked.upstream_min = "4.9"
+	dialog.show_updates([ok, blocked])
+	assert_eq((_rows()[0].find_child("UpdateNote", true, false) as Label).text, "Última: v1.0.0 · En GitHub: v1.1.0")
+	assert_true(_rows()[0].find_child("Switch", true, false) != null)
+	assert_eq((_rows()[1].find_child("UpdateNote", true, false) as Label).text, "Última: v1.0.0 · En GitHub: v2.0.0 (pide Godot 4.9+)")
+	assert_true(_rows()[1].find_child("Switch", true, false) == null, "no anda con este Godot: sin botón")
+	(_rows()[0].find_child("Switch", true, false) as Button).pressed.emit()
+	var ask := dialog.get_node_or_null("SwitchDialog") as ConfirmationDialog
+	if assert_true(ask != null):
+		assert_has(ask.dialog_text, "github:pub/a")
+		ask.hide()
 
 
 func test_presets_menu() -> void:

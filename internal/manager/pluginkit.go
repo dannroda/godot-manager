@@ -292,10 +292,7 @@ func kitError(code string, d map[string]any) error {
 		msg = b.String()
 	case "no_release":
 		c = codeNoRelease
-		msg = fmt.Sprintf("%s no tiene una versión que ande con Godot %s", name, str(d["godot"]))
-		if n := str(d["newest"]); n != "" {
-			msg += fmt.Sprintf(" (la más nueva, %s, pide %s)", n, godotRange(str(d["godot_min"]), str(d["godot_max"])))
-		}
+		msg = fmt.Sprintf("%s no tiene ninguna versión para instalar", name)
 	case "no_such_version":
 		c = codeNoRelease
 		var vs []string
@@ -315,7 +312,7 @@ func kitError(code string, d map[string]any) error {
 		c = codePluginConflicts
 		msg = fmt.Sprintf("%s %s no se puede instalar: sale del mismo repo que %s, que está en %s, y tienen que ir en la misma versión (godot-manager plugins update %s, o con --force se mezclan)", name, version, str(d["with"]), str(d["with_version"]), str(d["with"]))
 	case "name_taken":
-		c, msg = codeInvalidArgs, fmt.Sprintf("ya hay un plugin '%s' en plugins.json (de %s): elegí otro nombre con --name", name, source)
+		c, msg = codeInvalidArgs, fmt.Sprintf("ya hay un plugin '%s' en plugins.json (de %s): elegí otro nombre con --name, o pasá --name %s para cambiarle la fuente", name, source, name)
 	case "bad_manifest":
 		c, msg = codeInvalidArgs, "plugins.json no es JSON válido"
 	case "bad_preset":

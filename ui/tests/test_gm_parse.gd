@@ -366,6 +366,17 @@ func test_parse_plugin_outdated() -> void:
 	assert_eq(GmParsePlugins.parse_plugin_outdated('{"error":{"code":"network","message":"sin red"}}').error.code, "network")
 
 
+func test_parse_plugin_outdated_upstream() -> void:
+	var r := GmParsePlugins.parse_plugin_outdated('{"ok":true,"godot":"4.7","plugins":[{"name":"limboai","source":"store:limbonaut/limboai","version":"v1.8.1","latest":"v1.8.1","newer":false,"pinned":false,"incompatible":false,"blocked":{},"upstream":{"source":"github:limbonaut/limboai","version":"v1.9.0","godot_min":"4.8","godot_max":"","compatible":false}}]}')
+	if not assert_true(r.ok, str(r.error)):
+		return
+	var u: PluginUpdate = r.value[0]
+	assert_eq(u.upstream_source, "github:limbonaut/limboai")
+	assert_eq(u.upstream_version, "v1.9.0")
+	assert_false(u.upstream_ok)
+	assert_eq(PluginUpdate.godot_range(u.upstream_min, u.upstream_max), "Godot 4.8+")
+
+
 func test_parse_plugin_search() -> void:
 	var r := GmParsePlugins.parse_plugin_search('{"ok":true,"count":30,"pages":2,"assets":[{"source":"store:n/dm","name":"Dialogue Manager","publisher":"Nathan","description":"Diálogos","license":"MIT","score":62,"store_url":"https://s"}]}')
 	if not assert_true(r.ok, str(r.error)):
@@ -374,13 +385,15 @@ func test_parse_plugin_search() -> void:
 	var a: StoreAsset = r.value.assets[0]
 	assert_eq([a.source, a.name, a.publisher, a.score], ["store:n/dm", "Dialogue Manager", "Nathan", 62])
 	assert_false(GmParsePlugins.parse_plugin_search('{"ok":true,"assets":[{"name":"sin fuente"}]}').ok)
-	var full := GmParsePlugins.parse_plugin_search('{"ok":true,"count":1,"pages":1,"assets":[{"source":"store:a/b","name":"B","tags":["2D","Pixel Art"],"thumbnail":"https://t/b.webp","kind":"content","store_url":"https://s/b"}]}')
+	var full := GmParsePlugins.parse_plugin_search('{"ok":true,"count":1,"pages":1,"assets":[{"source":"store:a/b","name":"B","tags":["2D","Pixel Art"],"thumbnail":"https://t/b.webp","kind":"content","store_url":"https://s/b","unverified":true}]}')
 	assert_true(full.ok, str(full.error))
 	var b: StoreAsset = full.value.assets[0]
 	assert_eq(b.tags, PackedStringArray(["2D", "Pixel Art"]))
 	assert_eq(b.thumbnail, "https://t/b.webp")
 	assert_eq(b.kind, StoreAsset.Kind.CONTENT)
 	assert_eq(b.page_url, "https://s/b")
+	assert_true(b.unverified)
+	assert_false(a.unverified)
 	var old: StoreAsset = r.value.assets[0]
 	assert_eq(old.kind, StoreAsset.Kind.UNKNOWN, "un CLI 2.4.4 no manda kind")
 

@@ -556,17 +556,17 @@ Comandos:
                                     editor (sirve si un plugin roto no lo deja abrir)
   plugins remove <plugin> [--yes]   Lo desactiva y borra su carpeta de addons/ (si lo instalo
                                     plugins add, tambien lo saca de plugins.json y plugins.lock)
-  plugins search [texto] [--page n] Busca en el Asset Store de Godot plugins que anden con el
-                                    Godot del proyecto; sin texto, los mejor puntuados
+  plugins search [texto] [--page n] Busca plugins en el Asset Store de Godot (sin texto, los mejor
+                                    puntuados) y marca los no verificados para el Godot del proyecto
   plugins add <fuente>[@version] [--pin] [--name n] [--prerelease] [--no-enable] [--force]
                                     Instala un plugin y lo anota en plugins.json y plugins.lock.
                                     Fuente: store:publisher/slug (o publisher/slug), github:owner/repo,
-                                    la URL de una de esas paginas o un .zip del disco. Elige la version mas nueva que
-                                    anda con el Godot del proyecto; con @version o --pin queda fijada
+                                    la URL de una de esas paginas o un .zip del disco. Elige la mas nueva que anda con el
+                                    Godot del proyecto, o la mas cercana; con @version o --pin queda fijada
   plugins install [--force]         Instala lo que dice plugins.json, en las versiones de
                                     plugins.lock (verifica el sha256 de cada zip)
   plugins outdated                  Lista versiones nuevas de los plugins que andan con el Godot del
-                                    proyecto, y las que no andan
+                                    proyecto, y las que no andan (y si el GitHub de uno del Store tiene una mas nueva)
   plugins update [<nombre>...] [--force] [--dry-run]
                                     Actualiza a la mas nueva que anda con el Godot del proyecto
                                     (no los fijados). No pisa archivos cambiados a mano sin --force.

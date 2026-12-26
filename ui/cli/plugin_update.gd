@@ -18,14 +18,26 @@ var incompatible := false
 var blocked_version := ""
 var blocked_min := ""
 var blocked_max := ""
+## De uno del Store: la más nueva del repo de GitHub de su ficha, si es más nueva
+## que la del Store ("" si no), su fuente ("github:owner/repo"), qué Godot pide
+## y si anda con el del proyecto.
+var upstream_source := ""
+var upstream_version := ""
+var upstream_min := ""
+var upstream_max := ""
+var upstream_ok := false
 
 
 ## "Godot 4.6+", "Godot 4.3 a 4.5"…
 func blocked_godot() -> String:
-	if not blocked_min.is_empty() and not blocked_max.is_empty():
-		return TranslationServer.translate("Godot %s a %s") % [blocked_min, blocked_max]
-	if not blocked_min.is_empty():
-		return "Godot %s+" % blocked_min
-	if not blocked_max.is_empty():
-		return TranslationServer.translate("Godot %s o anterior") % blocked_max
+	return godot_range(blocked_min, blocked_max)
+
+
+static func godot_range(low: String, high: String) -> String:
+	if not low.is_empty() and not high.is_empty():
+		return TranslationServer.translate("Godot %s a %s") % [low, high]
+	if not low.is_empty():
+		return "Godot %s+" % low
+	if not high.is_empty():
+		return TranslationServer.translate("Godot %s o anterior") % high
 	return TranslationServer.translate("otra versión de Godot")

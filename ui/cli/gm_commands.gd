@@ -145,7 +145,7 @@ static func plugin_remove(dir: String, id: String) -> PackedStringArray:
 	return _with_dir(dir, ["plugins", "remove", id, "--yes"])
 
 
-## Busca en el Asset Store plugins que anden con el Godot del proyecto.
+## Busca plugins en el Asset Store; marca los no verificados con el Godot del proyecto.
 static func plugin_search(dir: String, query: String, page := 1) -> PackedStringArray:
 	# Sin texto, el CLI devuelve los mejor puntuados del Store.
 	var args: PackedStringArray = ["plugins", "search"]
@@ -162,6 +162,12 @@ static func plugin_add(dir: String, source: String, pin := false) -> PackedStrin
 	if pin:
 		args.append("--pin")
 	return args
+
+
+## Le cambia la fuente al plugin `name` de plugins.json (del Store a su repo de
+## GitHub) e instala encima la más nueva que anda, sin tocar si está activo (eventos).
+static func plugin_switch(dir: String, source: String, name: String) -> PackedStringArray:
+	return _with_dir(dir, ["plugins", "add", source, "--name", name, "--no-enable"])
 
 
 ## Vincula un plugin instalado a mano a `source`: instala encima la más nueva
