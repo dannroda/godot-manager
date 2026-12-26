@@ -77,6 +77,9 @@ func show_plugin(p: ProjectPlugin, u: PluginUpdate) -> void:
 				else tr("En GitHub: %s (pide %s)") % [u.upstream_version, PluginUpdate.godot_range(u.upstream_min, u.upstream_max)])
 		_note.text = " · ".join(notes)
 		_note.visible = not notes.is_empty()
+		# Al día y nada más que decir: en gris, el azul es para las novedades.
+		if notes.size() == 1 and not u.newer and not u.latest.is_empty():
+			_note.theme_type_variation = &"DimLabel"
 	for problem in p.problems:
 		var warn := Label.new()
 		warn.name = "Problem"

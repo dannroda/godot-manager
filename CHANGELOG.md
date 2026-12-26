@@ -4,6 +4,10 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+### Changed
+
+- **Plugins that are up to date stand out less:** in the plugin list, "Latest: …" is now gray when there is nothing else to report. Blue is left for new versions and other notices.
+
 ## [2.9.5] - 2026-12-26
 
 ### Added

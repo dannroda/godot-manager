@@ -311,6 +311,14 @@ func test_updates_show_on_rows() -> void:
 	assert_eq((_rows()[2].find_child("UpdateNote", true, false) as Label).text, "Última: v1.0.0 · v3.0.0 pide Godot 4.6+")
 
 
+func test_up_to_date_note_is_dimmed() -> void:
+	dialog.show_plugins([_managed("a"), _managed("b"), _managed("c")] as Array[ProjectPlugin])
+	dialog.show_updates([_update("a-plugin", "v1.0.0", false), _update("b-plugin", "v2.0.0", true),
+		_update("c-plugin", "v1.0.0", false, "v3.0.0")])
+	var styles := _rows().map(func(row: Node) -> StringName: return (row.find_child("UpdateNote", true, false) as Label).theme_type_variation)
+	assert_eq(styles, [&"DimLabel", &"InfoLabel", &"InfoLabel"], "gris solo si está al día y no hay nada más que decir")
+
+
 func test_upstream_on_rows() -> void:
 	dialog.show_plugins([_managed("a"), _managed("b")] as Array[ProjectPlugin])
 	var ok := _update("a-plugin", "v1.0.0", false)
