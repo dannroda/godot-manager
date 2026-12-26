@@ -4,6 +4,8 @@ All notable changes to godot-manager. The release workflow (Actions → Release 
 
 ## [Unreleased]
 
+## [2.9.5] - 2026-12-26
+
 ### Added
 
 - **Plugin list shows the latest version and the GitHub repo's releases:** after **Check for updates**, each plugin shows its latest version even when it is up to date. For an Asset Store plugin whose store page links a GitHub repo, the list also shows when the repo has a newer release than the Store (LimboAI 1.9.0 on GitHub while the Store has 1.8.1), and what Godot it needs. **Use GitHub…** switches the plugin to the repo and installs that release over it; on the CLI, `plugins add github:owner/repo --name <plugin>` changes the source of a plugin already in `plugins.json`, and `plugins outdated` lists the repo's release.
